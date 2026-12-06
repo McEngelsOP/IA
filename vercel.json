@@ -1,12 +1,21 @@
 {
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/",
-      "destination": "/login.html",
+      "destination": "/login",
       "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/:page(inicio|mi-carrera|mi-semestre|planificar|asistente|grupos-de-estudio|mod-focus|recursos|buzon|buzon-aplicativo|buzon-docente|buzon-universidad|mi-perfil|mi-ia|preferencias|administracion)",
+      "destination": "/pagina.html"
+    },
     {
       "source": "/promocional",
       "destination": "/Pagina%20promocional/index.html"

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CARRERAS } from '../../institutions/esan/carreras.js'
 import { AREAS } from '../../shared/data/areas.js'
+import { loginPath } from '../../shared/lib/appPaths.js'
 import { buildMalla, bfs, edgePath, COL_W, LEFT, completedCredits, canTake, previewCompleted, validPlan, canPlan, enrolledIds } from '../../core/academic/curriculumGraph.js'
 import './OfficialCurriculum.css'
 import CourseCommunity from './CourseCommunity.jsx'
@@ -313,7 +314,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       <div><h2>{M.nombre}</h2><p>{M.uni} · {M.ciclosLabel} · {number(M.total)} créditos</p></div>
       <div className="oc-progress"><strong>{M.cursos.filter(c => done.has(c.id)).length}<span> / {M.cursos.length} aprobados</span></strong><span>{number(credits)} / {number(M.total)} créditos</span></div>
     </div>
-    {!isLive && <p className="oc-visitor">Modo visitante. Explora la malla de {M.uni}. Los cambios duran mientras esta página esté abierta. <a href="./login.html">Iniciar sesión</a></p>}
+    {!isLive && <p className="oc-visitor">Modo visitante. Explora la malla de {M.uni}. Los cambios duran mientras esta página esté abierta. <a href={loginPath}>Iniciar sesión</a></p>}
     <div className="oc-workspace-controls">
       <div className="oc-modes" role="group" aria-label="Qué quieres hacer">{[['explore','Explorar','open'],['ficha','Ficha del curso','ficha'],['progress','Mi avance','done'],['plan','Próximo semestre','plan']].map(([group,label,target]) => <button key={group} type="button" className={modeGroup === group ? 'on' : ''} aria-pressed={modeGroup === group} disabled={busy} onClick={() => changeMode(target)}>{modeGroup === group && <Icon name="tick"/>}{label}</button>)}</div>
       {modeGroup === 'explore' && <label className="oc-explore-select">Ver<select aria-label="Qué explorar" value={mode} disabled={busy} onChange={e => changeMode(e.target.value)}>{MODES.filter(([key]) => ['open','req','noreq'].includes(key)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>}

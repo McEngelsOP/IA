@@ -4,8 +4,8 @@ export function setAndroidSystemBars(dark) {
   if (isAndroid()) void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
 }
 export const WEB_ORIGIN = 'https://l-esan.vercel.app'
-// HTTPS fallback works with the existing Supabase redirect allowlist. A native
-// callback can be enabled after adding app.lyra.campus://auth/callback there.
+// Keep the HTTPS callback on the existing Supabase allowlist; the access page
+// preserves its callback data when it switches to the public login URL.
 export function authCallback() {
   return isAndroid() ? (import.meta.env.VITE_ANDROID_AUTH_CALLBACK || WEB_ORIGIN + '/login.html') : new URL('./login.html', location.href).href
 }

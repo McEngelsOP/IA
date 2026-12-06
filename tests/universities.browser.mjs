@@ -61,5 +61,5 @@ try{
   await page.getByLabel('Apodo público').fill('Estudiante');await page.getByRole('button',{name:'Guardar apodo'}).click();await page.waitForFunction(()=>document.querySelector('input[autocomplete=nickname]')?.disabled);await page.screenshot({path:`${shots}/profile-${width}.png`})
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await context.close()
  }
- const {page,context}=await fixture(390,false);await page.goto(base+'/juegos/geoduelo/index.html');await page.waitForURL(url=>url.pathname==='/pagina.html');await context.close();assert.equal(submissions,2);assert.deepEqual(errors,[]);console.log('PASS: external registration and draft import, fixed hero, compact packing, delete/restore + cloud, profile review, mobile game guards; desktop/mobile, dark login independent of the stored portal theme.')
+ const {page,context}=await fixture(390,false);await page.goto(base+'/juegos/geoduelo/index.html');await page.waitForURL(url=>url.pathname==='/inicio');await context.close();assert.equal(submissions,2);assert.deepEqual(errors,[]);console.log('PASS: external registration and draft import, fixed hero, compact packing, delete/restore + cloud, profile review, mobile game guards; desktop/mobile, dark login independent of the stored portal theme.')
 }finally{await browser.close()}

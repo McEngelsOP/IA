@@ -75,7 +75,7 @@ with sync_playwright() as p:
         page.locator('#registerCode').fill(code); page.locator('#registerEmail').fill('test@example.invalid')
         page.locator('#registerPassword').fill('fixturePass12!');page.locator('#registerConfirm').fill('fixturePass12!')
         page.get_by_role('button',name='Crear cuenta y entrar',exact=True).click()
-        expect(page).to_have_url(BASE+'/pagina.html',timeout=15000)
+        expect(page).to_have_url(BASE+'/inicio',timeout=15000)
         expect(page.locator('.h-head')).to_contain_text(career['nombre'],timeout=15000)
         assert flags['signup'] and page.locator('#complete').count() == 0
         page.locator('#nav [data-n="Mi carrera"]').click()
