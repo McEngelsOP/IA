@@ -2,16 +2,23 @@ import { isEsanStudentCode } from '../../institutions/esan/config.js'
 import { initializeAccessBackground } from './accessBackground.js'
 import { getSupabaseClient } from '../../shared/lib/getSupabaseClient.js'
 import { createWebSessionGuard, webAuthStorageKey } from '../../shared/lib/webSession.js'
+import { cleanPaths, homePath, loginPath } from '../../shared/lib/appPaths.js'
 import { CAREER_OPTIONS, CAREER_KEYS, careerLabel } from '../../institutions/esan/careerOptions.js'
 
 const $ = id => document.getElementById(id)
 const panel = document.querySelector('.panel')
 const screens = ['loginScreen', 'registerScreen', 'forgotScreen', 'mailScreen', 'resetScreen'].map($)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-const destination = new URL('./pagina.html', location.href).href
+const destination = new URL(homePath, location.href).href
 const callback = new URL('./login.html', location.href).href
 const params = new URLSearchParams(location.hash.slice(1))
 const query = new URLSearchParams(location.search)
+const loginUrl = new URL(loginPath, location.href)
+if (cleanPaths && location.pathname !== loginUrl.pathname) {
+  loginUrl.search = location.search
+  loginUrl.hash = location.hash
+  history.replaceState(history.state, '', loginUrl)
+}
 const support = 'solopcional16@gmail.com'
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 let recovering = params.get('type') === 'recovery' || query.get('type') === 'recovery'
@@ -27,7 +34,7 @@ try {
 const webSession = client ? createWebSessionGuard(client, {
   authKey: webAuthStorageKey(),
   onLock: () => { checkingSession = true; acceptedSession = false; clearPasswords(); setBusy(false) },
-  onExpired: reason => location.replace(new URL('./login.html?reason=' + reason, location.href).href),
+  onExpired: reason => location.replace(new URL(loginPath + '?reason=' + reason, location.href).href),
 }) : null
 
 let fitFrame = 0
@@ -131,7 +138,7 @@ async function authByCode(action, payload) {
 function cleanCallback() {
   const url = new URL(location.href); url.hash = ''
   for (const key of ['type', 'code', 'error', 'error_code', 'error_description']) url.searchParams.delete(key)
-  history.replaceState(null, '', url.pathname + url.search)
+  history.replaceState(history.state, '', url.pathname + url.search)
 }
 async function enterHome() {
   if (!webSession.check()) return

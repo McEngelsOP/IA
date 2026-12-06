@@ -1,4 +1,5 @@
 import { OFFLINE_ENABLED } from './offlineEnabled.js'
+import { homePath } from '../../shared/lib/appPaths.js'
 import { readOfflineAccount } from '../../shared/lib/offlineStore.js'
 import { eventsOn, todayLima } from '../../core/calendar/calendarModel.js'
 import './system.css'
@@ -45,7 +46,7 @@ try {
   }
 } catch { root.append(node('h1', 'No se pudo leer la copia'), node('p', 'Vuelve a abrir Lyra con conexión para actualizarla.')) }
 window.addEventListener('storage',e=>{if(e.key==='lyra-offline-owner'){root.replaceChildren(node('h1','La cuenta cambió'),node('p','Vuelve a abrir la consulta desde Lyra.'))}});
-const link = node('a', 'Volver a Lyra'); link.href = './pagina.html'; root.append(link)
+const link = node('a', 'Volver a Lyra'); link.href = homePath; root.append(link)
 
 }
 void boot()

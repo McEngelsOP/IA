@@ -11,6 +11,43 @@ export const NAV = [
 ]
 export const TABS = [['Carrera', 'cap', 'Mi carrera'], ['Inicio', 'home', 'Inicio'], ['Semestre', 'cal', 'Mi semestre']]
 const ALIASES = { 'Malla Curricular': 'Mi carrera', 'Calendario/Horarios': 'Mi semestre', 'Asesor IA': 'Asistente', 'Brújula IA': 'Planificar', 'What-if': 'Planificar', 'Proyección': 'Planificar' }
+const ROUTES = [
+  ['inicio', 'Inicio'],
+  ['mi-carrera', 'Mi carrera'],
+  ['mi-semestre', 'Mi semestre'],
+  ['planificar', 'Planificar'],
+  ['asistente', 'Asistente'],
+  ['grupos-de-estudio', 'Grupos de estudio'],
+  ['mod-focus', 'Mod Focus'],
+  ['recursos', 'Recursos'],
+  ['buzon', 'Buzón de sugerencias'],
+  ['buzon-aplicativo', 'Buzón de sugerencias', 'Aplicativo'],
+  ['buzon-docente', 'Buzón de sugerencias', 'Docente'],
+  ['buzon-universidad', 'Buzón de sugerencias', 'Universidad'],
+  ['mi-perfil', 'Mi perfil'],
+  ['mi-ia', 'Mi IA'],
+  ['preferencias', 'Preferencias'],
+  ['administracion', 'Administración']
+]
+
+export const PORTAL_PATHS = ROUTES.map(([path]) => `/${path}`)
+
+export function portalPath({ page, kid }) {
+  return ROUTES.find(([, name, section = null]) => name === page && section === kid)?.[0]
+}
+
+export function readPortalRoute(url) {
+  const slug = url.pathname.split('/').filter(Boolean).at(-1)
+  const match = ROUTES.find(([path]) => path === slug)
+  if (match) return { page: match[1], kid: match[2] ?? null }
+
+  const params = new URLSearchParams(url.hash.slice(1))
+  const name = params.get('view'), section = params.get('section')
+  if (!name) return null
+  const route = resolveRoute(section || name, section ? name : undefined)
+  return portalPath(route) ? route : null
+}
+
 export function resolveRoute(name, parent) {
   if (parent === 'Herramientas') return { page: ALIASES[name] || name, kid: null }
   if (name === 'Herramientas' && !parent) return { page: 'Planificar', kid: null }
@@ -19,5 +56,5 @@ export function resolveRoute(name, parent) {
 export function validRoute(snapshot) {
   if (!snapshot || typeof snapshot.page !== 'string') return false
   const route = resolveRoute(snapshot.kid || snapshot.page, snapshot.kid ? snapshot.page : undefined)
-  return ['Mi perfil','Mi IA','Preferencias','Administración'].includes(route.page) || NAV.some(n => n.n === route.page && (!route.kid || n.kids?.some(k => k[0] === route.kid)))
+  return Boolean(portalPath(route))
 }

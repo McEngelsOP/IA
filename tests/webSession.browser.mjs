@@ -45,7 +45,7 @@ async function fixture(age = 0, seed = true, offline = false) {
   return { context, page, reads, logouts }
 }
 async function expired(f) {
-  await f.page.waitForURL(/login\.html\?reason=inactivity/)
+  await f.page.waitForURL(/\/login\?reason=inactivity/)
   await f.page.getByText('Tu sesión se cerró tras 30 minutos sin actividad.', { exact: false }).waitFor()
   assert.equal(await f.page.evaluate(key => localStorage.getItem(key), authKey), null)
   assert.equal(await f.page.locator('#studentCode').isEnabled(), true)
@@ -64,7 +64,7 @@ try {
   await fresh.page.locator('#studentCode').waitFor({ state: 'visible' })
   await fresh.page.waitForFunction(() => !document.getElementById('studentCode').disabled)
   await fresh.page.locator('#studentCode').fill('25100000'); await fresh.page.locator('#password').fill('fixture-password')
-  await fresh.page.locator('#loginForm [type=submit]').click(); await fresh.page.waitForURL(/pagina\.html/)
+  await fresh.page.locator('#loginForm [type=submit]').click(); await fresh.page.waitForURL(url=>url.pathname==='/inicio')
   await fresh.page.locator('#h-tab-graficos').waitFor()
   assert(fresh.reads.length > 0)
   await fresh.page.clock.fastForward(29 * minute); await fresh.page.keyboard.press('Tab')

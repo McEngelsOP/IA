@@ -46,7 +46,7 @@ def context(browser,recovery=False,mobile=False,size=(1440,1000),motion="reduce"
     if recovery:ctx.add_init_script("localStorage.setItem('sb-access-fixture-auth-token',"+json.dumps(json.dumps(SESSION))+');')
     page=ctx.new_page();page.on('pageerror',lambda err:errors.append(str(err)));page.on('console',lambda msg:errors.append(msg.type+': '+msg.text) if msg.type in ['warning','error'] else None)
     # The destination is tested by URL and intercepted to avoid unrelated database reads.
-    page.route('**/pagina.html',lambda r:r.fulfill(status=200,content_type='text/html',body='<h1>Inicio</h1>'))
+    page.route('**/inicio',lambda r:r.fulfill(status=200,content_type='text/html',body='<h1>Inicio</h1>'))
     page.goto(BASE+'/login.html'+('?type=recovery' if recovery else ''))
     expect(page.locator('#newPassword' if recovery else '#studentCode')).to_be_visible(timeout=15000)
     expect(page.locator('#newPassword' if recovery else '#studentCode')).to_be_enabled(timeout=15000)
@@ -141,7 +141,7 @@ with sync_playwright() as p:
             flags['signup_session']=True;register(page);fill_register(page);page.get_by_role('button',name='Crear cuenta y entrar',exact=True).click()
         else:
             page.locator('#newPassword').fill('fixturePass12!');page.locator('#newConfirm').fill('fixturePass12!');page.get_by_role('button',name='Guardar y entrar',exact=True).click()
-        page.wait_for_url('**/pagina.html');assert page.evaluate("sessionStorage.getItem('success-announced')==='true' && !sessionStorage.getItem('unexpected-complete')");ctx.close();print('PASS direct',action,flush=True)
+        page.wait_for_url('**/inicio');assert page.evaluate("sessionStorage.getItem('success-announced')==='true' && !sessionStorage.getItem('unexpected-complete')");ctx.close();print('PASS direct',action,flush=True)
     ctx,page,flags=context(browser,size=(1366,657))
     assert page.locator('#startup, #replay, #skipStartup').count()==0
     shell=page.locator('.panel').bounding_box()

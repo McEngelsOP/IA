@@ -13,6 +13,7 @@ import { CAREER_KEYS, careerLabel } from '../institutions/esan/careerOptions.js'
 import { LOGROS } from '../features/home/logros.js';
 import { buildMalla, validPlan } from '../core/academic/curriculumGraph.js';
 import { createWebNavigation } from '../shared/lib/webNavigation.js';
+import { loginPath } from '../shared/lib/appPaths.js';
 import { mountHomeEnhancements, mountSemesterGrades } from '../features/home/homeEnhancements.js';
 import { homeCompanion, mountHomeCompanion } from '../features/home/homeCompanion.js';
 import { lyraLogo } from '../shared/lib/lyraBrand.js';
@@ -107,7 +108,7 @@ function homeReset(mode='guest',clearFocus=true){
  HOME_WIDGETS.calendarLoading=mode==='loading';HOME_WIDGETS.focusLoading=mode==='loading';HOME_WIDGETS.calendarError=false;HOME_WIDGETS.focusError=false;
  if(clearFocus)kReset();
 }
-function homeRender(){if(['Mi perfil','Inicio','Mi carrera','Mi semestre','Grupos de estudio','Mod Focus','Planificar','Asistente','Recursos','Mi IA','Preferencias','Administración'].includes(cur))renderPage()}
+function homeRender(){if(['Mi perfil','Inicio','Mi carrera','Mi semestre','Grupos de estudio','Mod Focus','Planificar','Asistente','Recursos','Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur))renderPage()}
 async function homeLoad(user){
  homeReset('loading',HOME.user?.id!==user.id);HOME.user=user;if(OFFLINE_ENABLED)activateOfflineAccount(user.id);renderProfile();
  const revision=HOME.revision;
@@ -144,7 +145,8 @@ async function homeLoad(user){
   if(revision!==HOME.revision)return;
   void homeSnapshot();
   const access=await homeClient.rpc('moderation_access');if(revision!==HOME.revision)return;
-  if(access.data?.scopes)moderationAccess=access.data;renderProfile();
+  if(access.data?.scopes){moderationAccess=access.data;if(cur==='Administración')renderPage()}
+  renderProfile();
   void homeWidgetLoad(user,revision);
   await setupLoad(user,revision);
  }catch{
@@ -255,9 +257,9 @@ async function homeSignOut(){
  if(!await kBeforeSignOut())return;
  await systemRuntime?.sync.flush();
  if(homeClient){const {error}=await homeClient.auth.signOut();if(error){toast('No se pudo cerrar la sesión. Reintenta.');return}}
- await systemRuntime?.signOut();homeReset();setMenu(false);location.replace(new URL('./login.html',location.href).href);
+ await systemRuntime?.signOut();homeReset();setMenu(false);location.replace(new URL(loginPath,location.href).href);
 }
-function homeEmpty(title,message,action=true){return `<div class="h-state"><h3>${homeEsc(title)}</h3><p>${homeEsc(message)}</p>${action?`<div class="h-state-actions"><a class="h-btn primary" href="./login.html">Iniciar sesión</a></div>`:''}</div>`}
+function homeEmpty(title,message,action=true){return `<div class="h-state"><h3>${homeEsc(title)}</h3><p>${homeEsc(message)}</p>${action?`<div class="h-state-actions"><a class="h-btn primary" href="${loginPath}">Iniciar sesión</a></div>`:''}</div>`}
 function unsupportedProfile(){return '<section class="blk"><h2 class="bt">Tu registro académico se conserva</h2><p>La carrera de esta cuenta ya no forma parte del catálogo activo. Tu registro académico se conserva y puedes descargarlo. Tu cuenta no se ha reasignado a otra carrera.</p><button class="h-btn primary" data-a="hexport">Exportar registro académico</button><p class="h-muted" role="status" id="export-status"></p></section>'}
 async function exportAcademicRecord(){
  if(!HOME.user||HOME.saving.has('export'))return;
@@ -340,7 +342,7 @@ function homeHero(m,active,pct){
  const alias=typeof HOME.profile?.alias==='string'?HOME.profile.alias.trim():'';
  const title=alias?'Tu avance, '+homeEsc(alias)+'.':'Tu avance';
  const message=active?(pct>=100?'Completaste tu malla. ¡Increíble trayectoria!':pct>=50?'Ya pasaste la mitad del camino. ¡Sigue así!':pct>0?'Llevas '+homeNum(pct)+'% de tu malla. ¡Buen ritmo!':'Tu ruta empieza hoy: registra tus cursos y notas.'):(HOME.mode==='guest'?'Tus notas, tus logros y todo lo que vas construyendo.':HOME.mode==='profile'?'Completa tu perfil para consultar tu avance.':HOME.mode==='error'?'Reintenta la carga para consultar tus datos.':'Estamos preparando tu espacio académico.');
- const actions=HOME.mode==='live'?'<button class="h-btn primary" data-a="hmalla">'+svg('cap',16)+'Ver mi malla</button><button class="h-btn" data-a="hreload"'+(HOME.saving.size?' disabled':'')+'>'+svg('trend',16)+'Actualizar</button>':HOME.mode==='guest'?'<a class="h-btn primary" href="./login.html">Iniciar sesión</a>':'';
+ const actions=HOME.mode==='live'?'<button class="h-btn primary" data-a="hmalla">'+svg('cap',16)+'Ver mi malla</button><button class="h-btn" data-a="hreload"'+(HOME.saving.size?' disabled':'')+'>'+svg('trend',16)+'Actualizar</button>':HOME.mode==='guest'?`<a class="h-btn primary" href="${loginPath}">Iniciar sesión</a>`:'';
  return `<section class="h-hero pal-hero" id="h-pal" data-s="idle" data-offscreen="false" aria-labelledby="home-hero-title"><div class="h-hero-body"><p class="h-hello">${homeGreeting()}</p><h2 id="home-hero-title">${title}</h2><p class="h-muted">${active?homeEsc(m.career.nombre):message}</p><div class="h-head-actions">${actions}</div></div>${homeCompanion(message)}</section>`;
 }
 function dash(){
@@ -558,7 +560,7 @@ function kFeedback(){return `${fx.error?`<p class="k-error" role="alert">${esc(f
 function kHistory(){
  const head=`<div class="k-history-head"><h2 class="bt">${svg('cal',18)}Tu estudio, día a día</h2><label>Fecha<input type="date" id="k-day" aria-label="Fecha del historial" value="${fx.day}" max="${todayLima()}"></label></div>`;
  let body='';
- if(!HOME.user)body='<p>Inicia sesión para guardar tus sesiones y consultar tu historial.</p><a class="h-btn" href="./login.html">Iniciar sesión</a>';
+ if(!HOME.user)body=`<p>Inicia sesión para guardar tus sesiones y consultar tu historial.</p><a class="h-btn" href="${loginPath}">Iniciar sesión</a>`;
  else if(fx.historyState==='error')body=`<p class="k-error" role="alert">${esc(fx.historyError)}</p><button class="h-btn" data-a="khistory">Reintentar historial</button>`;
  else if(fx.historyState!=='ready')body='<p class="k-hint" role="status">Consultando tu tiempo de estudio…</p>';
  else{
@@ -749,7 +751,7 @@ async function mountTool(){
 $('page').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a.startsWith('h')){homeAction(b);return}const a=b.dataset.a,D=b.dataset;if(a==='wi'){if(fx.busy)return;const p=b.parentElement;p.scrollTo({top:[...p.children].indexOf(b)*40,behavior:'smooth'});return}if(a.startsWith('k'))kAction(a,D,b)};
 function malla(){
  if(HOME.mode==='loading')return `<section class="blk" role="status"><h2 class="bt">Cargando tu malla…</h2><p class="h-muted">Estamos consultando tu carrera y tu avance.</p></section>`;
- if(HOME.mode==='error')return `<section class="blk">${homeEmpty('Tu malla no está disponible',HOME.error||'No pudimos cargar tu avance. Reintenta sin modificar tus datos.',false)}<div class="h-state-actions"><button class="h-btn primary" data-a="hretry">Reintentar</button><a class="h-btn" href="./login.html">Iniciar sesión</a></div></section>`;
+ if(HOME.mode==='error')return `<section class="blk">${homeEmpty('Tu malla no está disponible',HOME.error||'No pudimos cargar tu avance. Reintenta sin modificar tus datos.',false)}<div class="h-state-actions"><button class="h-btn primary" data-a="hretry">Reintentar</button><a class="h-btn" href="${loginPath}">Iniciar sesión</a></div></section>`;
  if(HOME.mode==='profile')return `<section class="blk">${homeReady(homeModel())}</section>`;
  return `<div id="official-curriculum" aria-busy="true"><p class="h-muted" role="status">Preparando el grafo de cursos…</p></div>`;
 }
@@ -1223,17 +1225,18 @@ $('page').addEventListener('keydown',e=>{
  e.preventDefault();const index=HOME_TABS.findIndex(t=>t[0]===HOME.tab),next=e.key==='Home'?0:e.key==='End'?HOME_TABS.length-1:(index+(e.key==='ArrowRight'?1:-1)+HOME_TABS.length)%HOME_TABS.length;
  homeTab(HOME_TABS[next][0]);
 });
-renderProfile();setMenu(false);applySide();go('Inicio');NAV_MOTION.ready=true;
+renderProfile();setMenu(false);applySide();
 webNavigation=createWebNavigation({
  scroller:$('page'),ready:()=>HOME.mode!=='loading',initial:{page:'Inicio',kid:null,tab:HOME.tab,scroll:0},
  valid:s=>validRoute(s)&&HOME_TABS.some(t=>t[0]===s.tab),
  restore:s=>{HOME.tab=s.tab;setMenu(false);setDrawer(false);go(s.kid||s.page,s.kid?s.page:undefined,{history:false,scroll:s.scroll})}
 });
+NAV_MOTION.ready=true;
 const webSession=homeClient?createWebSessionGuard(homeClient,{authKey:webAuthStorageKey(),
  onLock:()=>{document.body.style.visibility='hidden';void systemRuntime?.signOut();homeReset();curriculumRender++;curriculumUnmount?.();curriculumUnmount=null},
  onSuspend:()=>{document.body.style.visibility='hidden'},
  onResume:()=>{document.body.style.visibility=''},
- onExpired:reason=>location.replace(new URL('./login.html?reason='+reason,location.href).href)
+ onExpired:reason=>location.replace(new URL(loginPath+'?reason='+reason,location.href).href)
 }):null;
 
 /* La plataforma es informativa; el diseño responde al espacio y al tipo de entrada. */
