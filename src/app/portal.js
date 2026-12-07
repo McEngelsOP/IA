@@ -292,6 +292,7 @@ async function homeSignOut(){
   await systemRuntime?.sync.flush();
   if(homeClient){const {error}=await homeClient.auth.signOut();if(error)throw error}
   webSession?.end();void systemRuntime?.signOut();showGuest({signedOut:true});
+  showSignInPrompt(cur==='Inicio'?null:portalPath({page:cur,kid}));
  }catch{toast('No se pudo cerrar la sesión. Reintenta.')}
  finally{signingOut=false}
 }
@@ -865,7 +866,8 @@ function lockedPage(){
 function closeSignInPrompt(){ $('sign-in-prompt')?.close() }
 function showSignInPrompt(target,action){
  const dialog=$('sign-in-prompt');
- dialog.querySelector('p').textContent='Inicia sesión para '+action+'.';
+ dialog.querySelector('h2').textContent=action?'Iniciar sesión':'Sesión cerrada';
+ dialog.querySelector('p').textContent=action?'Inicia sesión para '+action+'.':'Puedes seguir explorando Lyra como invitado.';
  dialog.querySelector('a').href=signInLink(target);
  if(!dialog.open)dialog.showModal();
 }
