@@ -128,8 +128,13 @@ async function homeLoad(user){
   if(revision!==HOME.revision)return;
   if(results.some(r=>r.error))throw new Error('read_failed');
   const [profile,progress,grades,statuses,achievements]=results.map(r=>r.data);
-  if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id){HOME.mode='institution';HOME.profile=profile;homeRender();renderProfile();return}
-  if(!profile||(!profile.custom_curriculum_id&&!CARRERAS[profile.carrera])){
+  void Promise.resolve(homeClient.rpc('moderation_access')).then(({data,error})=>{
+   if(revision!==HOME.revision)return;
+   moderationAccess=!error&&Array.isArray(data?.scopes)?{admin:data.admin===true,scopes:data.scopes}:{admin:false,scopes:[]};
+   renderProfile();if(cur==='Administración')renderPage();
+  }).catch(()=>{});
+  if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id&&!profile.curriculum_version){HOME.mode='institution';HOME.profile=profile;homeRender();renderProfile();return}
+  if(!profile||(!profile.custom_curriculum_id&&!profile.curriculum_version&&!CARRERAS[profile.carrera])){
    HOME.mode=profile?.carrera?'unsupported':'profile';HOME.profile=profile;homeRender();return;
   }
   const rules=await homeClient.from('institution_rules').select('grade_scale').eq('institution_id',profile.institution_id||'esan').maybeSingle();
@@ -148,8 +153,6 @@ async function homeLoad(user){
   await systemRuntime.start(user.id,legacyPreferences(user.id));
   if(revision!==HOME.revision)return;
   void homeSnapshot();
-  const access=await homeClient.rpc('moderation_access');if(revision!==HOME.revision)return;
-  if(access.data?.scopes){moderationAccess=access.data;if(cur==='Administración')renderPage()}
   renderProfile();
   void homeWidgetLoad(user,revision);
   await setupLoad(user,revision);
@@ -280,7 +283,7 @@ async function exportAcademicRecord(){
   const {readAcademicRecord,downloadAcademicRecord}=await import('../features/account/exportAcademicRecord.js');
   const record=await readAcademicRecord(homeClient,userId,controller.signal);
   const profile=record.profiles?.[0];let catalog=null;
-  if(profile&&(profile.custom_curriculum_id||CARRERAS[profile.carrera])){try{catalog=await loadAssignedCurriculum(profile,homeClient)}catch{/* Preserve original identifiers if this curriculum is unavailable. */}}
+  if(profile&&(profile.custom_curriculum_id||profile.curriculum_version||CARRERAS[profile.carrera])){try{catalog=await loadAssignedCurriculum(profile,homeClient)}catch{/* Preserve original identifiers if this curriculum is unavailable. */}}
   if(revision!==HOME.revision||HOME.user?.id!==userId)return;
   if(controller.signal.aborted)throw new Error('EXPORT_TIMEOUT');
   record.gradingRules=HOME_SCALE;
@@ -461,7 +464,7 @@ let curriculumUnmount=null,curriculumRender=0;
 function renderPage(){
  curriculumRender++;curriculumUnmount?.();curriculumUnmount=null;
  const y=$('page').scrollTop;
- const html=cur==='Mi perfil'?(HOME.profile?'<div id="profile-preferences"></div>':'<section class="blk" role="status">'+(HOME.user?'Cargando tu perfil…':homeEmpty('Mi perfil','Inicia sesión para continuar.'))+'</section>'):HOME.mode==='institution'&&!['Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur)?'<div id="university-setup"></div>':HOME.mode==='unsupported'&&!['Buzón de sugerencias'].includes(cur)?unsupportedProfile():cur==='Inicio'?dash():cur==='Mi carrera'?malla():cur==='Mi semestre'?cal2():cur==='Grupos de estudio'?salas():cur==='Mod Focus'?focus():['Planificar','Asistente','Recursos'].includes(cur)?toolSurface(cur==='Planificar'?'Brújula IA':cur==='Asistente'?'Asesor IA':'Recursos'):['Preferencias','Administración'].includes(cur)?systemSurface():cur==='Mi IA'?personalAiSurface():cur==='Buzón de sugerencias'?buzon(kid):'';
+ const html=cur==='Mi perfil'?(HOME.profile?'<div id="profile-preferences"></div>':'<section class="blk" role="status">'+(HOME.user?'Cargando tu perfil…':homeEmpty('Mi perfil','Inicia sesión para continuar.'))+'</section>'):HOME.mode==='institution'&&!['Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur)?'<div id="university-setup"></div>':HOME.mode==='unsupported'&&!['Mi IA','Administración','Buzón de sugerencias'].includes(cur)?unsupportedProfile():cur==='Inicio'?dash():cur==='Mi carrera'?malla():cur==='Mi semestre'?cal2():cur==='Grupos de estudio'?salas():cur==='Mod Focus'?focus():['Planificar','Asistente','Recursos'].includes(cur)?toolSurface(cur==='Planificar'?'Brújula IA':cur==='Asistente'?'Asesor IA':'Recursos'):['Preferencias','Administración'].includes(cur)?systemSurface():cur==='Mi IA'?personalAiSurface():cur==='Buzón de sugerencias'?buzon(kid):'';
  $('page').innerHTML='<div class="view-surface">'+html+'</div>';$('page').scrollTop=y;
  if($('wh'))kWheels();
  if($('official-curriculum'))mountCurriculum();
@@ -734,7 +737,7 @@ async function mountMailbox(){
  }catch{if(render===curriculumRender&&container.isConnected)container.innerHTML=homeEmpty('No se pudo abrir el buzón','Reintenta para volver a abrirlo.',false)+'<button class="h-btn" data-a="hretry">Reintentar</button>'}
 }
 function personalAiSurface(){
- if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Mi IA','Inicia sesión para configurar tus claves personales.')+'</section>';
+ if(!HOME.user||!HOME.profile)return '<section class="blk">'+homeEmpty('Mi IA','Inicia sesión para configurar tus claves personales.')+'</section>';
  return '<div id="personal-ai-settings" aria-busy="true">Cargando tu configuración de IA…</div>';
 }
 async function mountPersonalAi(){
@@ -801,8 +804,8 @@ function go(name,parent,options={}){
 }
 function renderNav(){const item=x=>{
   const open=!!ex[x.n];
-  let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}" title="${x.n}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
-  if(x.kids)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&cur===x.n?' sel':''}" data-k="${k[0]}" data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
+  let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}"${cur===x.n?' aria-current="page"':''} title="${x.n}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
+  if(x.kids)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&cur===x.n?' sel':''}" data-k="${k[0]}"${cur===x.n&&kid===k[0]?' aria-current="page"':''} data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
   return h};$('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>';navFlowPaint()}
 $('dh').innerHTML=`<button class="brand" id="brand" title="Lyra">${lyraLogo('full','lyra-logo-full')}${lyraLogo('symbol','lyra-logo-symbol')}</button><span class="lyra-brand-spacer" aria-hidden="true"></span><button class="hb" id="bRail" aria-label="Contraer barra lateral" title="Contraer barra lateral">${svg('railc',18)}</button><button class="hb" id="bHide" aria-label="Ocultar menú" title="Ocultar menú">${svg('x',18)}</button>`;
 $('trig').innerHTML=lyraLogo('symbol','lyra-logo-trigger');
@@ -856,7 +859,7 @@ setAndroidSystemBars(isDark());
 /* Selector de tema: el indicador se estira hacia la opción elegida (el borde que avanza va primero) */
 function renderProfile(){const d=isDark();$('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>${homeEsc(HOME.profile?.university_name||((HOME.profile?.institution_id==='esan'||CARRERAS[HOME.profile?.carrera])?'Universidad ESAN':'Lyra'))}</b><span>Tu espacio académico en Lyra</span></div>`;
   $('menu').innerHTML=`<div class="tg" data-s="${d?'dark':'light'}" role="radiogroup" aria-label="Tema"><span class="thm" aria-hidden="true"></span>${[['dark','moon','Oscuro'],['light','sun','Claro']].map(t=>`<button class="tgb ${t[0]}" role="radio" aria-checked="${(t[0]==='dark')===d}" data-t="${t[0]}">${svg(t[1],16)}<span>${t[2]}</span></button>`).join('')}</div>`
-  +[...(HOME.user?[['profile','user','Mi perfil']]:[]),...(HOME.mode==='live'?[['preferences','wrench','Preferencias'],...((moderationAccess.admin||moderationAccess.scopes.length)?[['admin','lock','Administración']]:[]),['personal-ai','sparkles','Mi IA · claves personales']]:[]),...(mqM.matches?[]:[['arcade','gamepad','ARCADE']]),...(HOME.mode==='live'&&SETUP.owner===HOME.user?.id&&!SETUP.record?.completed_at?[['setup','wrench','Configuración inicial']]:[]),...(HOME.user?[['export','copy','Exportar registro académico']]:[]),['out','logout','Cerrar sesión']].map(r=>`<button class="it" role="menuitem" data-a="${r[0]}"${r[0]==='export'&&HOME.saving.has('export')?' disabled':''}>${ic(r[1])}<span class="l">${r[0]==='export'&&HOME.saving.has('export')?'Preparando PDF…':r[2]}</span></button>`).join('')}
+  +[...(HOME.user?[['profile','user','Mi perfil']]:[]),...(HOME.mode==='live'?[['preferences','wrench','Preferencias']]:[]),...(HOME.user&&HOME.profile?[['personal-ai','sparkles','Mi IA · claves personales']]:[]),...((HOME.user&&(moderationAccess.admin||moderationAccess.scopes.length))?[['admin','lock','Administración']]:[]),...(mqM.matches?[]:[['arcade','gamepad','ARCADE']]),...(HOME.mode==='live'&&SETUP.owner===HOME.user?.id&&!SETUP.record?.completed_at?[['setup','wrench','Configuración inicial']]:[]),...(HOME.user?[['export','copy','Exportar registro académico']]:[]),['out','logout','Cerrar sesión']].map(r=>`<button class="it" role="menuitem" data-a="${r[0]}"${r[0]==='export'&&HOME.saving.has('export')?' disabled':''}>${ic(r[1])}<span class="l">${r[0]==='export'&&HOME.saving.has('export')?'Preparando PDF…':r[2]}</span></button>`).join('')}
 function syncTg(){const g=$('menu').querySelector('.tg');if(!g)return;const d=isDark();g.dataset.s=d?'dark':'light';g.querySelectorAll('.tgb').forEach(b=>b.setAttribute('aria-checked',(b.dataset.t==='dark')===d))}
 function setTheme(dark){setAndroidSystemBars(dark);try{localStorage.setItem('lyra-theme',dark?'dark':'light')}catch{}if(dark===isDark()){root.dataset.theme=dark?'dark':'light';return;}root.classList.add('tt');root.dataset.theme=dark?'dark':'light';syncTg();clearTimeout(ttm);ttm=setTimeout(()=>root.classList.remove('tt'),900)}
 $('menu').onclick=e=>{const t=e.target.closest('.tgb');if(t){setTheme(t.dataset.t==='dark');systemRuntime?.sync.set('theme',t.dataset.t);return}
@@ -1310,7 +1313,7 @@ async function homeSnapshot(calendar=false){
  try{await saveOfflineAccount(HOME.user.id,patch)}catch{/* Device storage may be unavailable. */}
 }
 window.addEventListener('lyra-calendar-updated',e=>{if(e.detail.userId===HOME.user?.id){HOME_WIDGETS.calendar_events=e.detail.events;HOME_WIDGETS.calendar_tasks=e.detail.tasks;void homeSnapshot(true)}});
-function systemSurface(){if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'}
+function systemSurface(){if(cur==='Administración'&&HOME.user){if(!moderationAccess.admin&&!moderationAccess.scopes.length)return '<section class="blk" role="status">Esta sección requiere un permiso de moderación.</section>'}else if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'}
 async function mountSystem(){
  const container=$('system-settings'),revision=HOME.revision,render=curriculumRender,admin=cur==='Administración';
  try{const module=await (admin?import('../features/account/Administration.jsx'):import('../features/account/SystemSettings.jsx'));if(!container.isConnected||revision!==HOME.revision||render!==curriculumRender)return;

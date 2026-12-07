@@ -38,6 +38,17 @@ try{
  await send();await page.evaluate(()=>window.expired=true);await page.getByLabel('Pregunta para el asesor académico').fill('Hola');await page.getByRole('button',{name:'Enviar pregunta',exact:true}).click();await page.getByText(/Tu sesión venció/).waitFor();assert(await page.getByLabel('Revisar borrador').count())
  const shots=process.env.WORKSPACE_SCREENSHOTS;if(shots){await mkdir(shots,{recursive:true});await page.screenshot({path:shots+'/assistant-desktop.png',fullPage:true})}
  for(const width of [390,320]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));if(shots)await page.screenshot({path:shots+`/assistant-${width}.png`,fullPage:true})}
+ const capacity=await page.evaluate(async()=>{
+   const {freshChat,saveChat,listChats,readChat,deleteChat}=await import('/src/features/assistant/localChats.mjs')
+   const owner='capacity-fixture'
+   const chats=Array.from({length:11},()=>({...freshChat(),messages:[{role:'user',content:'Pregunta de prueba'}]}))
+   const result=await Promise.all(chats.map(chat=>saveChat(owner,chat)))
+   const rows=await listChats(owner)
+   const first=await readChat(owner,rows[0].id)
+   await deleteChat(owner,rows[0].id)
+   return [result.filter(Boolean).length,rows.length,rows.some(row=>'messages' in row),first.messages.length,await saveChat(owner,chats[result.indexOf(false)])]
+ })
+ assert.deepEqual(capacity,[10,10,false,1,true])
  assert.deepEqual(errors,[]);console.log('PASS local chats: reload, account isolation, drafts, retry ID across reload, safe text, session expiry, deletion, 320/390 desktop layouts')
  await context.close()
 }finally{await browser.close()}

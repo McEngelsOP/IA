@@ -77,7 +77,9 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
   function arrange(animate=true) {
     if (!root?.isConnected || !grid) return
     const before=animate?snapshot():null, focus=document.activeElement
-    const columns=root.clientWidth>=880?4:2
+    grid.style.setProperty('--board-margin', state.margin+'px')
+    grid.style.setProperty('--board-gap', state.gap+'px')
+    const columns=grid.clientWidth>=880?4:2
     grid.style.setProperty('--home-columns',12)
     grid.dataset.columns=columns
     const visible=state.order.filter(id=>nodes.has(id)&&!state.hidden.includes(id))
@@ -85,8 +87,8 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
     for (const [id,n] of nodes) {
       if (state.hidden.includes(id)) { n.remove();continue }
       const frame=state.frames[id], custom=state.sizes[id]==='custom'
-      const actualWidth=custom?Math.max(1,Math.round(frame.span/12*columns))/columns*root.clientWidth:root.clientWidth
-      const small=custom?(frame.height<360||actualWidth<Math.min(360,root.clientWidth)):state.sizes[id]!=='wide'
+      const actualWidth=custom?Math.max(1,Math.round(frame.span/12*columns))/columns*grid.clientWidth:grid.clientWidth
+      const small=custom?(frame.height<360||actualWidth<Math.min(360,grid.clientWidth)):state.sizes[id]!=='wide'
       n.dataset.size=state.sizes[id];n.dataset.compact=String(small)
       if(custom)n.style.setProperty('--home-height',frame.height+'px');else n.style.removeProperty('--home-height')
       n.querySelector('.hw-size-label').textContent=custom?'A medida':SIZE_NAMES[state.sizes[id]]
@@ -105,6 +107,18 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
     toolbar.querySelector('[data-home-edit]').setAttribute('aria-pressed',String(editing))
     toolbar.querySelector('[data-home-instructions]').hidden=!editing
     toolbar.querySelector('[data-home-reset]').hidden=!editing
+    const editor = toolbar.querySelector('.hw-editor')
+    editor.hidden = !editing
+    const chosen = editor.elements.block.value
+    editor.elements.margin.value = state.margin
+    editor.elements.gap.value = state.gap
+    editor.querySelector('[data-margin]').value = state.margin+' px'
+    editor.querySelector('[data-gap]').value = state.gap+' px'
+    if (chosen) {
+      editor.elements.size.value = state.sizes[chosen]
+      editor.elements.show.checked = !state.hidden.includes(chosen)
+      editor.elements.position.value = state.order.filter(id=>nodes.has(id)).indexOf(chosen)+1
+    }
     syncUndo()
     let empty=grid.querySelector('.hw-empty')
     if (!packed.length&&!empty) {empty=document.createElement('p');empty.className='hw-empty';empty.textContent='Tu Inicio está despejado. Recupera los bloques desde Perfil cuando quieras.';grid.append(empty)}
@@ -194,12 +208,12 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
   function resizeKey(node, key) {
     motion.get(node)?.finish()
     const box=node.getBoundingClientRect(), content=node.querySelector(node.dataset.compact==='true'?'.hw-preview':'.hw-content').getBoundingClientRect()
-    const columns=Number(grid.dataset.columns), unit=root.clientWidth/columns
+    const columns=Number(grid.dataset.columns), unit=grid.clientWidth/columns
     const current=state.frames[node.dataset.w], horizontal=key==='ArrowRight'||key==='ArrowLeft'
     undo={layout:normalizeLayout(state),owner:currentOwner,label:'Tamaño'}
     const baseWidth=current?Math.max(1,Math.round(current.span/12*columns))*unit:box.width
     const width=baseWidth+(key==='ArrowRight'?unit:key==='ArrowLeft'?-unit:0), height=(current?.height||content.height)+(key==='ArrowDown'?24:key==='ArrowUp'?-24:0)
-    const frame=frameFromBounds(width,height,root.clientWidth,columns)
+    const frame=frameFromBounds(width,height,grid.clientWidth,columns)
     if(current&&!horizontal)frame.span=current.span
     applyFrame(node,frame,true);save()
     announce(`Tamaño de «${node.dataset.n}»: ${Math.round(node.getBoundingClientRect().width)} por ${state.frames[node.dataset.w].height} píxeles.`)
@@ -210,7 +224,7 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
     event.preventDefault();closePopover();handle.focus({preventScroll:true})
     const node=handle.closest('.hw');motion.get(node)?.finish()
     const pid=event.pointerId,start=normalizeLayout(state),box=node.getBoundingClientRect()
-    const content=node.querySelector(node.dataset.compact==='true'?'.hw-preview':'.hw-content').getBoundingClientRect(),columns=Number(grid.dataset.columns),width=root.clientWidth
+    const content=node.querySelector(node.dataset.compact==='true'?'.hw-preview':'.hw-content').getBoundingClientRect(),columns=Number(grid.dataset.columns),width=grid.clientWidth
     let x=event.clientX,y=event.clientY,frame=0,active=false,finished=false
     const listeners=new AbortController(),listen=(target,name,fn)=>target.addEventListener(name,fn,{signal:listeners.signal})
     const capture=()=>{try{handle.setPointerCapture(pid)}catch{}}
@@ -305,7 +319,29 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
       const content=document.createElement('div');content.className='hw-content';elements.forEach(el=>content.append(el));n.append(content);nodes.set(id,n);preview(n)
       const handle=document.createElement('button');handle.type='button';handle.className='w-resize';handle.innerHTML=resizeIcon;handle.setAttribute('aria-label',`Ajustar tamaño de «${name}»`);handle.setAttribute('aria-description','Arrastra la esquina para ajustar ancho y alto. Las flechas también cambian el tamaño. Escape cancela el ajuste.');handle.title='Arrastra para ajustar tamaño';n.append(handle)
     })
-    toolbar=document.createElement('div');toolbar.className='hw-toolbar';toolbar.innerHTML='<div><strong>Tu Inicio, a tu ritmo</strong><p data-home-save-state>Tus cambios se sincronizan con tu cuenta</p><p data-home-instructions hidden>Arrastra el asa para ordenar y la esquina para ajustar tamaño en vivo. También puedes usar las opciones o las flechas del teclado.</p></div><div class="hw-toolbar-actions"><button type="button" class="h-btn" data-home-undo hidden>Deshacer</button><button type="button" class="h-btn" data-home-reset hidden>Restablecer diseño</button><button type="button" class="h-btn" data-home-edit aria-pressed="false">Personalizar Inicio</button></div>';grid.before(toolbar)
+    toolbar=document.createElement('div');toolbar.className='hw-toolbar';toolbar.innerHTML='<div><strong>Tu Inicio, a tu ritmo</strong><p data-home-save-state>Tus cambios se sincronizan con tu cuenta</p><p data-home-instructions hidden>Selecciona un bloque para editarlo aquí. También puedes moverlo y ajustar sus esquinas en el tablero.</p></div><div class="hw-toolbar-actions"><button type="button" class="h-btn" data-home-undo hidden>Deshacer</button><button type="button" class="h-btn" data-home-reset hidden>Restablecer diseño</button><button type="button" class="h-btn" data-home-edit aria-pressed="false">Personalizar Inicio</button></div>';grid.before(toolbar)
+    const editor=document.createElement('form')
+    editor.className='hw-editor';editor.hidden=true
+    editor.setAttribute('aria-label','Ajustes de los bloques de Inicio')
+    editor.innerHTML='<label>Bloque<select name="block"></select></label><label>Posición<select name="position"></select></label><label>Tamaño<select name="size"><option value="compact">Pequeño</option><option value="medium">Mediano</option><option value="wide">Completo</option><option value="custom" disabled>A medida</option></select></label><label class="hw-show"><input type="checkbox" name="show">Mostrar bloque</label><label>Margen lateral <output data-margin></output><input type="range" name="margin" min="0" max="64" step="4"></label><label>Separación <output data-gap></output><input type="range" name="gap" min="4" max="36" step="2"></label>'
+    for(const [id,node] of nodes) editor.elements.block.add(new Option(node.dataset.n,id))
+    for(let i=1;i<=nodes.size;i++) editor.elements.position.add(new Option(String(i),String(i)))
+    toolbar.append(editor)
+    editor.addEventListener('submit',event=>event.preventDefault())
+    editor.addEventListener('change',event=>{
+      const {name,value,checked}=event.target, id=editor.elements.block.value
+      if(name==='block'){arrange(false);return}
+      undo={layout:normalizeLayout(state),owner:currentOwner,label:'Ajustes'}
+      if(name==='margin'||name==='gap')state[name]=Number(value)
+      if(name==='show')state.hidden=checked?state.hidden.filter(item=>item!==id):[...new Set([...state.hidden,id])]
+      if(name==='size'){state.sizes[id]=value;delete state.frames[id]}
+      if(name==='position'){
+        const order=state.order.filter(item=>nodes.has(item)&&item!==id)
+        order.splice(Number(value)-1,0,id)
+        state.order=['hero',...order,...state.order.filter(item=>item!=='hero'&&!nodes.has(item))]
+      }
+      state=normalizeLayout(state);arrange(false);save()
+    })
     if(!isLayoutSaved(currentOwner))toolbar.querySelector('[data-home-save-state]').textContent='Los cambios solo se conservan durante esta sesión. No se pudieron guardar en el navegador.'
     const button=toolbar.querySelector('[data-home-undo]');button.hidden=!undo||undo.owner!==currentOwner
     scope=new AbortController();const listen=(target,name,fn,extra={})=>target.addEventListener(name,fn,{signal:scope.signal,...extra})

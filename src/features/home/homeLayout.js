@@ -17,7 +17,9 @@ export function normalizeLayout(value = {}) {
     const frame = value?.frames?.[id]
     return [id, { span: clamp(Math.round((Number(frame?.span) || 12) / 3) * 3, 3, 12), height: clamp(Math.round(Number(frame?.height) || 360), HOME_FRAME_LIMITS.minHeight, HOME_FRAME_LIMITS.maxHeight) }]
   }))
-  return { version: 3, order: ['hero', ...order, ...EDITABLE_BLOCKS.filter(id => !order.includes(id))], hidden: uniqueBlocks(value?.hidden).filter(id => id !== 'hero'), compact: EDITABLE_BLOCKS.filter(id => sizes[id] === 'compact'), sizes, frames }
+  const margin = clamp(Math.round(Number(value?.margin) || 0), 0, 64)
+  const gap = clamp(Math.round(Number(value?.gap ?? 18) || 0), 4, 36)
+  return { version: 3, margin, gap, order: ['hero', ...order, ...EDITABLE_BLOCKS.filter(id => !order.includes(id))], hidden: uniqueBlocks(value?.hidden).filter(id => id !== 'hero'), compact: EDITABLE_BLOCKS.filter(id => sizes[id] === 'compact'), sizes, frames }
 }
 export const blockSpan = (size, columns) => size === 'compact' ? 1 : size === 'medium' ? Math.min(2, columns) : columns
 // First-fit packing fills available cells. DOM order follows the returned reading order.

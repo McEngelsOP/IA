@@ -45,6 +45,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
   const local = useLocalChats(userId)
   const {chat,setChat,ready,storageError}=local
   const messages=[INITIAL_MESSAGE,...chat.messages], draft=chat.draft||''
+  const questions = Math.max(chat.turns || 0, chat.messages.filter(m=>m.role==='user').length)
   const setMessages=update=>setChat(current=>({ ...current, messages:(typeof update==='function'?update([INITIAL_MESSAGE,...current.messages]):update).filter(m=>m!==INITIAL_MESSAGE) }))
   const setDraft=update=>setChat(current=>({...current,draft:typeof update==='function'?update(current.draft||''):update}))
   const [policy,setPolicy]=useState(null), [responseStyle,setResponseStyle]=useState('brief')
@@ -92,7 +93,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
-  }, [messages, sending])
+  }, [chat.id, chat.messages.length, sending])
 
   const summary = useMemo(() => {
     const credits = planCourses.reduce((total, course) => total + course.credits, 0)
@@ -108,6 +109,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
     event.preventDefault()
     const question = draft.trim()
     if (!ready || !userId || !question || question.length > 1200 || requestLock.current) return
+    if(local.atLimit && !local.chats.some(c=>c.id===chat.id)){setErrorMessage('Elimina un chat del historial para iniciar otro.');return}
     if(chat.messages.length>=298){setErrorMessage('Esta conversación alcanzó su límite local. Inicia un nuevo chat para continuar.');return}
     requestLock.current = true
 
@@ -136,10 +138,15 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
     })
 
     try {
+      if(!local.chats.some(c=>c.id===chat.id)){
+        let space=true
+        try{space=await local.reserveSlot()}catch{ /* The chat remains usable in memory when storage is unavailable. */ }
+        if(!space){restoreQuestion();setErrorMessage('Elimina un chat del historial para iniciar otro.');return}
+      }
       const verified=await client.auth.getUser()
       if(verified.error||verified.data.user?.id!==userId){restoreQuestion();setErrorMessage(ERROR_MESSAGES.unauthorized);return}
       const { data, error } = await client.functions.invoke('study-advisor', {
-        body: { question, responseStyle, history: previousMessages, courses, careerId, careerName, careerVersion, completedCredits, enrolledCourseIds, currentSemester }
+        body: { question, chatId:chat.id, previousQuestions:questions, responseStyle, history: previousMessages, courses, careerId, careerName, careerVersion, completedCredits, enrolledCourseIds, currentSemester }
       })
       if (!alive.current) return
       const current=await client.auth.getUser()
@@ -150,6 +157,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
       if (error && !errorCode) {
         try { payload=await error.context?.json();errorCode=payload?.error } catch { /* respuesta sin cuerpo JSON */ }
       }
+      if(Number.isInteger(payload?.usage?.chatTurns))setChat(current=>({...current,turns:Math.max(current.turns||0,payload.usage.chatTurns)}))
       if(payload?.usage||payload?.access)setPolicy(old=>({...old,usage:payload.usage||old?.usage,access:payload.access||payload.usage?.access||old?.access}))
       if (error || !data?.answer) {
         if(!['unauthorized','rate_limited','account_suspended','moderation_strike'].includes(errorCode))void reportServiceFailure(client,userId,'ai_failure')
@@ -188,9 +196,10 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
       {!local.chats.some(c=>c.id===chat.id)&&<option value={chat.id}>Nuevo chat</option>}
       {local.chats.map(c=><option key={c.id} value={c.id}>{c.title||'Nuevo chat'}</option>)}
     </select></label>
-    <button type="button" disabled={!ready||sending} onClick={()=>{local.newChat();setErrorMessage('')}}>Nuevo chat</button>
+    <button type="button" disabled={!ready||sending||local.atLimit} onClick={()=>{local.newChat();setErrorMessage('')}}>Nuevo chat</button>
     <button type="button" disabled={!ready||sending||!local.chats.some(c=>c.id===chat.id)} onClick={()=>local.removeChat(chat.id)}>Eliminar chat</button>
     <button type="button" disabled={!ready||sending||!local.chats.length} onClick={()=>setConfirmClear(true)}>Borrar historial</button>
+    <small>{local.chats.length} chats guardados · máximo 10 por dispositivo.{local.atLimit && ' Elimina uno para crear otro.'}</small>
     {confirmClear&&<div className="advisor-clear" role="group" aria-label="Confirmar borrado local"><span>¿Borrar todos tus chats de este navegador?</span><button type="button" disabled={sending} onClick={async()=>{await local.clearChats();setConfirmClear(false)}}>Sí, borrar</button><button type="button" onClick={()=>setConfirmClear(false)}>Cancelar</button></div>}
   </div></details>{(!ready||storageError)&&<p role="status">{storageError||'Abriendo historial local…'}</p>}</>
 
@@ -213,7 +222,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
     const privacy = <details className="a-privacy"><summary><OfficialIcon name="lock" size={14}/><span>Chats solo en este dispositivo</span></summary><p>El proveedor de IA recibe el contexto necesario. Borrar los datos del navegador elimina el historial.</p></details>
     return <section className={`official-advisor ${hasChat ? 'a-chatv' : 'a-page'}`} aria-label="Asesor IA">
       {historyControls}{policyStatus}
-      {hasChat ? <><div className="a-bar"><div className="a-id"><OfficialBot compact/><div><b>Asesor IA</b><small>{sending ? 'Analizando tu plan…' : 'Consulta académica'}</small></div></div><div className="a-tools"><button className="a-ib" aria-label="Nuevo chat" title="Nuevo chat" onClick={newChat} disabled={sending}><OfficialIcon name="plus"/></button><button className="a-ib" aria-label="Copiar conversación" title="Copiar conversación" disabled={sending} onClick={async () => { try { await navigator.clipboard.writeText(messages.slice(1).map(m => `${m.role === 'user' ? 'Tú' : 'Asesor'}: ${m.role === 'assistant' ? normalizeAdvisorAnswer(m.content) : m.content}`).join('\n\n')); setCopyStatus('Conversación copiada') } catch { setCopyStatus('No se pudo copiar. Selecciona el texto de la conversación.') } }}><OfficialIcon name="copy"/></button></div></div><p className="a-copy-status" role="status">{copyStatus}</p><div className="a-scroll" ref={listRef} role="log" aria-live="polite"><div className="a-msgs">{messages.slice(1).map((m, i) => m.role === 'user' ? <div className="a-um" key={i}>{m.content}</div> : <div className="a-bm" key={i}><OfficialBot compact/><div><div className="a-rep">{normalizeAdvisorAnswer(m.content)}</div>{renderEvidence(m)}{renderDraft(i)}</div></div>)}{sending && <div className="a-bm"><OfficialBot compact/><p role="status">Analizando tu plan…</p></div>}</div></div>{compose}{privacy}</> : <><section className="a-hcard"><p className="a-greeting">{hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'}</p><h2 className="a-hi">Convierte tus <b>dudas</b> en un <b>plan</b></h2><p className="a-hs">Consulta tus pendientes, revisa tu agenda y organiza tu estudio.</p></section>{compose}{!planCourses.length && <p className="a-plan-empty">{enrolledCourseIds.length ? 'Tu matrícula actual aporta contexto. Añade cursos en Planificar para revisar el próximo semestre.' : 'Puedes consultar tu agenda y tareas; añade cursos en Planificar para revisar tu carga.'}</p>}<section className="a-sug" aria-label="Preguntas sugeridas"><div className="a-tabs" role="group" aria-label="Categorías de consulta">{suggestions.map(([label, icon], i) => <button className={`a-tab${suggestionTab === i ? ' on' : ''}`} aria-pressed={suggestionTab === i} key={label} onClick={() => setSuggestionTab(i)}><OfficialIcon name={icon} size={16}/>{label}</button>)}</div><div className="a-rows">{suggestions[suggestionTab][2].map(question => <button className="a-row" key={question} onClick={() => { setDraft(question); inputRef.current?.focus() }}><OfficialIcon name={suggestions[suggestionTab][1]}/><span>{question}</span><span className="go"><OfficialIcon name="arrow" size={16}/></span></button>)}</div></section>{privacy}</>}
+      {hasChat ? <><div className="a-bar"><div className="a-id"><OfficialBot compact/><div><b>Asesor IA</b><small>{sending ? 'Analizando tu plan…' : questions>=10 ? 'Próxima consulta de IA · 2 unidades' : 'Pregunta '+(questions+1)+' · 1 unidad de IA'}</small></div></div><div className="a-tools"><button className="a-ib" aria-label="Nuevo chat" title="Nuevo chat" onClick={newChat} disabled={sending||local.atLimit}><OfficialIcon name="plus"/></button><button className="a-ib" aria-label="Copiar conversación" title="Copiar conversación" disabled={sending} onClick={async () => { try { await navigator.clipboard.writeText(messages.slice(1).map(m => `${m.role === 'user' ? 'Tú' : 'Asesor'}: ${m.role === 'assistant' ? normalizeAdvisorAnswer(m.content) : m.content}`).join('\n\n')); setCopyStatus('Conversación copiada') } catch { setCopyStatus('No se pudo copiar. Selecciona el texto de la conversación.') } }}><OfficialIcon name="copy"/></button></div></div><p className="a-copy-status" role="status">{copyStatus}</p><div className="a-scroll" ref={listRef} role="log" aria-live="polite"><div className="a-msgs">{messages.slice(1).map((m, i) => m.role === 'user' ? <div className="a-um" key={i}><small className="a-speaker">Tú</small>{m.content}</div> : <div className="a-bm" key={i}><OfficialBot compact/><div><small className="a-speaker">Lyra</small><div className="a-rep">{normalizeAdvisorAnswer(m.content)}</div>{renderEvidence(m)}{renderDraft(i)}</div></div>)}{sending && <div className="a-bm"><OfficialBot compact/><p role="status">Analizando tu plan…</p></div>}</div></div>{compose}{privacy}</> : <><section className="a-hcard"><p className="a-greeting">{hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'}</p><h2 className="a-hi">Convierte tus <b>dudas</b> en un <b>plan</b></h2><p className="a-hs">Consulta tus pendientes, revisa tu agenda y organiza tu estudio.</p></section>{compose}{!planCourses.length && <p className="a-plan-empty">{enrolledCourseIds.length ? 'Tu matrícula actual aporta contexto. Añade cursos en Planificar para revisar el próximo semestre.' : 'Puedes consultar tu agenda y tareas; añade cursos en Planificar para revisar tu carga.'}</p>}<section className="a-sug" aria-label="Preguntas sugeridas"><div className="a-tabs" role="group" aria-label="Categorías de consulta">{suggestions.map(([label, icon], i) => <button className={`a-tab${suggestionTab === i ? ' on' : ''}`} aria-pressed={suggestionTab === i} key={label} onClick={() => setSuggestionTab(i)}><OfficialIcon name={icon} size={16}/>{label}</button>)}</div><div className="a-rows">{suggestions[suggestionTab][2].map(question => <button className="a-row" key={question} onClick={() => { setDraft(question); inputRef.current?.focus() }}><OfficialIcon name={suggestions[suggestionTab][1]}/><span>{question}</span><span className="go"><OfficialIcon name="arrow" size={16}/></span></button>)}</div></section>{privacy}</>}
     </section>
   }
 
@@ -264,7 +273,7 @@ export default function StudyAdvisor({ userId, planCourses, careerId, careerVers
           <label className="study-advisor-privacy">
             El historial permanece en este dispositivo. El proveedor de IA recibe tu pregunta, historial seleccionado y los datos personales necesarios; no guardamos chats en Supabase.
           </label>
-          {styleControl}<div className="study-advisor-compose">
+          {styleControl}{questions>0 && <small>Próxima pregunta de IA · {questions>=10?'2 unidades':'1 unidad'}</small>}<div className="study-advisor-compose">
             <textarea
               ref={inputRef}
               value={draft}

@@ -151,8 +151,11 @@ export function createAdvisorHandler({
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: boundedFetch },
     });
+    const chatId = body.chatId ?? user.id;
+    if (body.chatId != null && (typeof chatId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(chatId))) return json({error:'invalid_chat'},400);
+    const chat = {id:chatId, previous:Number.isInteger(body.previousQuestions) ? Math.max(0,Math.min(150,body.previousQuestions)) : 0};
     let route;
-    try { route = await loadAiRoute({ client, server: providerClient, userId: user.id, env, resource:'chat' });activeRoute=route; }
+    try { route = await loadAiRoute({ client, server: providerClient, userId: user.id, env, resource:'chat', chat });activeRoute=route; }
     catch { return json({ error: 'ai_policy_unavailable',message:policyMessage('ai_policy_unavailable') }, 503); }
     const providers = route.providers;
     if (route.personal && !providers.length) return json({ error: route.personal?'personal_key_required':'configuration_missing',message:route.personal?policyMessage('personal_key_required'):'No hay proveedores de Lyra configurados.',access:route.access },route.personal?403:503);
@@ -169,8 +172,6 @@ export function createAdvisorHandler({
       career={id:revision.key,name:revision.nombre,institutionId:revision.institutionId,version:revision.version,courses:Object.fromEntries(revision.cursos.map((c:any)=>[c.id,{id:c.id,name:c.n,credits:c.cr,prerequisites:c.r,requiredCompletedCredits:c.rc||0,prerequisitesKnown:c.prerequisitesKnown!==false&&!c.requirementNote,requirementNote:c.requirementNote||''}]))};
     }
     if(assignedVersion && assignedVersion!==career?.version){
-      // Versioned curricula require their separate schema activation. Default preserves the live behavior.
-      if(env('ADVISOR_VERSIONED_CURRICULA')!=='true')return json({error:'curriculum_version_mismatch'},409);
       const result=await client.from('curriculum_versions').select('catalog').eq('institution_id',personal.profile.institutionId).eq('career_key',personal.profile.careerId).eq('version',assignedVersion).maybeSingle();
       const revision=result.data?.catalog;
       if(result.error||!revision||revision.version!==assignedVersion||revision.key!==personal.profile.careerId||revision.institutionId!==personal.profile.institutionId)return json({error:'curriculum_version_unavailable'},503);
@@ -245,6 +246,7 @@ export function createAdvisorHandler({
         : numeric(body.completedCredits, 500);
     const usage = (consume: boolean) => route.usage(consume);
     const reply = async (answer: string, quota: any, source: string) => {
+      if (!quota) return json({error:'quota_unavailable'},503);
       const output = parseAdvisorOutput(answer);
       return json({...output,usage:quota,source,contextSources:personal.consulted,curriculumVersion:career?.version||null,contextWindow:personal.limits?.calendarWindow,answeredAt:new Date().toISOString(),historySaved:false});
     };

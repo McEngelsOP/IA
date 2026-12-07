@@ -22,7 +22,8 @@ async function fixture(width, height, failCatalog = false) {
     if (path.endsWith('/rpc/registration_universities')) {
       data = flags.failCatalog ? { message: 'fixture unavailable', code: 'PGRST202' } : catalog
       status = flags.failCatalog ? 404 : 200
-    } else if (path.endsWith('/rpc/search_universities')) data = []
+    } else if (path.endsWith('/rpc/esan_registration_careers')) data = [{key:'ingenieria-nueva',name:'Ingeniería nueva'}]
+    else if (path.endsWith('/rpc/search_universities')) data = []
     else if (path === '/auth/v1/signup') data = { user: { id: 'fixture', identities: [{ id: 'fixture' }] }, session: null }
     else if (path === '/auth/v1/token') { data = { error: 'invalid_grant', error_description: 'Invalid login credentials' }; status = 400 }
     else if (path.endsWith('/auth-by-code')) data = { ok: false, error: 'invalid_credentials' }
@@ -123,6 +124,7 @@ try {
   await page.locator('#registerUniversityType').selectOption('esan')
   assert.equal(await page.locator('#registerUniversity').isVisible(), false)
   await page.locator('#registerCode').fill('25101823')
+  assert.equal(await page.locator('#registerCareer option[value=ingenieria-nueva]').count(),1)
   await page.locator('#registerCareer').selectOption('ia')
   await credentials(page, 'student@ue.edu.pe')
   const esan = await submit(page, calls)

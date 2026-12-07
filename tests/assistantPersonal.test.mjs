@@ -68,6 +68,6 @@ test('advisor resolves assigned published curriculum and rejects stale client ve
   const f=fixture({sharedEligible:false,owned:[{name:'groq',key:'synthetic-own'}],providerStatus:401,profile:{institution_id:'other',carrera:'unknown'}})
   assert.equal((await f.request({question:'Explícame la fotosíntesis',mode:'system'})).status,503)
   assert.deepEqual(f.authorizations,['Bearer synthetic-own'])
-  const begin=f.calls.find(c=>c.rpc==='ai_request_begin');assert.equal(begin.args.p_source,'personal');assert.equal(begin.args.p_resource,'chat')
+  const begin=f.calls.find(c=>c.rpc==='ai_chat_turn');assert.equal(begin.args.p_source,'personal');assert.equal(begin.args.p_chat_id,A);assert.equal(begin.args.p_consume,true)
   assert.equal(f.calls.filter(c=>c.rpc==='ai_request_finish').length,1)
  })

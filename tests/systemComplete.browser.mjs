@@ -22,6 +22,7 @@ async function fixture(width=1440,admin=false){
   else if(path==='/auth/v1/user')data=user
   else if(path.endsWith('/rpc/is_app_admin'))data=admin
   else if(path.endsWith('/rpc/admin_get_users'))data=admin?[{id,email:'fixture@example.invalid',alias:'Engels',created_at:new Date(now).toISOString()},{id:'22222222-2222-4222-8222-222222222222',email:'other@example.invalid',alias:'Otra persona',created_at:new Date(now).toISOString()}]:[]
+  else if(path.endsWith('/universities'))data=[{id:'esan',name:'Universidad ESAN',status:'approved'}]
   else if(path.endsWith('/profiles'))data=[{id,carrera:'ia',alias:'Engels',institution_id:'esan',curriculum_version:CARRERAS.ia.version}]
   else if(path.endsWith('/progress'))data=[{done:['calc1'],plan:[]}]
   else if(path.endsWith('/grades'))data=[{course_id:'calc1',grade:16}]
@@ -36,7 +37,7 @@ async function fixture(width=1440,admin=false){
   else if(path.endsWith('/incident_reports')){if(method==='POST'){data={...body,id:crypto.randomUUID(),status:'open',created_at:new Date().toISOString()};reports.push(data)}else data=reports}
   else if(path.endsWith('/calendar_events'))data=events
   else if(path.endsWith('/calendar_tasks'))data=[{id:'task',title:'Informe de Física',due_date:date,completed:false}]
-  else if(path.endsWith('/curriculum_versions'))data=[{version:CARRERAS.ia.version,catalog:CARRERAS.ia,plan_year:null,plan_name:null,published_at:new Date().toISOString()}]
+  else if(path.endsWith('/curriculum_versions'))data=[{career_key:'ia',name:CARRERAS.ia.nombre,version:CARRERAS.ia.version,catalog:CARRERAS.ia,plan_year:null,plan_name:null,published_at:new Date().toISOString()}]
   if(route.request().headers()['accept']?.includes('application/vnd.pgrst.object'))data=Array.isArray(data)?data[0]||null:data
   await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)})
  })
@@ -107,7 +108,10 @@ try{
  await admin.page.setViewportSize({width:1440,height:1000})
  if(shots)await admin.page.screenshot({path:shots+'/desktop.png',fullPage:true})
  const publication=admin.page.locator('.lyra-system>section').filter({has:admin.page.getByRole('heading',{name:'Publicar una versión de malla'})})
- await publication.locator('input[type=file]').setInputFiles({name:'malla-prueba.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(CARRERAS.ia))})
+ assert(await publication.getByLabel('Carrera',{exact:true}).isDisabled())
+ await publication.getByLabel('Universidad',{exact:true}).selectOption('esan')
+ await publication.getByLabel('Carrera',{exact:true}).selectOption('ia')
+ await publication.locator('input[type=file]').setInputFiles({name:'malla-prueba.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...CARRERAS.ia,version:"fixture-revision"}))})
  await publication.getByRole('button',{name:'Validar y publicar versión'}).click()
  await publication.getByRole('alert').filter({hasText:'Hay una cadena circular de requisitos.'}).waitFor()
  await publication.getByRole('alert').scrollIntoViewIfNeeded()

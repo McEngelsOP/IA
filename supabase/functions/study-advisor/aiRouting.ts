@@ -15,7 +15,7 @@ export const POLICY_MESSAGES: Record<string,string> = {
 };
 export function policyMessage(reason: string) { return POLICY_MESSAGES[reason] || 'No se pudo completar la consulta. Revisa Mi IA y vuelve a intentarlo.'; }
 // Eligibility and effective mode come exclusively from protected database records.
-export async function loadAiRoute({ client, server, userId, env, resource = 'chat', forcePersonal = false }: { client: any; server: any; userId: string; env: (name: string) => string | undefined; resource?: AIResource; forcePersonal?: boolean }) {
+export async function loadAiRoute({ client, server, userId, env, resource = 'chat', chat, forcePersonal = false }: { client: any; server: any; userId: string; env: (name: string) => string | undefined; resource?: AIResource; chat?: {id:string;previous:number}; forcePersonal?: boolean }) {
   const { data, error } = await server.rpc('ai_key_read', { p_user_id: userId });
   if (error || !data || !['system','personal'].includes(data.mode) || typeof data.access?.sharedEligible !== 'boolean') throw new Error('ai_policy_unavailable');
   const personal = forcePersonal || !data.access.sharedEligible || data.mode === 'personal';
@@ -29,7 +29,10 @@ export async function loadAiRoute({ client, server, userId, env, resource = 'cha
   }) : configuredProviders(env);
   const requestId = crypto.randomUUID(); let begun = false, finished = false, succeeded = false;
   const usage = async (consume: boolean) => {
-    const r = consume
+    const r = chat ? await server.rpc('ai_chat_turn', {
+      p_user_id:userId, p_chat_id:chat.id, p_previous:chat.previous,
+      p_source:source, p_request_id:requestId, p_consume:consume
+    }) : consume
       ? await server.rpc('ai_request_begin', { p_user_id: userId, p_source: source, p_resource: resource, p_request_id: requestId })
       : await server.rpc('ai_usage', { p_user_id: userId, p_source: source, p_resource: resource });
     if (r.error || !r.data) return null;

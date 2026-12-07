@@ -9,10 +9,17 @@ language sql stable security definer set search_path = ''
 as $$
   select u.id, u.name,
     array(
-      select distinct c.career_name
+      select c.career_name
       from public.custom_curricula c
       where c.institution_id = u.id and c.status = 'approved'
-      order by c.career_name
+      union
+      select latest.name from (
+        select distinct on (v.career_key) v.catalog->>'nombre' as name
+        from public.curriculum_versions v
+        where v.institution_id=u.id and v.catalog is not null and v.published_at is not null
+        order by v.career_key,v.published_at desc,v.version
+      ) latest
+      order by 1
     ) as careers
   from public.universities u
   where u.status = 'approved'

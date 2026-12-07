@@ -1,9 +1,10 @@
 import { canTake } from './curriculumGraph.js'
 
-export function projectSemesters(courses, completedIds, limit, inProgressIds = []) {
+export function projectSemesters(courses, completedIds, limit, inProgressIds = [], plannedIds = []) {
   if (!Number.isFinite(limit) || limit <= 0) throw new RangeError('La carga máxima debe ser positiva.')
   const byId = Object.fromEntries(courses.map(course => [course.id, course]))
   const completed = new Set([...completedIds, ...inProgressIds].filter(id => byId[id]))
+  const preferred = new Set(plannedIds)
   const pending = new Set(courses.filter(course => !completed.has(course.id)).map(course => course.id))
   let approvedCredits = [...completed].reduce((total, id) => total + (byId[id]?.cr || 0), 0)
   const semesters = []
@@ -14,7 +15,7 @@ export function projectSemesters(courses, completedIds, limit, inProgressIds = [
       .filter(course =>
         canTake(course, completed, approvedCredits)
       )
-      .sort((a, b) => a.c - b.c || a.cr - b.cr || a.n.localeCompare(b.n, 'es'))
+      .sort((a, b) => Number(preferred.has(b.id)) - Number(preferred.has(a.id)) || a.c - b.c || a.cr - b.cr || a.n.localeCompare(b.n, 'es'))
 
     if (!eligible.length) break
 

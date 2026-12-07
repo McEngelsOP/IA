@@ -11,6 +11,10 @@ test('registration catalog exposes approved names and careers to anonymous users
       grant usage on schema public to anon, authenticated;
       create table universities(id text primary key, name text, status text);
       create table custom_curricula(institution_id text, career_name text, status text);
+      create table curriculum_versions(institution_id text,career_key text,version text,catalog jsonb,published_at timestamptz);
+      insert into curriculum_versions values
+        ('u-a','science','1','{"nombre":"Ciencias"}',now()),
+        ('u-a','draft','1','{"nombre":"Provisional"}',null);
       alter table universities enable row level security;
       alter table custom_curricula enable row level security;
       insert into universities values ('esan','Universidad ESAN','approved'), ('u-a','Universidad A','approved'), ('u-b','Universidad B','pending'), ('u-c','Universidad C','rejected');
@@ -21,7 +25,7 @@ test('registration catalog exposes approved names and careers to anonymous users
     await db.exec(sql)
     await db.exec('set role anon')
     const expected = [
-      { id: 'u-a', name: 'Universidad A', careers: ['Ingeniería', 'Medicina'] },
+      { id: 'u-a', name: 'Universidad A', careers: ['Ciencias', 'Ingeniería', 'Medicina'] },
       { id: 'esan', name: 'Universidad ESAN', careers: [] },
     ]
     assert.deepEqual((await db.query('select * from public.registration_universities()')).rows, expected)

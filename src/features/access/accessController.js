@@ -4,7 +4,7 @@ import { initializeAccessBackground } from './accessBackground.js'
 import { getSupabaseClient } from '../../shared/lib/getSupabaseClient.js'
 import { createWebSessionGuard, webAuthStorageKey } from '../../shared/lib/webSession.js'
 import { cleanPaths, homePath, loginPath } from '../../shared/lib/appPaths.js'
-import { CAREER_OPTIONS, CAREER_KEYS, careerLabel } from '../../institutions/esan/careerOptions.js'
+import { CAREER_KEYS, careerLabel } from '../../institutions/esan/careerOptions.js'
 
 const $ = id => document.getElementById(id)
 const panel = document.querySelector('.panel')
@@ -26,10 +26,12 @@ let recovering = params.get('type') === 'recovery' || query.get('type') === 'rec
 let busy = false, transitioning = false, checkingSession = true, acceptedSession = false
 let unconfirmedCode = null, mailCode = '', mailKind = 'recovery', resendAt = 0
 let client = null
+const registeredCareers = new Set(CAREER_KEYS)
 for (const key of CAREER_KEYS) $('registerCareer').add(new Option(careerLabel(key), key))
 
 try {
   client = getSupabaseClient()
+
 } catch { /* Configuration failures are shown without exposing credentials. */ }
 
 const webSession = client ? createWebSessionGuard(client, {
@@ -266,7 +268,7 @@ $('registerForm').addEventListener('submit', async event => {
   if(other&&(/esan|^ue$/i.test(university.normalize('NFD').replace(/[\u0300-\u036f]/g,''))||/@ue\.edu\.pe$/i.test(email))){$('registerUniversityType').value='esan';$('registerUniversityType').dispatchEvent(new Event('change'));feedback('Completa el registro ESAN con código y correo institucional.','error');return}
   if (other && university.length < 2) { invalid(selection === 'other' ? 'registerUniversity' : 'registerUniversityType', 'Completa el nombre de tu universidad.'); return }
   if (other && externalCareer.length < 2) { invalid(selection === 'other' || $('registerKnownCareer').value === 'other' ? 'registerExternalCareer' : 'registerKnownCareer', 'Completa tu carrera.'); return }
-  if (!other&&!Object.hasOwn(CAREER_OPTIONS, career)) { invalid('registerCareer', 'Elige tu carrera.'); return }
+  if (!other&&!registeredCareers.has(career)) { invalid('registerCareer', 'Elige tu carrera.'); return }
   if (!other&&!isEsanStudentCode(code)) { invalid('registerCode', 'Ese código no corresponde a la universidad seleccionada.'); return }
   if(!other&&!/^[a-z0-9._%+-]+@ue\.edu\.pe$/.test(email)){invalid('registerEmail','Usa tu correo institucional que termina en @ue.edu.pe.');return}
   if (!$('registerEmail').validity.valid || !email) { invalid('registerEmail', 'Ingresa un correo válido.'); return }
@@ -394,6 +396,13 @@ let catalogLoaded = false, catalogLoading = false
 async function loadUniversities() {
   if (catalogLoaded || catalogLoading || !client) return
   catalogLoading = true
+  Promise.resolve(client.rpc('esan_registration_careers')).then(({data})=>{
+    for(const row of Array.isArray(data)?data:[]){
+      if(!row.key||!row.name||registeredCareers.has(row.key))continue
+      registeredCareers.add(row.key)
+      $('registerCareer').add(new Option(row.name,row.key))
+    }
+  }).catch(()=>{})
   $('retryUniversities').hidden = true
   $('universityLookup').hidden = false
   $('universityLookup').textContent = 'Cargando universidades…'

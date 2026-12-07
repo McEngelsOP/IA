@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { deleteAllChats, deleteChat, freshChat, listChats, saveChat } from './localChats.mjs'
+import { deleteAllChats, deleteChat, freshChat, listChats, readChat, saveChat, MAX_CHATS } from './localChats.mjs'
 export function useLocalChats(owner) {
   const [chat, setChat] = useState(freshChat), [chats,setChats] = useState([])
   const [ready,setReady] = useState(false), [storageError,setStorageError] = useState('')
-  const revision = useRef(0), queue = useRef(Promise.resolve())
+  const revision = useRef(0), queue = useRef(Promise.resolve()), selection = useRef(0)
   useEffect(() => {
     const generation = ++revision.current
     setReady(false); setChat(freshChat()); setChats([]); setStorageError('')
     if (!owner) return
-    listChats(owner).then(rows => {
+    listChats(owner).then(async rows => {
+      const first=rows.length?await readChat(owner,rows[0].id):null
       if (generation !== revision.current) return
-      setChats(rows); setChat(rows[0] || freshChat()); setReady(true)
+      setChats(rows); setChat(first || freshChat()); setReady(true)
     }).catch(() => { if (generation===revision.current) { setStorageError('No se pudo abrir el historial local. Puedes conversar, pero los mensajes podrían perderse al salir.'); setReady(true) } })
     return () => { revision.current++ }
   },[owner])
@@ -35,9 +36,15 @@ export function useLocalChats(owner) {
     catch { if(generation===revision.current)setStorageError('No se pudo actualizar el historial local. Reintenta.') }
   }
   return {chat,setChat,chats,ready,storageError,
-    flush:async()=>{await queue.current.catch(()=>{});if(!await saveChat(owner,chat))throw Error('storage_failed')},
-    newChat:()=>setChat(freshChat()),
-    openChat:id=>{const row=chats.find(c=>c.id===id);if(row)setChat(row)},
-    removeChat:id=>run(async()=>{await deleteChat(owner,id);if(chat.id===id)setChat(freshChat())}),
+    flush:async()=>{await queue.current.catch(()=>{});if(!await saveChat(owner,chat))throw Error('chat_limit')},
+    reserveSlot:()=>saveChat(owner,chat,true),
+    atLimit:chats.length>=MAX_CHATS,
+    newChat:()=>{if(chats.length<MAX_CHATS){selection.current++;setChat(freshChat())}},
+    openChat:async id=>{
+      const token=++selection.current,generation=revision.current
+      try{await queue.current;const row=await readChat(owner,id);if(row&&token===selection.current&&generation===revision.current)setChat(row)}
+      catch{if(generation===revision.current)setStorageError('No pudimos abrir este chat. Reintenta.')}
+    },
+    removeChat:id=>run(async()=>{await deleteChat(owner,id);if(chat.id===id){const [first]=await listChats(owner);setChat(first?await readChat(owner,first.id):freshChat())}}),
     clearChats:()=>run(async()=>{await deleteAllChats(owner);setChat(freshChat())})}
 }

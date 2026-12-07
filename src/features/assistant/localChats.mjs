@@ -1,15 +1,16 @@
 const DB_NAME = 'lyra-assistant-local-v1'
 const STORE = 'chats'
 const MAX_MESSAGES = 300
-const MAX_CHATS = 40
+export const MAX_CHATS = 10
 let opening
 function openDB() {
   if (!globalThis.indexedDB) return Promise.reject(new Error('local_storage_unavailable'))
   if (!opening) opening = new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(STORE, { keyPath: ['owner', 'id'] })
-      store.createIndex('owner', 'owner')
+    const request = indexedDB.open(DB_NAME, 2)
+    request.onupgradeneeded = event => {
+      const store = event.oldVersion ? request.transaction.objectStore(STORE) : request.result.createObjectStore(STORE, {keyPath:['owner','id']})
+      if(!event.oldVersion)store.createIndex('owner','owner')
+      store.createIndex('history',['owner','updatedAt','id','title'])
     }
     request.onsuccess = () => { const db = request.result; db.onversionchange = () => { db.close(); opening = null }; resolve(db) }
     request.onerror = () => { opening = null; reject(request.error) }
@@ -42,19 +43,34 @@ export function selectHistory(messages) {
 }
 export async function listChats(owner) {
   if (!owner) return []
-  const rows = await transaction('readonly', (store, done) => {
-    const request = store.index('owner').getAll(owner)
-    request.onsuccess = () => done(request.result)
+  return transaction('readonly', (store,done)=>{
+    const summaries=[]
+    const range=IDBKeyRange.bound([owner],[owner,[]])
+    const cursor=store.index('history').openKeyCursor(range,'prev')
+    cursor.onsuccess=()=>{
+      const entry=cursor.result
+      if(!entry){done(summaries);return}
+      const [,updatedAt,id,title]=entry.key
+      summaries.push({id,title,updatedAt})
+      entry.continue()
+    }
   })
-  return rows.sort((a,b) => b.updatedAt-a.updatedAt)
 }
-export async function saveChat(owner, chat) {
+export function readChat(owner,id){
+  return transaction('readonly',(store,done)=>{
+    const request=store.get([owner,id])
+    request.onsuccess=()=>done(request.result)
+  })
+}
+export async function saveChat(owner, chat, reserveOnly=false) {
   if (!owner) throw new Error('owner_required')
   if (chat.messages.length > MAX_MESSAGES) throw new Error('chat_limit')
   return transaction('readwrite', (store, done) => {
-    const request = store.index('owner').getAll(owner)
+    const request = store.index('owner').getAllKeys(owner)
     request.onsuccess = () => {
-      if (!request.result.some(c => c.id === chat.id) && request.result.length >= MAX_CHATS) {
+      const exists=request.result.some(([,id])=>id===chat.id)
+      if(exists && reserveOnly){done(true);return}
+      if (!exists && request.result.length >= MAX_CHATS) {
         // Keep existing chats; never silently evict a conversation.
         done(false); return
       }

@@ -17,7 +17,7 @@ export async function loadCurriculum(careerKey, version, client) {
 }
 
 export async function loadAssignedCurriculum(profile,client){
- if(!profile.custom_curriculum_id)return loadCurriculum(profile.carrera,profile.curriculum_version,client)
+ if(!profile.custom_curriculum_id && (profile.institution_id||'esan')==='esan' && CARRERAS[profile.carrera])return loadCurriculum(profile.carrera,profile.curriculum_version,client)
  if(profile.curriculum_version&&profile.curriculum_version!==profile.custom_curriculum_id){const r=await client.from('curriculum_versions').select('catalog').eq('institution_id',profile.institution_id).eq('career_key',profile.carrera).eq('version',profile.curriculum_version).maybeSingle();if(r.error||!r.data?.catalog)throw Error('CURRICULUM_UNAVAILABLE');return r.data.catalog}
  const r=await client.from('custom_curricula').select('*').eq('id',profile.custom_curriculum_id).maybeSingle();if(r.error||!r.data)throw Error('CURRICULUM_UNAVAILABLE');return(await import('../features/institutions/curriculumMarkdown.js')).customCatalog({...r.data,university_name:profile.university_name})
 }

@@ -45,6 +45,7 @@ function PersonalAISettings({ client, user, onClose, onBusy }) {
   }
   async function save(e) {
     e.preventDefault()
+    if(/\s/.test(key.trim())){setError('La clave contiene espacios. Copia solo la clave del proveedor.');keyInput.current?.focus();return}
     if(key.trim().length<20){setError('Pega una clave válida de al menos 20 caracteres.');keyInput.current?.focus();return}
     if(await action({action:'save',provider,key:key.trim()},'Clave guardada y modo personal activado. Puedes probarla ahora.')){setKey('');setShow(false)}
   }
@@ -55,8 +56,9 @@ function PersonalAISettings({ client, user, onClose, onBusy }) {
     {loading?<p role="status">Consultando tu configuración…</p>:!config?<><p role="alert">{error}</p><button className="h-btn" onClick={read}>Reintentar</button></>:<>
       <section className="pai-policy" aria-label="Acceso y límites de IA"><h3>Acceso de tu cuenta</h3><p>{accessDescription(config.access)}</p><p>{usageDescription(config.usage)}</p><small>Los límites se comparten entre herramientas y dispositivos. Cada solicitud aceptada cuenta, incluso si el proveedor falla. Solo puede haber una consulta en curso.</small></section>
       <fieldset className="pai-mode" disabled={busy}><legend>¿Qué servicio quieres usar?</legend>
-        {[['system','Servicio de la app','Disponible con afiliación ESAN verificada. Consume la cuota compartida de Lyra.'],['personal','Mis claves','Consume la cuota de tu proveedor. No se usan claves de Lyra como respaldo.']].map(([mode,title,description])=><label key={mode}><input type="radio" disabled={mode==='system'&&!config.access.sharedEligible} name="ai-mode" value={mode} aria-label={title} aria-describedby={`ai-mode-desc-${mode}`} checked={config.mode===mode} onChange={()=>action({action:'mode',mode},mode==='personal'?'Modo personal activado.':'Servicio de la app activado.')}/><span><b>{title}</b><small id={`ai-mode-desc-${mode}`}>{description}</small></span></label>)}
+        {[['system','Servicio de la app','Disponible con afiliación ESAN verificada. Consume la cuota compartida de Lyra.'],['personal','Mis claves','Consume la cuota de tu proveedor. No se usan claves de Lyra como respaldo.']].map(([mode,title,description])=><label key={mode}><input type="radio" disabled={mode==='system'?!config.access.sharedEligible:!config.keys.some(k=>k.enabled)} name="ai-mode" value={mode} aria-label={title} aria-describedby={`ai-mode-desc-${mode}`} checked={config.mode===mode} onChange={()=>action({action:'mode',mode},mode==='personal'?'Modo personal activado.':'Servicio de la app activado.')}/><span><b>{title}</b><small id={`ai-mode-desc-${mode}`}>{description}</small></span></label>)}
       </fieldset>
+      {config.mode==='personal'&&!config.keys.some(k=>k.enabled)&&<p role="status">Para usar la IA, añade una clave o activa un proveedor guardado.{config.access.sharedEligible && ' También puedes seleccionar el servicio de Lyra arriba.'}</p>}
       <section className="pai-saved" aria-label="Claves guardadas"><h3>Tus proveedores</h3>
         {!config.keys.length?<p>{config.access.sharedEligible?'Aún no tienes claves guardadas. Puedes usar el servicio compartido o añadir una propia.':'Añade y activa una clave propia para usar las funciones de IA.'}</p>:config.keys.map(k=><div className="pai-provider" key={k.provider}>
           <div><b>{names[k.provider]}</b><span className="pai-hint">{k.hint}</span><small>{k.enabled?'Activa':'Desactivada'} · {statusLabel(k.lastStatus)}</small></div>

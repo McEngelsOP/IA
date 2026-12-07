@@ -91,7 +91,7 @@ export const completedCredits = (malla, done) =>
 
 export const enrolledIds = statuses => new Set(Object.keys(statuses || {}).filter(id => statuses[id]?.status === 'matriculado'))
 
-export const canTake = (course, done, credits, statuses = {}) => !!course && !course.requirementNote && !done.has(course.id)
+export const canTake = (course, done, credits, statuses = {}) => !!course && course.prerequisitesKnown !== false && !course.requirementNote && !done.has(course.id)
   && statuses[course.id]?.status !== 'matriculado'
   && course.r.every(id => done.has(id)) && (!course.rc || credits >= course.rc)
 
