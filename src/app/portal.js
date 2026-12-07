@@ -68,7 +68,7 @@ let cur='Inicio',kid=null;const ex={};const mqM=matchMedia('(max-width:860px)');
 /* Inicio reúne Mi panel. Usa las mismas tablas privadas y los mismos ids de cursos. */
 const HOME_TABS=[['graficos','trend','Gráficos'],['ponderado','cap','Ponderados'],['stats','listc','Estadísticas'],['logros','sparkles','Logros'],['historia','clock','Historia']];
 let HOME_SCALE={...GRADE_SCALES.twenty,...ESAN.gradeScale},HOME_PASS=HOME_SCALE.passing;
-let systemRuntime=null,moderationAccess={admin:false,scopes:[]};
+let systemRuntime=null,moderationAccess={admin:false,scopes:[]},moderationState='idle';
 const homeEsc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const homeNum=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const homeDate=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'':date.toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Lima'})};
@@ -103,7 +103,7 @@ function homeModel(){
 }
 function homeReset(mode='guest',clearFocus=true){
  clearAcademicExport();
- systemRuntime?.stop();moderationAccess={admin:false,scopes:[]};
+ systemRuntime?.stop();moderationAccess={admin:false,scopes:[]};moderationState='idle';
  setupClose(false);SETUP.record=null;SETUP.error='';SETUP.owner=null;
  if(clearFocus)SETUP.deferred=false;
  HOME.revision++;HOME.mode=mode;HOME.user=null;HOME.career='ia';HOME.catalog=null;HOME.careerDraft='';HOME.profile=null;
@@ -113,9 +113,26 @@ function homeReset(mode='guest',clearFocus=true){
  if(clearFocus)kReset();
 }
 function homeRender(){if(['Mi perfil','Inicio','Mi carrera','Mi semestre','Grupos de estudio','Mod Focus','Planificar','Asistente','Recursos','Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur))renderPage()}
+async function loadModerationAccess(revision){
+ moderationState='loading';
+ try{
+  const {data,error}=await homeClient.rpc('moderation_access').abortSignal(AbortSignal.timeout(12000));
+  if(revision!==HOME.revision)return;
+  if(error||!Array.isArray(data?.scopes))throw new Error('moderation_access');
+  moderationAccess={admin:data.admin===true,scopes:data.scopes};
+  moderationState='ready';
+ }catch{
+  if(revision!==HOME.revision)return;
+  moderationAccess={admin:false,scopes:[]};
+  moderationState='error';
+ }
+ renderProfile();
+ if(cur==='Administración')renderPage();
+}
 async function homeLoad(user){
  homeReset('loading',HOME.user?.id!==user.id);HOME.user=user;if(OFFLINE_ENABLED)activateOfflineAccount(user.id);renderProfile();
  const revision=HOME.revision;
+ void loadModerationAccess(revision);
  homeRender();
  try{
   const results=await Promise.all([
@@ -128,11 +145,6 @@ async function homeLoad(user){
   if(revision!==HOME.revision)return;
   if(results.some(r=>r.error))throw new Error('read_failed');
   const [profile,progress,grades,statuses,achievements]=results.map(r=>r.data);
-  void Promise.resolve(homeClient.rpc('moderation_access')).then(({data,error})=>{
-   if(revision!==HOME.revision)return;
-   moderationAccess=!error&&Array.isArray(data?.scopes)?{admin:data.admin===true,scopes:data.scopes}:{admin:false,scopes:[]};
-   renderProfile();if(cur==='Administración')renderPage();
-  }).catch(()=>{});
   if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id&&!profile.curriculum_version){HOME.mode='institution';HOME.profile=profile;homeRender();renderProfile();return}
   if(!profile||(!profile.custom_curriculum_id&&!profile.curriculum_version&&!CARRERAS[profile.carrera])){
    HOME.mode=profile?.carrera?'unsupported':'profile';HOME.profile=profile;homeRender();return;
@@ -278,25 +290,41 @@ async function exportAcademicRecord(){
  panel.innerHTML='<div role="status" aria-live="polite"><strong>Preparando tu informe PDF…</strong><p>Consultando tu información guardada.</p></div><div class="academic-export-actions"></div>';
  document.body.appendChild(panel);
  const status=panel.querySelector('[role="status"]'),actions=panel.querySelector('.academic-export-actions');
- function closeButton(){const close=document.createElement('button');close.type='button';close.className='h-btn';close.textContent='Cerrar';close.onclick=clearAcademicExport;actions.appendChild(close)}
+ const close=document.createElement('button');close.type='button';close.className='h-btn';close.textContent='Cancelar';close.onclick=()=>{
+  if(academicExportRequest===controller){HOME.saving.delete('export');renderProfile()}
+  clearAcademicExport();
+ };actions.appendChild(close);
+ const current=()=>revision===HOME.revision&&HOME.user?.id===userId&&panel.isConnected;
+ function finishExport(){close.textContent='Cerrar';actions.appendChild(close)}
+
  try{
   const {readAcademicRecord,downloadAcademicRecord}=await import('../features/account/exportAcademicRecord.js');
   const record=await readAcademicRecord(homeClient,userId,controller.signal);
+  if(!current())return;
   const profile=record.profiles?.[0];let catalog=null;
   if(profile&&(profile.custom_curriculum_id||profile.curriculum_version||CARRERAS[profile.carrera])){try{catalog=await loadAssignedCurriculum(profile,homeClient)}catch{/* Preserve original identifiers if this curriculum is unavailable. */}}
-  if(revision!==HOME.revision||HOME.user?.id!==userId)return;
+  if(!current())return;
   if(controller.signal.aborted)throw new Error('EXPORT_TIMEOUT');
   record.gradingRules=HOME_SCALE;
-  academicExportDownload=await downloadAcademicRecord(record,catalog,{keepAvailable:true});
-  if(revision!==HOME.revision||HOME.user?.id!==userId||!panel.isConnected){clearAcademicExport();return;}
-  if(isAndroid()){status.innerHTML='<strong>Tu informe PDF está listo</strong><p>Guarda tu informe en Archivos o compártelo con otra aplicación.</p>';const share=document.createElement('button');share.className='h-btn primary';share.textContent='Guardar o compartir PDF';share.onclick=()=>void academicExportDownload?.share().catch(()=>{status.textContent='No se pudo abrir el menú. Reintenta guardar el PDF.'});actions.appendChild(share);closeButton();await academicExportDownload.share();return;}
+  const download=await downloadAcademicRecord(record,catalog,{keepAvailable:true});
+  if(!current()){download.dispose();return;}
+  academicExportDownload=download;
+  if(download.share){
+   status.innerHTML='<strong>Tu informe PDF está listo</strong><p>Guarda tu informe en Archivos o compártelo con otra aplicación.</p>';
+   const share=document.createElement('button');share.className='h-btn primary';share.textContent='Guardar o compartir PDF';
+   share.onclick=()=>void download.share().catch(()=>{status.textContent='No se pudo abrir el menú. Pulsa Guardar o compartir PDF para reintentar.'});
+   actions.appendChild(share);finishExport();
+   return;
+  }
   status.innerHTML='<strong>Tu informe PDF está listo</strong><p>Si la descarga no comenzó, usa el botón para descargarlo.</p>';
-  const link=document.createElement('a');link.className='h-btn primary';link.href=academicExportDownload.url;link.download=academicExportDownload.filename;link.textContent='Descargar PDF';actions.appendChild(link);closeButton();
+  const link=document.createElement('a');link.className='h-btn primary';link.href=academicExportDownload.url;link.download=academicExportDownload.filename;link.textContent='Descargar PDF';actions.appendChild(link);
+  const preview=document.createElement('a');preview.className='h-btn';preview.href=download.url;preview.target='_blank';preview.rel='noopener';preview.textContent='Abrir PDF';actions.appendChild(preview);
+  finishExport();
  }catch(issue){if(revision===HOME.revision&&panel.isConnected){
   status.replaceChildren();const title=document.createElement('strong');title.textContent='No se pudo exportar el registro';const message=document.createElement('p');
   message.textContent=controller.signal.aborted?'La consulta tardó demasiado. Reintenta con conexión; tus datos se conservan.':issue.message==='SESSION_CHANGED'?'Tu sesión cambió. Vuelve a iniciar sesión para descargar tu registro.':issue.section?`No pudimos consultar ${issue.section}. Reintenta; tus datos se conservan.`:'No pudimos preparar el PDF. Reintenta; tus datos se conservan.';
-  status.append(title,message);const retry=document.createElement('button');retry.type='button';retry.className='h-btn primary';retry.textContent='Reintentar exportación';retry.onclick=()=>void exportAcademicRecord();actions.appendChild(retry);closeButton();
- }}finally{clearTimeout(timer);if(academicExportRequest===controller)academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderProfile()}}
+  status.append(title,message);const retry=document.createElement('button');retry.type='button';retry.className='h-btn primary';retry.textContent='Reintentar exportación';retry.onclick=()=>void exportAcademicRecord();actions.replaceChildren(retry);finishExport();
+ }}finally{clearTimeout(timer);if(academicExportRequest===controller){academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderProfile()}}}
 }
 
 function homeReady(m){
@@ -399,6 +427,7 @@ function homeAction(button){
   if(!['calendar','grades','courses'].includes(button.dataset.tab))return;
   SEMESTER.tab=button.dataset.tab;renderPage();$('semester-tab-'+SEMESTER.tab)?.focus({preventScroll:true});return;
  }
+ if(button.dataset.a==='hmoderation-retry'){void loadModerationAccess(HOME.revision);renderPage();return}
  if(button.dataset.a==='hexport'){void exportAcademicRecord();return}
  if(button.dataset.a==='hmalla'){go('Mi carrera');return}
  const action=button.dataset.a;
@@ -1313,7 +1342,7 @@ async function homeSnapshot(calendar=false){
  try{await saveOfflineAccount(HOME.user.id,patch)}catch{/* Device storage may be unavailable. */}
 }
 window.addEventListener('lyra-calendar-updated',e=>{if(e.detail.userId===HOME.user?.id){HOME_WIDGETS.calendar_events=e.detail.events;HOME_WIDGETS.calendar_tasks=e.detail.tasks;void homeSnapshot(true)}});
-function systemSurface(){if(cur==='Administración'&&HOME.user){if(!moderationAccess.admin&&!moderationAccess.scopes.length)return '<section class="blk" role="status">Esta sección requiere un permiso de moderación.</section>'}else if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'}
+function systemSurface(){if(cur==='Administración'&&HOME.user){if(moderationState==='loading')return '<section class="blk" role="status">Comprobando tus permisos de administración…</section>';if(moderationState==='error')return '<section class="blk"><p role="alert">No pudimos comprobar tus permisos de administración.</p><button class="h-btn" data-a="hmoderation-retry">Reintentar comprobación</button></section>';if(!moderationAccess.admin&&!moderationAccess.scopes.length)return '<section class="blk" role="status">Esta sección requiere un permiso de moderación.</section>'}else if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'}
 async function mountSystem(){
  const container=$('system-settings'),revision=HOME.revision,render=curriculumRender,admin=cur==='Administración';
  try{const module=await (admin?import('../features/account/Administration.jsx'):import('../features/account/SystemSettings.jsx'));if(!container.isConnected||revision!==HOME.revision||render!==curriculumRender)return;

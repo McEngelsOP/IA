@@ -40,6 +40,16 @@ try{
  const f=await fixture(),{page}=f
  assert.deepEqual(await page.locator('#nav>.it .l').allTextContents(),['Inicio','Mi carrera','Mi semestre','Planificar','Asistente'])
  await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
+ await page.route('**/rest/v1/grades?*',route=>route.fulfill({status:400,json:{message:'fixture unavailable'}}),{times:1})
+ await page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click()
+ const exportPanel=page.locator('#academic-export')
+ await exportPanel.getByText(/No pudimos consultar tus calificaciones/).waitFor()
+ const retriedDownload=page.waitForEvent('download')
+ await exportPanel.getByRole('button',{name:'Reintentar exportación'}).click()
+ assert.equal((await readFile(await (await retriedDownload).path())).subarray(0,5).toString(),'%PDF-')
+ await exportPanel.getByRole('link',{name:'Abrir PDF',exact:true}).waitFor()
+ await exportPanel.getByRole('button',{name:'Cerrar',exact:true}).click()
+ await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
  const activeDownload=page.waitForEvent('download');await page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const activeReport=await activeDownload
  assert.match(activeReport.suggestedFilename(),/^lyra-registro-academico-\d{4}-\d{2}-\d{2}\.pdf$/)
  assert.equal((await readFile(await activeReport.path())).subarray(0,5).toString(),'%PDF-')
