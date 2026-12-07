@@ -41,18 +41,6 @@ export function createWebNavigation({ win = window, scroller, initial, valid, re
   const previous = state(), hasSavedEntry = valid(previous)
   const saved = hasSavedEntry && (!route || (previous.page === route.page && previous.kid === route.kid))
   const entry = saved ? previous : { ...initial, ...route }
-  if (!hasSavedEntry) {
-    const referrer = win.document.referrer
-    const login = new URL(loginPath, win.location.href)
-    const legacyLogin = new URL('./login.html', win.location.href)
-    const from = referrer && new URL(referrer)
-    const cameFromLogin = from && from.origin === login.origin && [login.pathname, legacyLogin.pathname].includes(from.pathname)
-    const appUrl = win.location.href
-    if (!cameFromLogin) {
-      history.replaceState({ esanLoginEntry: true }, '', login)
-      history.pushState({ [KEY]: entry }, '', appUrl)
-    }
-  }
   write(entry, true)
   apply(entry)
   const onScroll = () => {
@@ -70,6 +58,7 @@ export function createWebNavigation({ win = window, scroller, initial, valid, re
   return {
     capture, refresh,
     push(snapshot) { capture(); pendingScroll = null; applying = false; write(snapshot, false) },
+    replace(snapshot) { pendingScroll = null; write(snapshot, true) },
     current: state,
     dispose() {
       win.cancelAnimationFrame(frame)

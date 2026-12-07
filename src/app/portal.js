@@ -4,7 +4,7 @@ import { GRADE_SCALES, validScale, validGrade, parseGrade, formatGrade, scaleLab
 import { createSystemRuntime } from '../features/account/systemRuntime.js';
 import { OFFLINE_ENABLED } from '../features/account/offlineEnabled.js';
 import { saveOfflineAccount, activateOfflineAccount } from '../shared/lib/offlineStore.js';
-import { NAV, TABS, resolveRoute, validRoute } from './navigation.js';
+import { GUEST_AVAILABILITY_TARGET, NAV, TABS, isPublicPage, portalPath, resolveRoute, validRoute } from './navigation.js';
 import { ESAN } from '../institutions/esan/config.js';
 import { loadAssignedCurriculum } from '../institutions/registry.js';
 import { FOCUS_PRESETS, enrolledFocusCourses, focusRemaining, focusDuration, focusMotivation, focusError, todayLima } from '../features/focus/focusModel.js';
@@ -15,7 +15,7 @@ import { CAREER_KEYS, careerLabel } from '../institutions/esan/careerOptions.js'
 import { LOGROS } from '../features/home/logros.js';
 import { buildMalla, validPlan } from '../core/academic/curriculumGraph.js';
 import { createWebNavigation } from '../shared/lib/webNavigation.js';
-import { loginPath } from '../shared/lib/appPaths.js';
+import { homePath, loginPath } from '../shared/lib/appPaths.js';
 import { mountHomeEnhancements, mountSemesterGrades } from '../features/home/homeEnhancements.js';
 import { homeCompanion, mountHomeCompanion } from '../features/home/homeCompanion.js';
 import { lyraLogo } from '../shared/lib/lyraBrand.js';
@@ -77,6 +77,8 @@ const HOME_WIDGETS={calendar_events:[],calendar_tasks:[],focus:[],calendarLoadin
 const SEMESTER={tab:'calendar'};
 const SETUP={record:null,error:'',unmount:null,opening:false,owner:null,deferred:false,focus:null,background:[]};
 let homeClient=null,academicExportDownload=null,academicExportRequest=null;
+let guestCareer='ia',signingOut=false;
+let openAvailableCourses=new URLSearchParams(location.search).get('explorar')==='disponibles';
 function clearAcademicExport(){academicExportRequest?.abort();academicExportRequest=null;academicExportDownload?.dispose();academicExportDownload=null;$('academic-export')?.remove()}
 try{
  homeClient=getSupabaseClient();
@@ -107,6 +109,7 @@ function homeReset(mode='guest',clearFocus=true){
  setupClose(false);SETUP.record=null;SETUP.error='';SETUP.owner=null;
  if(clearFocus)SETUP.deferred=false;
  HOME.revision++;HOME.mode=mode;HOME.user=null;HOME.career='ia';HOME.catalog=null;HOME.careerDraft='';HOME.profile=null;
+ HOME_SCALE={...GRADE_SCALES.twenty,...ESAN.gradeScale};HOME_PASS=HOME_SCALE.passing;
  HOME.cycle='all';HOME.done=new Set();HOME.plan=new Set();HOME.grades={};HOME.drafts={};HOME.feedback={};HOME.statuses={};HOME.achievements={};HOME.error='';HOME.saving=new Set();
  HOME_WIDGETS.calendar_events=[];HOME_WIDGETS.calendar_tasks=[];HOME_WIDGETS.focus=[];
  HOME_WIDGETS.calendarLoading=mode==='loading';HOME_WIDGETS.focusLoading=mode==='loading';HOME_WIDGETS.calendarError=false;HOME_WIDGETS.focusError=false;
@@ -126,11 +129,11 @@ async function loadModerationAccess(revision){
   moderationAccess={admin:false,scopes:[]};
   moderationState='error';
  }
- renderProfile();
+ renderNav();
  if(cur==='Administración')renderPage();
 }
 async function homeLoad(user){
- homeReset('loading',HOME.user?.id!==user.id);HOME.user=user;if(OFFLINE_ENABLED)activateOfflineAccount(user.id);renderProfile();
+ homeReset('loading',HOME.user?.id!==user.id);HOME.user=user;if(OFFLINE_ENABLED)activateOfflineAccount(user.id);closeSignInPrompt();refreshSessionControls();
  const revision=HOME.revision;
  void loadModerationAccess(revision);
  homeRender();
@@ -145,9 +148,9 @@ async function homeLoad(user){
   if(revision!==HOME.revision)return;
   if(results.some(r=>r.error))throw new Error('read_failed');
   const [profile,progress,grades,statuses,achievements]=results.map(r=>r.data);
-  if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id&&!profile.curriculum_version){HOME.mode='institution';HOME.profile=profile;homeRender();renderProfile();return}
+  if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id&&!profile.curriculum_version){HOME.mode='institution';HOME.profile=profile;homeRender();refreshSessionControls();return}
   if(!profile||(!profile.custom_curriculum_id&&!profile.curriculum_version&&!CARRERAS[profile.carrera])){
-   HOME.mode=profile?.carrera?'unsupported':'profile';HOME.profile=profile;homeRender();return;
+   HOME.mode=profile?.carrera?'unsupported':'profile';HOME.profile=profile;homeRender();refreshSessionControls();return;
   }
   const rules=await homeClient.from('institution_rules').select('grade_scale').eq('institution_id',profile.institution_id||'esan').maybeSingle();
   if(revision!==HOME.revision)return;
@@ -165,7 +168,7 @@ async function homeLoad(user){
   await systemRuntime.start(user.id,legacyPreferences(user.id));
   if(revision!==HOME.revision)return;
   void homeSnapshot();
-  renderProfile();
+  refreshSessionControls();
   void homeWidgetLoad(user,revision);
   await setupLoad(user,revision);
  }catch{
@@ -221,7 +224,7 @@ async function setupLoad(user,revision=HOME.revision){
   if(systemRuntime.sync.get('theme'))setTheme(systemRuntime.sync.get('theme')==='dark');
   if(systemRuntime.sync.get('focus'))setupApply(systemRuntime.sync.get('focus'));
   if(result.data?.preferences?.semester)HOME.cycle=String(result.data.preferences.semester);
-  homeRender();renderProfile();
+  homeRender();refreshSessionControls();
   if(!result.data?.completed_at&&!SETUP.deferred)setupOpen();
  }catch{if(revision===HOME.revision){SETUP.error='No pudimos cargar la configuración inicial. Reintenta para continuar.';homeRender()}}
 }
@@ -253,13 +256,13 @@ async function setupOpen(){
  finally{SETUP.opening=false}
 }
 async function homeInit(){
- if(!homeClient){homeReset();homeRender();return}
+ if(!homeClient){showGuest();return}
  const revision=HOME.revision;
  try{
   const {data,error}=await homeClient.auth.getSession();
   if(revision!==HOME.revision)return;
   if(error)throw error;
-  if(!data.session){await systemRuntime?.signOut();homeReset();homeRender();return}
+  if(!data.session){void systemRuntime?.signOut();showGuest();return}
   if(!webSession.restore(data.session))return;
   const verified=await homeClient.auth.getUser();
   if(revision!==HOME.revision)return;
@@ -268,22 +271,36 @@ async function homeInit(){
   await homeLoad(verified.data.user);
  }catch{
   if(revision!==HOME.revision)return;
-  homeReset('error');HOME.error='No pudimos comprobar tu sesión. Reintenta o vuelve a iniciar sesión.';homeRender();
+  showGuest();toast('No pudimos comprobar tu sesión. Puedes volver a iniciar sesión.');
  }
 }
+function showGuest({ signedOut=false }={}){
+ if(signedOut){closeSignInPrompt();clearAvailabilityRequest();arcClose()}
+ setMenu(false);homeReset();
+ if(signedOut&&!isPublicPage(cur)){
+  renderProfile();
+  webNavigation?.replace({page:'Inicio',kid:null,tab:HOME.tab,scroll:0});
+  go('Inicio',undefined,{history:false});
+ }else{refreshSessionControls();homeRender()}
+}
 async function homeSignOut(){
+ if(signingOut)return;
  if(HOME.saving.size){toast('Espera a que termine el guardado');return}
- if(!await kBeforeSignOut())return;
- await systemRuntime?.sync.flush();
- if(homeClient){const {error}=await homeClient.auth.signOut();if(error){toast('No se pudo cerrar la sesión. Reintenta.');return}}
- await systemRuntime?.signOut();homeReset();setMenu(false);location.replace(new URL(loginPath,location.href).href);
+ signingOut=true;
+ try{
+  if(!await kBeforeSignOut())return;
+  await systemRuntime?.sync.flush();
+  if(homeClient){const {error}=await homeClient.auth.signOut();if(error)throw error}
+  webSession?.end();void systemRuntime?.signOut();showGuest({signedOut:true});
+ }catch{toast('No se pudo cerrar la sesión. Reintenta.')}
+ finally{signingOut=false}
 }
 function homeEmpty(title,message,action=true){return `<div class="h-state"><h3>${homeEsc(title)}</h3><p>${homeEsc(message)}</p>${action?`<div class="h-state-actions"><a class="h-btn primary" href="${loginPath}">Iniciar sesión</a></div>`:''}</div>`}
 function unsupportedProfile(){return '<section class="blk"><h2 class="bt">Tu registro académico se conserva</h2><p>La carrera de esta cuenta ya no forma parte del catálogo activo. Tu registro académico se conserva y puedes descargarlo. Tu cuenta no se ha reasignado a otra carrera.</p><button class="h-btn primary" data-a="hexport">Exportar registro académico</button><p class="h-muted" role="status" id="export-status"></p></section>'}
 async function exportAcademicRecord(){
  if(!HOME.user||HOME.saving.has('export'))return;
  clearAcademicExport();
- const userId=HOME.user.id,revision=HOME.revision;HOME.saving.add('export');renderProfile();
+ const userId=HOME.user.id,revision=HOME.revision;HOME.saving.add('export');renderNav();
  const controller=new AbortController();academicExportRequest=controller;
  const timer=setTimeout(()=>controller.abort(),45000);
  const panel=document.createElement('section');panel.id='academic-export';panel.className='academic-export';panel.setAttribute('aria-label','Exportar registro académico');
@@ -291,7 +308,7 @@ async function exportAcademicRecord(){
  document.body.appendChild(panel);
  const status=panel.querySelector('[role="status"]'),actions=panel.querySelector('.academic-export-actions');
  const close=document.createElement('button');close.type='button';close.className='h-btn';close.textContent='Cancelar';close.onclick=()=>{
-  if(academicExportRequest===controller){HOME.saving.delete('export');renderProfile()}
+  if(academicExportRequest===controller){HOME.saving.delete('export');renderNav()}
   clearAcademicExport();
  };actions.appendChild(close);
  const current=()=>revision===HOME.revision&&HOME.user?.id===userId&&panel.isConnected;
@@ -324,14 +341,13 @@ async function exportAcademicRecord(){
   status.replaceChildren();const title=document.createElement('strong');title.textContent='No se pudo exportar el registro';const message=document.createElement('p');
   message.textContent=controller.signal.aborted?'La consulta tardó demasiado. Reintenta con conexión; tus datos se conservan.':issue.message==='SESSION_CHANGED'?'Tu sesión cambió. Vuelve a iniciar sesión para descargar tu registro.':issue.section?`No pudimos consultar ${issue.section}. Reintenta; tus datos se conservan.`:'No pudimos preparar el PDF. Reintenta; tus datos se conservan.';
   status.append(title,message);const retry=document.createElement('button');retry.type='button';retry.className='h-btn primary';retry.textContent='Reintentar exportación';retry.onclick=()=>void exportAcademicRecord();actions.replaceChildren(retry);finishExport();
- }}finally{clearTimeout(timer);if(academicExportRequest===controller){academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderProfile()}}}
+ }}finally{clearTimeout(timer);if(academicExportRequest===controller){academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderNav()}}}
 }
 
 function homeReady(m){
  if(HOME.mode==='loading')return `<div class="h-state" role="status"><h3>Cargando tu avance…</h3><p>Estamos consultando tus notas y tu progreso académico.</p></div>`;
  if(HOME.mode==='error')return homeEmpty('Tu información no está disponible','Tus notas y tu progreso se conservan. Reintenta la carga para verlos.',false);
  if(HOME.mode==='profile')return homeEmpty('Completa tu perfil','Elige tu carrera en tu cuenta para consultar la malla y las estadísticas que te corresponden.',false)+(HOME.profile&&HOME.profile.carrera==null?`<div class="h-state-actions"><label class="h-cycle" for="h-career">Carrera<select id="h-career"${HOME.saving.size?' disabled':''}><option value="">Elige tu carrera</option>${CAREER_KEYS.map(key=>`<option value="${key}"${HOME.careerDraft===key?' selected':''}>${homeEsc(careerLabel(key))}</option>`).join('')}</select></label><button class="h-btn primary" data-a="hcareer"${HOME.saving.size?' disabled':''}>${HOME.saving.size?'Guardando…':'Guardar carrera'}</button></div>`:`<p class="h-muted">No pudimos identificar la carrera de tu perfil. Contacta al soporte para revisarla.</p>`);
- if(HOME.mode==='guest')return homeEmpty('Tu recorrido empieza aquí','Inicia sesión para reunir tus notas, ponderados y logros en Inicio.');
  return null;
 }
 function homeCyclePicker(m){return `<label class="h-cycle" for="h-cycle">Ver<select id="h-cycle"><option value="all"${HOME.cycle==='all'?' selected':''}>Todos los ciclos</option>${m.cycles.map(n=>`<option value="${n}"${HOME.cycle===String(n)?' selected':''}>${n===0?'Pre-formación':`Ciclo ${n}`}</option>`).join('')}</select></label>`}
@@ -393,11 +409,12 @@ function homeGreeting(){
 function homeHero(m,active,pct){
  const alias=typeof HOME.profile?.alias==='string'?HOME.profile.alias.trim():'';
  const title=alias?'Tu avance, '+homeEsc(alias)+'.':'Tu avance';
- const message=active?(pct>=100?'Completaste tu malla. ¡Increíble trayectoria!':pct>=50?'Ya pasaste la mitad del camino. ¡Sigue así!':pct>0?'Llevas '+homeNum(pct)+'% de tu malla. ¡Buen ritmo!':'Tu ruta empieza hoy: registra tus cursos y notas.'):(HOME.mode==='guest'?'Tus notas, tus logros y todo lo que vas construyendo.':HOME.mode==='profile'?'Completa tu perfil para consultar tu avance.':HOME.mode==='error'?'Reintenta la carga para consultar tus datos.':'Estamos preparando tu espacio académico.');
- const actions=HOME.mode==='live'?'<button class="h-btn primary" data-a="hmalla">'+svg('cap',16)+'Ver mi malla</button><button class="h-btn" data-a="hreload"'+(HOME.saving.size?' disabled':'')+'>'+svg('trend',16)+'Actualizar</button>':HOME.mode==='guest'?`<a class="h-btn primary" href="${loginPath}">Iniciar sesión</a>`:'';
+ const message=active?(pct>=100?'Completaste tu malla. ¡Increíble trayectoria!':pct>=50?'Ya pasaste la mitad del camino. ¡Sigue así!':pct>0?'Llevas '+homeNum(pct)+'% de tu malla. ¡Buen ritmo!':'Tu ruta empieza hoy: registra tus cursos y notas.'):(!HOME.user?'Tus notas, tus logros y todo lo que vas construyendo.':HOME.mode==='profile'?'Completa tu perfil para consultar tu avance.':HOME.mode==='error'?'Reintenta la carga para consultar tus datos.':'Estamos preparando tu espacio académico.');
+ const actions=HOME.mode==='live'?'<button class="h-btn primary" data-a="hmalla">'+svg('cap',16)+'Ver mi malla</button><button class="h-btn" data-a="hreload"'+(HOME.saving.size?' disabled':'')+'>'+svg('trend',16)+'Actualizar</button>':!HOME.user?`<button class="h-btn primary" data-a="hmalla">${svg('cap',16)}Explorar la malla</button><a class="h-btn" href="${loginPath}">Iniciar sesión</a>`:'';
  return `<section class="h-hero pal-hero" id="h-pal" data-s="idle" data-offscreen="false" aria-labelledby="home-hero-title"><div class="h-hero-body"><p class="h-hello">${homeGreeting()}</p><h2 id="home-hero-title">${title}</h2><p class="h-muted">${active?homeEsc(m.career.nombre):message}</p><div class="h-head-actions">${actions}</div></div>${homeCompanion(message)}</section>`;
 }
 function dash(){
+ if(!HOME.user)return `<div class="h-home">${homeHero(null,false,0)}</div>`;
  const m=homeModel(),active=HOME.mode==='live',empty=homeReady(m),pct=m.total?m.approvedCredits/m.total*100:0;
  const metrics=[[active?homeNum(pct)+'%':'—','Avance de la malla',active?`${m.done.length} de ${m.courses.length} cursos llevados`:'Tus cursos completados'],[active?homeNum(m.approvedCredits,Number.isInteger(m.approvedCredits)?0:2):'—','Créditos completados',`De ${homeNum(m.total)} créditos de tu malla`],[active?homeNum(m.weighted,2):'—','Ponderado general','Notas ponderadas por créditos'],[active?String(m.active.length):'—','Cursos matriculados','Según tu registro académico']];
  const content=empty||({graficos:homeGraphs,ponderado:homeWeighted,stats:homeStats,logros:homeAchievements,historia:homeHistory}[HOME.tab])(m);
@@ -493,7 +510,7 @@ let curriculumUnmount=null,curriculumRender=0;
 function renderPage(){
  curriculumRender++;curriculumUnmount?.();curriculumUnmount=null;
  const y=$('page').scrollTop;
- const html=cur==='Mi perfil'?(HOME.profile?'<div id="profile-preferences"></div>':'<section class="blk" role="status">'+(HOME.user?'Cargando tu perfil…':homeEmpty('Mi perfil','Inicia sesión para continuar.'))+'</section>'):HOME.mode==='institution'&&!['Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur)?'<div id="university-setup"></div>':HOME.mode==='unsupported'&&!['Mi IA','Administración','Buzón de sugerencias'].includes(cur)?unsupportedProfile():cur==='Inicio'?dash():cur==='Mi carrera'?malla():cur==='Mi semestre'?cal2():cur==='Grupos de estudio'?salas():cur==='Mod Focus'?focus():['Planificar','Asistente','Recursos'].includes(cur)?toolSurface(cur==='Planificar'?'Brújula IA':cur==='Asistente'?'Asesor IA':'Recursos'):['Preferencias','Administración'].includes(cur)?systemSurface():cur==='Mi IA'?personalAiSurface():cur==='Buzón de sugerencias'?buzon(kid):'';
+ const html=!HOME.user&&!isPublicPage(cur)?lockedPage():cur==='Mi perfil'?(HOME.profile?'<div id="profile-preferences"></div>':'<section class="blk" role="status">'+(HOME.user?'Cargando tu perfil…':homeEmpty('Mi perfil','Inicia sesión para continuar.'))+'</section>'):HOME.mode==='institution'&&!['Mi IA','Preferencias','Administración','Buzón de sugerencias'].includes(cur)?'<div id="university-setup"></div>':HOME.mode==='unsupported'&&!['Mi IA','Administración','Buzón de sugerencias'].includes(cur)?unsupportedProfile():cur==='Inicio'?dash():cur==='Mi carrera'?malla():cur==='Mi semestre'?cal2():cur==='Grupos de estudio'?salas():cur==='Mod Focus'?focus():['Planificar','Asistente','Recursos'].includes(cur)?toolSurface(cur==='Planificar'?'Brújula IA':cur==='Asistente'?'Asesor IA':'Recursos'):['Preferencias','Administración'].includes(cur)?systemSurface():cur==='Mi IA'?personalAiSurface():cur==='Buzón de sugerencias'?buzon(kid):'';
  $('page').innerHTML='<div class="view-surface">'+html+'</div>';$('page').scrollTop=y;
  if($('wh'))kWheels();
  if($('official-curriculum'))mountCurriculum();
@@ -502,6 +519,7 @@ function renderPage(){
  if($('official-tool'))mountTool();
  if($('personal-ai-settings'))mountPersonalAi();
  if($('system-settings'))mountSystem();
+ if($('glow-settings'))window.__esanBrillo?.mount($('glow-settings'));
  if($('profile-preferences'))mountUniversity('profile-preferences','ProfilePreferences','mountProfilePreferences');
  if($('university-setup'))mountUniversity('university-setup','UniversitySetup','mountUniversitySetup');
  if($('official-mailbox'))mountMailbox();
@@ -794,6 +812,7 @@ async function mountTool(){
 
 $('page').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a.startsWith('h')){homeAction(b);return}const a=b.dataset.a,D=b.dataset;if(a==='wi'){if(fx.busy)return;const p=b.parentElement;p.scrollTo({top:[...p.children].indexOf(b)*40,behavior:'smooth'});return}if(a.startsWith('k'))kAction(a,D,b)};
 function malla(){
+ if(HOME.mode==='guest')return `<section class="guest-career"><label class="h-cycle" for="guest-career">Carrera<select id="guest-career" aria-label="Carrera">${CAREER_KEYS.map(key=>`<option value="${key}"${key===guestCareer?' selected':''}>${homeEsc(careerLabel(key))}</option>`).join('')}</select></label></section><div id="official-curriculum" aria-busy="true"><p class="h-muted" role="status">Preparando el grafo de cursos…</p></div>`;
  if(HOME.mode==='loading')return `<section class="blk" role="status"><h2 class="bt">Cargando tu malla…</h2><p class="h-muted">Estamos consultando tu carrera y tu avance.</p></section>`;
  if(HOME.mode==='error')return `<section class="blk">${homeEmpty('Tu malla no está disponible',HOME.error||'No pudimos cargar tu avance. Reintenta sin modificar tus datos.',false)}<div class="h-state-actions"><button class="h-btn primary" data-a="hretry">Reintentar</button><a class="h-btn" href="${loginPath}">Iniciar sesión</a></div></section>`;
  if(HOME.mode==='profile')return `<section class="blk">${homeReady(homeModel())}</section>`;
@@ -805,8 +824,11 @@ async function mountCurriculum(){
   const {mountOfficialCurriculum}=await import('../features/career/OfficialCurriculum.jsx');
   if(render!==curriculumRender||revision!==HOME.revision||!container.isConnected)return;
   const current=()=>revision===HOME.revision;
+  const guest=HOME.mode==='guest';
   curriculumUnmount=mountOfficialCurriculum(container,{
-   career:HOME.career,catalog:homeCareer(),user:HOME.user,client:homeClient,sessionMode:HOME.mode,
+   career:guest?guestCareer:HOME.career,catalog:guest?CARRERAS[guestCareer]:homeCareer(),user:HOME.user,client:guest?null:homeClient,sessionMode:HOME.mode,
+   initialMode:openAvailableCourses&&HOME.mode==='live'?'noreq':undefined,
+   onSignInForAvailability:()=>showSignInPrompt(GUEST_AVAILABILITY_TARGET,'consultar qué cursos puedes llevar'),
    initialDone:HOME.done,initialPlan:HOME.plan,statuses:HOME.statuses,initialGrades:HOME.grades,currentSemester:SETUP.record?.preferences?.semester,gradeScale:HOME_SCALE,onCurriculumUpdated:()=>homeLoad(HOME.user),
    onSemesterChange:semester=>{if(current()){SETUP.record={...(SETUP.record||{}),preferences:{...(SETUP.record?.preferences||{}),semester}};HOME.cycle=String(semester)}},
    onProgressChange:(done,plan)=>{if(current()){HOME.done=new Set(done);HOME.plan=new Set(plan);void homeSnapshot()}},
@@ -820,22 +842,81 @@ async function mountCurriculum(){
   container.innerHTML=homeEmpty('No se pudo abrir el grafo','Reintenta la carga para consultar tu malla.',false)+`<button class="h-btn" data-a="hretry">Reintentar</button>`;
  }
 }
+$('page').addEventListener('change',event=>{
+ if(event.target.id!=='guest-career'||!CAREER_KEYS.includes(event.target.value))return;
+ guestCareer=event.target.value;
+ curriculumRender++;curriculumUnmount?.();curriculumUnmount=null;
+ void mountCurriculum();
+});
+
+function signInLink(target){
+ const url=new URL(loginPath,location.href);
+ if(target)url.searchParams.set('returnTo',target);
+ return url.href;
+}
+function signInAction(page,kid){
+ if(page==='Planificar')return 'usar el Planificador';
+ return page==='Asistente'?'usar el Asistente IA':page==='Buzón de sugerencias'?'abrir el Buzón de sugerencias'+(kid?' · '+kid:''):'acceder a '+page;
+}
+function lockedPage(){
+ if(HOME.mode==='loading')return '<section class="blk" role="status">Comprobando tu sesión…</section>';
+ return `<section class="blk restricted-page"><h2 class="bt">${svg('lock',18)}${homeEsc(kid||cur)}</h2><p>Inicia sesión para ${homeEsc(signInAction(cur,kid))}.</p><a class="h-btn primary" href="${signInLink(portalPath({page:cur,kid}))}">Iniciar sesión</a></section>`;
+}
+function closeSignInPrompt(){ $('sign-in-prompt')?.close() }
+function showSignInPrompt(target,action){
+ const dialog=$('sign-in-prompt');
+ dialog.querySelector('p').textContent='Inicia sesión para '+action+'.';
+ dialog.querySelector('a').href=signInLink(target);
+ if(!dialog.open)dialog.showModal();
+}
+$('sign-in-prompt').querySelector('button').addEventListener('click',closeSignInPrompt);
+
 /* PC: barra completa/compacta; móvil: menú desplegable. */
 let mode='full';
+function clearAvailabilityRequest(){
+ openAvailableCourses=false;
+ const url=new URL(location.href);
+ if(!url.searchParams.has('explorar'))return;
+ url.searchParams.delete('explorar');history.replaceState(history.state,'',url);
+}
 function go(name,parent,options={}){
  const route=resolveRoute(name,parent);name=route.kid||route.page;parent=route.kid?route.page:undefined;
  if(options.history!==false&&HOME.saving.size){toast('Espera a que termine el guardado');return}
+ if(options.history!==false&&!HOME.user&&!isPublicPage(route.page)){
+  showSignInPrompt(portalPath(route),signInAction(route.page,route.kid));return;
+ }
  const changed=cur!==(parent||name)||kid!==(parent?name:null);
+ if(changed&&cur==='Mi carrera')clearAvailabilityRequest();
  if(changed&&options.history!==false)webNavigation?.push({page:parent||name,kid:parent?name:null,tab:HOME.tab,scroll:0});
  cur=parent||name;kid=parent?name:null;if(parent)ex[parent]=true;
  $('title').textContent=name;renderMobileDock();renderNav();$('page').scrollTop=0;renderPage();if(cur==='Inicio'&&HOME.mode==='live'&&HOME.user)void homeWidgetLoad(HOME.user,HOME.revision);navViewEnter(changed);
  if(Number.isFinite(options.scroll))requestAnimationFrame(()=>{$('page').scrollTop=options.scroll});
 }
-function renderNav(){const item=x=>{
-  const open=!!ex[x.n];
-  let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}"${cur===x.n?' aria-current="page"':''} title="${x.n}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
-  if(x.kids)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&cur===x.n?' sel':''}" data-k="${k[0]}"${cur===x.n&&kid===k[0]?' aria-current="page"':''} data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
-  return h};$('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>';navFlowPaint()}
+function accountNav(){
+ if(!HOME.user)return '';
+ const items=[['profile','user','Mi perfil','Mi perfil']];
+ if(HOME.mode==='live')items.push(['preferences','wrench','Preferencias','Preferencias']);
+ if(HOME.profile)items.push(['personal-ai','sparkles','Mi IA · claves personales','Mi IA']);
+ if(moderationAccess.admin||moderationAccess.scopes.length)items.push(['admin','lock','Administración','Administración']);
+ if(HOME.mode==='live'&&SETUP.owner===HOME.user.id&&!SETUP.record?.completed_at)items.push(['setup','wrench','Configuración inicial']);
+ items.push(['export','copy','Exportar registro académico']);
+ if(!mqM.matches)items.push(['arcade','gamepad','ARCADE']);
+ return `<div class="nav-secondary" id="account-nav" role="group" aria-label="Mi cuenta"><p class="nav-secondary-label">Mi cuenta</p>${items.map(([action,icon,label,page])=>{
+  const exporting=action==='export'&&HOME.saving.has('export'),active=page===cur;
+  return `<button class="it${active?' cur':''}" data-account="${action}" data-page="${page||''}" aria-label="${label}" title="${label}"${active?' aria-current="page"':''}${exporting?' disabled':''}>${ic(icon)}<span class="l">${exporting?'Preparando PDF…':label}</span></button>`;
+ }).join('')}</div>`;
+}
+function renderNav(){
+ const item=x=>{
+  const locked=!HOME.user&&!isPublicPage(x.n),expandable=x.kids&&!locked,open=expandable&&!!ex[x.n];
+  const current=cur===x.n;
+  let h=`<button class="it${current?' cur':''}${locked?' requires-session':''}" data-n="${x.n}" aria-label="${x.n}${locked?', requiere iniciar sesión':''}"${current?' aria-current="page"':''} title="${x.n}${locked?' · Requiere iniciar sesión':''}"${expandable?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${locked?'<span class="nav-lock">'+svg('lock',15)+'</span>':expandable?svg(open?'minus':'plus',16):''}</button>`;
+  if(expandable)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&current?' sel':''}" data-k="${k[0]}"${current&&kid===k[0]?' aria-current="page"':''} data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
+  return h;
+ };
+ $('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>'+accountNav();
+ navFlowPaint();
+}
 $('dh').innerHTML=`<button class="brand" id="brand" title="Lyra">${lyraLogo('full','lyra-logo-full')}${lyraLogo('symbol','lyra-logo-symbol')}</button><span class="lyra-brand-spacer" aria-hidden="true"></span><button class="hb" id="bRail" aria-label="Contraer barra lateral" title="Contraer barra lateral">${svg('railc',18)}</button><button class="hb" id="bHide" aria-label="Ocultar menú" title="Ocultar menú">${svg('x',18)}</button>`;
 $('trig').innerHTML=lyraLogo('symbol','lyra-logo-trigger');
 $('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>Universidad ESAN</b><span>Tu espacio académico en Lyra</span></div>`;
@@ -869,12 +950,23 @@ $('dh').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='bHide'){if(app.dataset.side==='hidden')setDrawer(false,true);else{mode='rail';applySide();$('brand').focus()}}
   else if(app.dataset.side==='rail'){mode='full';applySide()}
  if(!mqM.matches)systemRuntime?.sync.set('sidebar',mode)};
-$('nav').onclick=e=>{const b=e.target.closest('.it');if(!b)return;
-  if(b.dataset.k){go(b.dataset.k,b.dataset.p);closeOverlay()}
-  else{const x=NAV.find(y=>y.n===b.dataset.n);
-    if(x.kids){if(app.dataset.side==='rail'){mode='full';applySide();ex[x.n]=true}else ex[x.n]=!ex[x.n];
-      syncNavGroup(x.n)}
-    else{go(x.n);closeOverlay()}}};
+$('nav').onclick=e=>{
+ const b=e.target.closest('.it');if(!b)return;
+ if(b.dataset.account){
+  closeOverlay();
+  if(b.dataset.page)go(b.dataset.page);
+  else if(b.dataset.account==='arcade')arcOpen();
+  else if(b.dataset.account==='setup')setupOpen();
+  else if(b.dataset.account==='export')void exportAcademicRecord();
+  return;
+ }
+ if(b.dataset.k){go(b.dataset.k,b.dataset.p);closeOverlay();return}
+ const x=NAV.find(y=>y.n===b.dataset.n);
+ if(x.kids&&HOME.user){
+  if(app.dataset.side==='rail'){mode='full';applySide();ex[x.n]=true}else ex[x.n]=!ex[x.n];
+  syncNavGroup(x.n);
+ }else{closeOverlay();go(x.n)}
+};
 $('trig').onclick=()=>setDrawer(!app.classList.contains('dopen'),true);
 mqM.addEventListener('change',()=>{applySide();renderProfile();if(mqM.matches&&ARC.open)arcClose()});
 
@@ -888,18 +980,14 @@ setAndroidSystemBars(isDark());
 /* Selector de tema: el indicador se estira hacia la opción elegida (el borde que avanza va primero) */
 function renderProfile(){const d=isDark();$('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>${homeEsc(HOME.profile?.university_name||((HOME.profile?.institution_id==='esan'||CARRERAS[HOME.profile?.carrera])?'Universidad ESAN':'Lyra'))}</b><span>Tu espacio académico en Lyra</span></div>`;
   $('menu').innerHTML=`<div class="tg" data-s="${d?'dark':'light'}" role="radiogroup" aria-label="Tema"><span class="thm" aria-hidden="true"></span>${[['dark','moon','Oscuro'],['light','sun','Claro']].map(t=>`<button class="tgb ${t[0]}" role="radio" aria-checked="${(t[0]==='dark')===d}" data-t="${t[0]}">${svg(t[1],16)}<span>${t[2]}</span></button>`).join('')}</div>`
-  +[...(HOME.user?[['profile','user','Mi perfil']]:[]),...(HOME.mode==='live'?[['preferences','wrench','Preferencias']]:[]),...(HOME.user&&HOME.profile?[['personal-ai','sparkles','Mi IA · claves personales']]:[]),...((HOME.user&&(moderationAccess.admin||moderationAccess.scopes.length))?[['admin','lock','Administración']]:[]),...(mqM.matches?[]:[['arcade','gamepad','ARCADE']]),...(HOME.mode==='live'&&SETUP.owner===HOME.user?.id&&!SETUP.record?.completed_at?[['setup','wrench','Configuración inicial']]:[]),...(HOME.user?[['export','copy','Exportar registro académico']]:[]),['out','logout','Cerrar sesión']].map(r=>`<button class="it" role="menuitem" data-a="${r[0]}"${r[0]==='export'&&HOME.saving.has('export')?' disabled':''}>${ic(r[1])}<span class="l">${r[0]==='export'&&HOME.saving.has('export')?'Preparando PDF…':r[2]}</span></button>`).join('')}
+  +`<button class="it" role="menuitem" data-a="${HOME.user?'out':'in'}">${ic(HOME.user?'logout':'user')}<span class="l">${HOME.user?'Cerrar sesión':'Iniciar sesión'}</span></button>`}
+function refreshSessionControls(){renderProfile();renderNav();renderMobileDock()}
 function syncTg(){const g=$('menu').querySelector('.tg');if(!g)return;const d=isDark();g.dataset.s=d?'dark':'light';g.querySelectorAll('.tgb').forEach(b=>b.setAttribute('aria-checked',(b.dataset.t==='dark')===d))}
 function setTheme(dark){setAndroidSystemBars(dark);try{localStorage.setItem('lyra-theme',dark?'dark':'light')}catch{}if(dark===isDark()){root.dataset.theme=dark?'dark':'light';return;}root.classList.add('tt');root.dataset.theme=dark?'dark':'light';syncTg();clearTimeout(ttm);ttm=setTimeout(()=>root.classList.remove('tt'),900)}
 $('menu').onclick=e=>{const t=e.target.closest('.tgb');if(t){setTheme(t.dataset.t==='dark');systemRuntime?.sync.set('theme',t.dataset.t);return}
   const b=e.target.closest('.it');if(!b)return;const a=b.dataset.a;
-  if(a==='profile'){setMenu(false);go('Mi perfil');return}
-  if(a==='preferences'||a==='admin'){setMenu(false);go(a==='admin'?'Administración':'Preferencias');return}
-  if(a==='personal-ai'){setMenu(false);go('Mi IA');return}
-  if(a==='arcade'){setMenu(false);arcOpen();return}
-  if(a==='setup'){setMenu(false);setupOpen();return}
-  if(a==='export'){setMenu(false);void exportAcademicRecord();return}
-  if(a==='out')homeSignOut();};
+  if(a==='in')location.assign(signInLink(cur==='Inicio'?null:portalPath({page:cur,kid})));
+  if(a==='out')void homeSignOut();};
 $('menu').addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.tgb');if(!t||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
   e.preventDefault();const dk=e.key==='ArrowLeft';setTheme(dk);systemRuntime?.sync.set('theme',dk?'dark':'light');$('menu').querySelector(dk?'.tgb.dark':'.tgb.light').focus({preventScroll:true})});
 mq.addEventListener('change',()=>{setAndroidSystemBars(isDark());renderProfile()});
@@ -962,7 +1050,7 @@ function syncNavGroup(name){
 $('nav').addEventListener('click',()=>{NAV_MOTION.mark=navMark()},true);
 $('nav').addEventListener('click',e=>{
  const old=e.target.closest('.it');if(!old)return;
- const current=[...$('nav').querySelectorAll('.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
+ const current=old.dataset.account?old:[...$('nav').querySelectorAll('.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
  if(!current?.animate)return;NAV_MOTION.feedback.forEach(a=>a.cancel());NAV_MOTION.feedback=[];
  if(navReduced()){NAV_MOTION.feedback.push(current.animate([{opacity:.88},{opacity:1}],{duration:140}));return}
  NAV_MOTION.feedback.push(current.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:580,easing:NAV_MOTION.ease}));
@@ -1165,7 +1253,7 @@ function arReady(){
   $('argo').disabled=false;$('argo').focus({preventScroll:true})}
 
 function arcOpen(){
- if(mqM.matches||ARC.open)return;
+ if(!HOME.user||mqM.matches||ARC.open)return;
  clearTimeout(ARC.closing);ARC.open=true;ARC.stage='intro';ARC.n=-1;ARC.sg=-1;ARC.active=0;
  ARC.returnFocus=document.activeElement;const el=$('arc');
  el.classList.remove('out','rdy','gallery-ready');el.classList.add('arc-intro');
@@ -1281,7 +1369,10 @@ const webSession=homeClient?createWebSessionGuard(homeClient,{authKey:webAuthSto
  onLock:()=>{document.body.style.visibility='hidden';void systemRuntime?.signOut();homeReset();curriculumRender++;curriculumUnmount?.();curriculumUnmount=null},
  onSuspend:()=>{document.body.style.visibility='hidden'},
  onResume:()=>{document.body.style.visibility=''},
- onExpired:reason=>location.replace(new URL(loginPath+'?reason='+reason,location.href).href)
+ onExpired:reason=>{
+  if(reason==='signed-out')location.replace(isPublicPage(cur)?location.href:new URL(homePath,location.href).href);
+  else location.replace(new URL(loginPath+'?reason='+reason,location.href).href);
+ }
 }):null;
 
 /* La plataforma es informativa; el diseño responde al espacio y al tipo de entrada. */
@@ -1295,7 +1386,15 @@ function renderMobileDock(){
  }
  const names=TABS.map(t=>t[2]);
  if(!tabs.children.length)tabs.innerHTML=TABS.map(([label,icon,name])=>`<button type="button" data-mobile-page="${name}" aria-label="${name}" title="${name}">${svg(icon,24)}</button>`).join('');
- [...tabs.children].forEach(b=>{if(b.dataset.mobilePage===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ [...tabs.children].forEach(b=>{
+  const name=b.dataset.mobilePage,locked=!HOME.user&&!isPublicPage(name);
+  if(name===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  b.setAttribute('aria-label',name+(locked?', requiere iniciar sesión':''));
+  b.classList.toggle('requires-session',locked);
+  const badge=b.querySelector('.nav-lock');
+  if(locked&&!badge)b.insertAdjacentHTML('beforeend','<span class="nav-lock">'+svg('lock',12)+'</span>');
+  else if(!locked)badge?.remove();
+ });
  const index=names.indexOf(cur);
  if(index>=0)dock.style.setProperty('--mobile-index',index);
  dock.classList.toggle('has-current',index>=0);tabs.inert=app.classList.contains('open');
@@ -1308,16 +1407,16 @@ root.dataset.input=matchMedia('(pointer:coarse)').matches?'touch':'pointer';
 function syncViewport(){const v=window.visualViewport;app.dataset.keyboard=String(!!v&&window.innerHeight-v.height>140&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName));}
 window.visualViewport?.addEventListener('resize',syncViewport);
 document.addEventListener('focusin',syncViewport);document.addEventListener('focusout',()=>requestAnimationFrame(syncViewport));
-mqM.addEventListener('change',()=>{setMenu(false);renderMobileDock();renderProfile();if(!HOME.saving.size&&!SETUP.unmount)renderPage()});
+mqM.addEventListener('change',()=>{setMenu(false);refreshSessionControls();if(!HOME.saving.size&&!SETUP.unmount)renderPage()});
 renderMobileDock();
 
 systemRuntime=createSystemRuntime({client:homeClient,getUser:()=>HOME.user,getAgenda:()=>HOME_WIDGETS,apply:applySyncedPreferences});
-mountHomeEnhancements({closeMenu:()=>setMenu(false),get prefs(){return systemRuntime.sync},get scale(){return HOME_SCALE},nav_items:NAV,nav:go,icon:svg,courses:()=>homeCareer().cursos,data:homeModel,get st(){return HOME_WIDGETS},get x(){return HOME},get tab(){return HOME.tab}});
+mountHomeEnhancements({get prefs(){return systemRuntime.sync},get scale(){return HOME_SCALE},nav_items:NAV,nav:go,icon:svg,courses:()=>HOME.user?homeCareer().cursos:CARRERAS[guestCareer].cursos,data:homeModel,get st(){return HOME_WIDGETS},get x(){return HOME},get tab(){return HOME.tab}});
 mountHomeCompanion($('page'));
 homeInit();
 window.addEventListener('focus',()=>{if(HOME.mode==='profile'&&HOME.user&&!HOME.saving.size)homeLoad(HOME.user)});
 if(homeClient)homeClient.auth.onAuthStateChange((event,session)=>{
- if(event==='SIGNED_OUT'){void systemRuntime.signOut();homeReset();homeRender()}
+ if(event==='SIGNED_OUT'&&!signingOut){webSession.end();void systemRuntime.signOut();if(HOME.mode!=='guest')showGuest({signedOut:true})}
  else if(event==='SIGNED_IN'&&session?.user&&session.user.id!==HOME.user?.id){setTimeout(()=>homeInit(),0)}
 });
 
@@ -1342,7 +1441,7 @@ async function homeSnapshot(calendar=false){
  try{await saveOfflineAccount(HOME.user.id,patch)}catch{/* Device storage may be unavailable. */}
 }
 window.addEventListener('lyra-calendar-updated',e=>{if(e.detail.userId===HOME.user?.id){HOME_WIDGETS.calendar_events=e.detail.events;HOME_WIDGETS.calendar_tasks=e.detail.tasks;void homeSnapshot(true)}});
-function systemSurface(){if(cur==='Administración'&&HOME.user){if(moderationState==='loading')return '<section class="blk" role="status">Comprobando tus permisos de administración…</section>';if(moderationState==='error')return '<section class="blk"><p role="alert">No pudimos comprobar tus permisos de administración.</p><button class="h-btn" data-a="hmoderation-retry">Reintentar comprobación</button></section>';if(!moderationAccess.admin&&!moderationAccess.scopes.length)return '<section class="blk" role="status">Esta sección requiere un permiso de moderación.</section>'}else if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'}
+function systemSurface(){if(cur==='Administración'&&HOME.user){if(moderationState==='loading')return '<section class="blk" role="status">Comprobando tus permisos de administración…</section>';if(moderationState==='error')return '<section class="blk"><p role="alert">No pudimos comprobar tus permisos de administración.</p><button class="h-btn" data-a="hmoderation-retry">Reintentar comprobación</button></section>';if(!moderationAccess.admin&&!moderationAccess.scopes.length)return '<section class="blk" role="status">Esta sección requiere un permiso de moderación.</section>'}else if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty('Preferencias de tu cuenta','Inicia sesión para continuar.')+'</section>';return '<div id="system-settings" aria-busy="true"><p role="status">Preparando '+(cur==='Administración'?'el panel administrativo':'tus preferencias')+'…</p></div>'+(cur==='Preferencias'?'<div class="blk" id="glow-settings"></div>':'')}
 async function mountSystem(){
  const container=$('system-settings'),revision=HOME.revision,render=curriculumRender,admin=cur==='Administración';
  try{const module=await (admin?import('../features/account/Administration.jsx'):import('../features/account/SystemSettings.jsx'));if(!container.isConnected||revision!==HOME.revision||render!==curriculumRender)return;

@@ -4,16 +4,18 @@ import { initializeAccessBackground } from './accessBackground.js'
 import { getSupabaseClient } from '../../shared/lib/getSupabaseClient.js'
 import { createWebSessionGuard, webAuthStorageKey } from '../../shared/lib/webSession.js'
 import { cleanPaths, homePath, loginPath } from '../../shared/lib/appPaths.js'
+import { signInDestination } from '../../app/navigation.js'
 import { CAREER_KEYS, careerLabel } from '../../institutions/esan/careerOptions.js'
 
 const $ = id => document.getElementById(id)
 const panel = document.querySelector('.panel')
 const screens = ['loginScreen', 'registerScreen', 'forgotScreen', 'mailScreen', 'resetScreen'].map($)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-const destination = new URL(homePath, location.href).href
 const callback = authCallback()
 const params = new URLSearchParams(location.hash.slice(1))
 const query = new URLSearchParams(location.search)
+const destination = signInDestination(query.get('returnTo'), { base: location.href, cleanPaths, homePath }).href
+$('continueAsGuest').href = homePath
 const loginUrl = new URL(loginPath, location.href)
 if (cleanPaths && location.pathname !== loginUrl.pathname) {
   loginUrl.search = location.search

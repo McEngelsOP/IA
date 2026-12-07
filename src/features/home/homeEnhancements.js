@@ -56,10 +56,16 @@ sw.addEventListener("click",function(){st.on=!st.on;apply();save();sync()});
 rg.addEventListener("input",function(){st.lv=Math.max(10,Math.min(100,Math.round(+rg.value)||100));st.on=true;apply();save();sync()});
 rs.addEventListener("click",function(){var a=window.__esanInicio;if(a&&a.reset)a.reset(true);clearTimeout(tm);lb.textContent="Orden restablecido";tm=setTimeout(function(){lb.textContent="Restablecer orden de Inicio"},1800)});
 sync();return d}
-function ensure(){var m=document.getElementById("menu");if(!m||m.querySelector(".gl"))return;var c=ctl(),tg=m.querySelector(".tg");if(tg)tg.insertAdjacentElement("afterend",c);else m.insertBefore(c,m.firstChild)}
-function boot(){var m=document.getElementById("menu");if(!m)return;ensure();new MutationObserver(ensure).observe(m,{childList:true})}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-window.__esanBrillo={get:function(){return{on:st.on,lv:st.lv}},set:function(o,remote){if(o&&"on"in o)st.on=!!o.on;if(o&&+o.lv>=10&&+o.lv<=100)st.lv=Math.round(+o.lv);apply();save(remote);var g=document.querySelector("#menu .gl");if(g){g.remove();ensure()}}}
+window.__esanBrillo={
+ get:()=>({...st}),
+ mount:container=>container.replaceChildren(ctl()),
+ set(o,remote){
+  if(o&&"on"in o)st.on=!!o.on;
+  if(o&&+o.lv>=10&&+o.lv<=100)st.lv=Math.round(+o.lv);
+  apply();save(remote);
+  document.querySelector('#glow-settings .gl')?.replaceWith(ctl());
+ }
+}
 })();
  (function(){
 var DK="esan-diagnostico-v1",nv="notas",DEF=[["Evaluación continua",30],["Examen parcial",30],["Examen final",40]],MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],intro=true,pal,sel=0,list=[],prev;
@@ -78,7 +84,7 @@ var S=function(){var e=E();return(e&&e.st)||{}};
 var RM=function(){return matchMedia("(prefers-reduced-motion:reduce)").matches};
 var live$;function say(t){if(!live$||!live$.isConnected){live$=document.createElement("div");live$.className="hw-live";live$.setAttribute("role","status");live$.setAttribute("aria-live","polite");document.body.appendChild(live$)}live$.textContent="";setTimeout(function(){live$.textContent=t},30)}
 function owner(){return E()?.x?.user?.id||"guest"}
-var board=createHomeBoard({owner,registered:()=>E()?.x?.mode==='live',announce:say,navigate:page=>E().nav(page),closeMenu:()=>E().closeMenu(),onSave:value=>api.prefs?.set('homeLayout',value)});
+var board=createHomeBoard({owner,registered:()=>E()?.x?.mode==='live',announce:say,navigate:page=>E().nav(page),onSave:value=>api.prefs?.set('homeLayout',value)});
 function resetOrder(){return board.reset()}
 window.__esanInicio={reset:resetOrder};
 function mins(){var m={};(S().focus||[]).forEach(function(f){if(f.ended_at&&f.studied_seconds>0){var k=lima(f.ended_at);m[k]=(m[k]||0)+f.studied_seconds/60}});return m}
@@ -135,9 +141,12 @@ function enhance(){
 new MutationObserver(enhance).observe($("#page"),{childList:true});enhance();
 
 function cmds(){var e=E(),a=[];if(!e)return a;
-(e.nav_items||[]).forEach(function(it){a.push({l:it.n,h:"Sección",i:it.i,f:function(){e.nav(it.n)}});(it.kids||[]).forEach(function(k){a.push({l:k[0],h:it.n,i:k[1],f:function(){e.nav(k[0],it.n)}})})});
-[["graficos","Gráficos","trend"],["ponderado","Ponderados","cap"],["stats","Estadísticas","listc"],["logros","Logros","sparkles"],["historia","Historia","clock"]].forEach(function(t){a.push({l:"Ver "+t[1].toLowerCase(),h:"Inicio",i:t[2],f:function(){board.reveal("panel");e.nav("Inicio");var b=document.getElementById("h-tab-"+t[0]);b&&b.click()}})});
-a.push({l:"Ver mis calificaciones",h:"Inicio",i:"cap",f:function(){goN("notas")}},{l:"Diagnóstico: ¿qué nota necesito para aprobar?",h:"Inicio",i:"target",f:function(){goN("diag")}},{l:"Nuevo evento en el calendario",h:"Acción",i:"plus",f:newEv},{l:"Iniciar sesión de estudio",h:"Mod Focus",i:"target",f:function(){e.nav("Mod Focus")}},{l:"Cambiar tema claro u oscuro",h:"Acción",i:"sparkles",f:function(){var b=$('#menu .tgb[aria-checked="false"]');b&&b.click()}},{l:"Restablecer el orden de Inicio",h:"Acción",i:"home",f:function(){resetOrder(false)}});
+(e.nav_items||[]).forEach(function(it){a.push({l:it.n,h:"Sección",i:it.i,f:function(){e.nav(it.n)}});if(e.x.user)(it.kids||[]).forEach(function(k){a.push({l:k[0],h:it.n,i:k[1],f:function(){e.nav(k[0],it.n)}})})});
+if(e.x.mode==='live'){
+ [["graficos","Gráficos","trend"],["ponderado","Ponderados","cap"],["stats","Estadísticas","listc"],["logros","Logros","sparkles"],["historia","Historia","clock"]].forEach(function(t){a.push({l:"Ver "+t[1].toLowerCase(),h:"Inicio",i:t[2],f:function(){board.reveal("panel");e.nav("Inicio");var b=document.getElementById("h-tab-"+t[0]);b&&b.click()}})});
+ a.push({l:"Ver mis calificaciones",h:"Inicio",i:"cap",f:function(){goN("notas")}},{l:"Diagnóstico: ¿qué nota necesito para aprobar?",h:"Inicio",i:"target",f:function(){goN("diag")}},{l:"Nuevo evento en el calendario",h:"Acción",i:"plus",f:newEv},{l:"Restablecer el orden de Inicio",h:"Acción",i:"home",f:function(){resetOrder(false)}});
+}
+a.push({l:"Iniciar sesión de estudio",h:"Mod Focus",i:"target",f:function(){e.nav("Mod Focus")}},{l:"Cambiar tema claro u oscuro",h:"Acción",i:"sparkles",f:function(){var b=$('#menu .tgb[aria-checked="false"]');b&&b.click()}});
 try{e.courses().forEach(function(c){a.push({c:1,l:c.n,h:"Curso · ciclo "+c.c,i:"library",f:function(){e.nav("Mi carrera")}})})}catch(x){}return a}
 function newEv(){E().nav("Mi semestre");var n=0,t=setInterval(function(){var b=$(".mk");if(b||++n>25){clearInterval(t);b&&b.click()}},120)}
 function paint(){var ul=$("ul",pal);ul.innerHTML=list.length?list.map(function(c,i){return'<li role="option" id="cmdk-o'+i+'" data-i="'+i+'"'+(i===sel?' class="on" aria-selected="true"':"")+'><span class="ci">'+E().icon(c.i||"sparkles",18)+'</span><span>'+esc(c.l)+'</span><small>'+esc(c.h)+'</small></li>'}).join(""):'<li class="no">Sin resultados</li>';var on=$("li.on",ul),ip=$("input",pal);on&&on.scrollIntoView({block:"nearest"});if(ip){if(on)ip.setAttribute("aria-activedescendant",on.id);else ip.removeAttribute("aria-activedescendant")}}

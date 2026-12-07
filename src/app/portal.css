@@ -1003,3 +1003,58 @@ a{text-underline-offset:3px}.page button:not(.ck){min-height:36px}
 .academic-export-actions{display:flex;flex-wrap:wrap;gap:10px}.academic-export-actions:empty{display:none}
 .academic-export .h-btn{min-height:44px}.academic-export :focus-visible{outline:2px solid var(--ic);outline-offset:3px}
 @media(max-width:860px){.academic-export{right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:60dvh;overflow:auto}}
+
+#nav .requires-session,
+#app #mobile-dock #mobile-tabs .requires-session {
+  color: color-mix(in srgb, var(--ic) 76%, var(--panel));
+}
+#nav .requires-session,
+#mobile-tabs .requires-session {
+  position: relative;
+}
+.nav-lock {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+[data-side="rail"] #nav .nav-lock,
+#app #mobile-dock #mobile-tabs .nav-lock {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+}
+#app #mobile-dock #mobile-tabs .nav-lock svg {
+  width: 12px;
+  height: 12px;
+}
+.guest-career {
+  margin: 0 0 16px;
+}
+.oc .oc-semester-edit.requires-session {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--ic) 76%, var(--panel));
+}
+.sign-in-prompt {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--bar-b);
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--txt);
+  box-shadow: 0 14px 40px var(--sh);
+}
+.sign-in-prompt::backdrop {
+  background: rgb(10 10 18 / 46%);
+}
+.sign-in-prompt h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.sign-in-prompt p, .restricted-page p {
+  margin: 12px 0 16px;
+}
+.sign-in-prompt .h-state-actions {
+  justify-content: flex-end;
+}

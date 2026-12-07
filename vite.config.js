@@ -12,7 +12,7 @@ function lyraRoutes() {
       const url = new URL(req.url, 'http://localhost')
       const path = url.pathname.replace(/\/$/, '')
       if (url.pathname === '/' || (path !== url.pathname && pages.has(path))) {
-        res.writeHead(307, { Location: (path || '/login') + url.search })
+        res.writeHead(307, { Location: (path || '/inicio') + url.search })
         return res.end()
       }
       if (pages.has(path)) req.url = pages.get(path) + url.search
@@ -43,7 +43,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: '/login'
+    open: '/inicio'
   }
 })
 

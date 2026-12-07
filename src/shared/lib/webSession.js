@@ -105,11 +105,13 @@ export function createWebSessionGuard(client, {
   const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
     // Supabase callbacks may hold its auth lock. Never await signOut here.
     if (!active || closing) return
-    if (event === 'SIGNED_OUT') schedule(() => expire('signed-out'), 0)
-    else if (session && ['SIGNED_IN', 'TOKEN_REFRESHED'].includes(event)) schedule(() => restore(session), 0)
+    if (event === 'SIGNED_OUT') schedule(() => { if (active && !closing) expire('signed-out') }, 0)
+    else if (session && ['SIGNED_IN', 'TOKEN_REFRESHED'].includes(event)) schedule(() => { if (active && !closing) restore(session) }, 0)
   })
   return {
-    begin, restore, check, expire, get settled() { return expiry },
+    begin, restore, check, expire,
+    end() { cancel(timer); active = null },
+    get settled() { return expiry },
     dispose() { cancel(timer); listeners.forEach(remove => remove()); subscription.unsubscribe() },
   }
 }

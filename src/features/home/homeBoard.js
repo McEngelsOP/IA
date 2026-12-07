@@ -15,7 +15,7 @@ const cleanClone = node => {
 }
 
 /** Owns one board at a time. Account changes and navigation cancel gestures and release listeners. */
-export function createHomeBoard({ owner, registered, announce, navigate, closeMenu = () => {}, onSave = () => {} }) {
+export function createHomeBoard({ owner, registered, announce, navigate, onSave = () => {} }) {
   let root, grid, toolbar, state, scope, resize, editing = false, currentOwner, popover, anchor, drag, sizing, undo, ignoreResizeClickUntil = 0
   const nodes = new Map(), motion = new Map(), ghosts = new Set()
   const save = () => {
@@ -35,14 +35,11 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
     button.textContent=undo?.label?`Deshacer · ${undo.label}`:'Deshacer'
   }
   function syncRestore() {
-    const menu = document.getElementById('menu')
-    if (!menu) return
-    const count = registered() ? readLayout(owner()).hidden.length : 0
-    let button = menu.querySelector('[data-home-restore]')
-    if (!count) { button?.remove(); return }
-    if (!button) { button = document.createElement('button');button.type='button';button.className='it';button.setAttribute('role','menuitem');button.dataset.homeRestore='';menu.append(button) }
-    const text = `Recuperar bloques de Inicio (${count})`
-    if (button.textContent !== text) button.textContent = text
+    const button = toolbar?.querySelector('[data-home-restore]')
+    if (!button) return
+    const count = state.hidden.length
+    button.hidden = count === 0
+    button.textContent = `Recuperar bloques de Inicio (${count})`
   }
   function snapshot() { return new Map(cards(grid).map(n=>[n.dataset.w,n.getBoundingClientRect()])) }
   function animateFrom(before, skip) {
@@ -319,7 +316,7 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
       const content=document.createElement('div');content.className='hw-content';elements.forEach(el=>content.append(el));n.append(content);nodes.set(id,n);preview(n)
       const handle=document.createElement('button');handle.type='button';handle.className='w-resize';handle.innerHTML=resizeIcon;handle.setAttribute('aria-label',`Ajustar tamaño de «${name}»`);handle.setAttribute('aria-description','Arrastra la esquina para ajustar ancho y alto. Las flechas también cambian el tamaño. Escape cancela el ajuste.');handle.title='Arrastra para ajustar tamaño';n.append(handle)
     })
-    toolbar=document.createElement('div');toolbar.className='hw-toolbar';toolbar.innerHTML='<div><strong>Tu Inicio, a tu ritmo</strong><p data-home-save-state>Tus cambios se sincronizan con tu cuenta</p><p data-home-instructions hidden>Selecciona un bloque para editarlo aquí. También puedes moverlo y ajustar sus esquinas en el tablero.</p></div><div class="hw-toolbar-actions"><button type="button" class="h-btn" data-home-undo hidden>Deshacer</button><button type="button" class="h-btn" data-home-reset hidden>Restablecer diseño</button><button type="button" class="h-btn" data-home-edit aria-pressed="false">Personalizar Inicio</button></div>';grid.before(toolbar)
+    toolbar=document.createElement('div');toolbar.className='hw-toolbar';toolbar.innerHTML='<div><strong>Tu Inicio, a tu ritmo</strong><p data-home-save-state>Tus cambios se sincronizan con tu cuenta</p><p data-home-instructions hidden>Selecciona un bloque para editarlo aquí. También puedes moverlo y ajustar sus esquinas en el tablero.</p></div><div class="hw-toolbar-actions"><button type="button" class="h-btn" data-home-undo hidden>Deshacer</button><button type="button" class="h-btn" data-home-reset hidden>Restablecer diseño</button><button type="button" class="h-btn" data-home-restore hidden></button><button type="button" class="h-btn" data-home-edit aria-pressed="false">Personalizar Inicio</button></div>';grid.before(toolbar)
     const editor=document.createElement('form')
     editor.className='hw-editor';editor.hidden=true
     editor.setAttribute('aria-label','Ajustes de los bloques de Inicio')
@@ -375,12 +372,15 @@ export function createHomeBoard({ owner, registered, announce, navigate, closeMe
     listen(home,'contextmenu',e=>{if(press||longPressed){e.preventDefault();cancelPress();const n=e.target.closest('.hw');if(n&&!longPressed){longPressed=true;setEditing(true);openOptions(n)}}})
     let previousColumns=0
     resize=new ResizeObserver(()=>{const c=home.clientWidth>=880?4:2;if(c!==previousColumns){previousColumns=c;drag?.stop(true);sizing?.stop(true);arrange(false)}});resize.observe(home)
+    toolbar.querySelector('[data-home-restore]').addEventListener('click',()=>{
+      state.hidden=[];undo=null;save();arrange();
+      toolbar.querySelector('[data-home-edit]').focus({preventScroll:true});
+      announce('Bloques de Inicio recuperados.')
+    })
     arrange(false);syncRestore()
   }
-  new MutationObserver(syncRestore).observe(document.getElementById('menu'),{childList:true})
-  addEventListener('lyra-home-layout-updated',()=>{syncRestore();if(root?.isConnected){drag?.stop(true);sizing?.stop(true);state=readLayout(owner());closePopover();arrange()}})
-  addEventListener('storage',event=>{if(event.key===layoutKey(owner())){syncRestore();if(root?.isConnected){drag?.stop(true);sizing?.stop(true);state=readLayout(owner());undo=null;closePopover();arrange()}}})
-  document.addEventListener('click',event=>{if(event.target.closest('[data-home-restore]')){state=readLayout(owner());state.hidden=[];undo=null;writeLayout(owner(),state);onSave(state);syncRestore();closeMenu();if(root?.isConnected){arrange();toolbar.querySelector('[data-home-edit]').focus({preventScroll:true})}else navigate('Inicio');announce('Bloques de Inicio recuperados.')}})
+  addEventListener('lyra-home-layout-updated',()=>{if(registered()&&toolbar?.isConnected){drag?.stop(true);sizing?.stop(true);state=readLayout(owner());closePopover();arrange();syncRestore()}})
+  addEventListener('storage',event=>{if(event.key===layoutKey(owner())&&registered()&&toolbar?.isConnected){drag?.stop(true);sizing?.stop(true);state=readLayout(owner());undo=null;closePopover();arrange();syncRestore()}})
   return {mount,detach,syncRestore,
     refresh:id=>{if(nodes.has(id))preview(nodes.get(id))},
     reveal:id=>{if(!registered())return;state=readLayout(owner());state.hidden=state.hidden.filter(v=>v!==id);state.sizes[id]='wide';delete state.frames[id];writeLayout(owner(),state);onSave(state);syncRestore();if(root?.isConnected){preview(nodes.get(id));arrange()}},

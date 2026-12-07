@@ -48,9 +48,12 @@ const page = await context.newPage(), errors = []; const capture = async options
 await page.goto((process.env.REVIEW_BASE_URL || process.env.SETUP_BASE_URL || 'http://127.0.0.1:5181') + '/pagina.html')
 
 
+async function openPersonalAi() {
+ if(await page.locator('#trig').isVisible())await page.locator('#trig').click()
+ await page.locator('[data-account=personal-ai]').click()
+}
 await page.locator('.h-enrollment-list').waitFor()
-await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
-await page.getByRole('menuitem',{name:'Mi IA · claves personales',exact:true}).click()
+await openPersonalAi()
 await page.getByRole('heading',{name:'Tu conexión de IA',exact:true}).waitFor()
 await page.getByText('Tu cuenta está registrada en ESAN y su afiliación aún está pendiente de verificación.',{exact:false}).waitFor()
 assert.equal(await page.getByRole('radio',{name:'Servicio de la app',exact:true}).isEnabled(),false)
@@ -91,8 +94,7 @@ await page.getByRole('button',{name:'Volver a Inicio',exact:true}).click()
 await page.locator('.h-enrollment-list').waitFor()
 for(const width of [390,320]) {
  await page.setViewportSize({width,height:844})
- await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
- await page.getByRole('menuitem',{name:'Mi IA · claves personales',exact:true}).click()
+ await openPersonalAi()
  await page.getByRole('heading',{name:'Tu conexión de IA',exact:true}).waitFor()
  assert.equal(await page.getByRole('radio',{name:'Servicio de la app',exact:true}).isEnabled(),false)
  assert.equal(await page.getByRole('heading',{name:'Verificar afiliación ESAN',exact:true}).count(),0)
@@ -102,8 +104,7 @@ for(const width of [390,320]) {
  assert.equal(await page.locator('.pai').evaluate(el=>el.scrollWidth>el.clientWidth),false)
  await page.getByRole('button',{name:'Volver a Inicio',exact:true}).click()
 }
-await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
-await page.getByRole('menuitem',{name:'Mi IA · claves personales',exact:true}).click()
+await openPersonalAi()
 await page.getByLabel('Eliminar clave de Groq',{exact:true}).click()
 await page.getByRole('button',{name:'Conservar',exact:true}).click()
 assert.equal(config.keys.length,1)

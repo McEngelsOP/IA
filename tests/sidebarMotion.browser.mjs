@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { mockPortalSession } from './fixtures/portalSession.mjs'
 const require = createRequire(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? `${process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES}/fixture.cjs` : import.meta.url)
 const { chromium } = require('playwright')
 const browser = await chromium.launch({headless:true,executablePath:process.env.SETUP_BROWSER,args:['--no-sandbox']})
@@ -9,10 +10,10 @@ const base = process.env.SETUP_BASE_URL || 'http://127.0.0.1:5181'
 const output = process.env.SIDEBAR_SCREENSHOTS
 if (output) await mkdir(output,{recursive:true})
 const errors = []
-async function open(width=1440,reduced=false,dark=false) {
+async function open(width=1440,reduced=false,dark=false,signedIn=false) {
   const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:reduced?'reduce':'no-preference',colorScheme:dark?'dark':'light'})
   page.on('pageerror',e=>errors.push(e.message))
-  await page.route('https://setup-fixture.supabase.co/**',route=>route.fulfill({status:200,contentType:'application/json',body:'[]'}))
+  await mockPortalSession(page, { signedIn })
   await page.goto(`${base}/pagina.html`)
   await page.locator('#nav>.it').first().waitFor()
   await page.waitForTimeout(500)
@@ -36,7 +37,7 @@ async function sampleToggle(page,selector) {
   },selector)
 }
 try {
-  const page=await open()
+  const page=await open(1440,false,false,true)
   await shot(page,'desktop-full')
   await page.locator('#bRail').focus()
   await page.keyboard.press('Enter')

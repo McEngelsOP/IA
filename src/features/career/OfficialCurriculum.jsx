@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CARRERAS } from '../../institutions/esan/carreras.js'
 import { AREAS } from '../../shared/data/areas.js'
-import { loginPath } from '../../shared/lib/appPaths.js'
 import { buildMalla, bfs, edgePath, COL_W, LEFT, completedCredits, canTake, previewCompleted, validPlan, canPlan, enrolledIds } from '../../core/academic/curriculumGraph.js'
 import './OfficialCurriculum.css'
 import CourseCommunity from './CourseCommunity.jsx'
@@ -46,18 +45,18 @@ function getMalla(key, catalog) {
 }
 
 function Icon({ name }) {
-  const paths = { search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>, left: <path d="m14 6-6 6 6 6"/>, right: <path d="m10 6 6 6-6 6"/>, tick: <path d="m5 12 4 4 10-10"/>, close: <path d="m6 6 12 12M6 18 18 6"/> }
+  const paths = { search: <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>, lock: <><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>, left: <path d="m14 6-6 6 6 6"/>, right: <path d="m10 6 6 6-6 6"/>, tick: <path d="m5 12 4 4 10-10"/>, close: <path d="m6 6 12 12M6 18 18 6"/> }
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-export function OfficialCurriculum({ career, catalog, user, client, sessionMode, initialDone, initialPlan, statuses: initialStatuses, initialGrades, currentSemester, gradeScale=GRADE_SCALES.twenty, onCurriculumUpdated, onSemesterChange = () => {}, onProgressChange, onGradeChange, onStatusChange, onBusy }) {
+export function OfficialCurriculum({ career, catalog, user, client, sessionMode, initialMode, onSignInForAvailability, initialDone, initialPlan, statuses: initialStatuses, initialGrades, currentSemester, gradeScale=GRADE_SCALES.twenty, onCurriculumUpdated, onSemesterChange = () => {}, onProgressChange, onGradeChange, onStatusChange, onBusy }) {
   const M = getMalla(career, catalog)
   const [savedSemester, setSavedSemester] = useState(currentSemester || ''), [semester, setSemester] = useState(currentSemester || ''), [onlyRelated, setOnlyRelated] = useState(false)
   const [preferredView, setPreferredView] = useState(null), [cycle, setCycle] = useState('all')
   const view = preferredView || 'graph'
   const surface = useRef(null)
   const cachedSemester = semesterSessionDraft?.owner === user?.id && semesterSessionDraft?.career === career ? semesterSessionDraft : null
-  const [mode, setMode] = useState(cachedSemester?.mode || 'open'), [selected, setSelected] = useState(null)
+  const [mode, setMode] = useState(initialMode || cachedSemester?.mode || 'open'), [selected, setSelected] = useState(null)
   const [done, setDone] = useState(() => new Set(initialDone)), [plan, setPlan] = useState(() => validPlan(M, new Set(initialPlan), new Set(initialDone), initialStatuses))
   const [grades, setGrades] = useState(initialGrades), [area, setArea] = useState(null)
   const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0), [graphZoom, setGraphZoom] = useState({ scale: 1 })
@@ -146,7 +145,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
   }, [])
 
   function changeMode(next) {
-    if (locked.current || mode === next) return
+    if (locked.current || mode === next || (!isLive && !['open', 'req', 'ficha'].includes(next))) return
     setMode(next); setOnlyRelated(false);
     setPending(null); setMessage(''); setError('')
     if (next === 'semester') { setSemester(savedSemester); setSemesterDraft(enrolledIds(statuses)) }
@@ -166,23 +165,14 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     if (mounted.current) { setDone(nextDone); setPlan(nextPlan); setStatuses(nextStatuses); setSemesterDraft(enrolledIds(nextStatuses)) }
   }
   async function saveProgress(nextDone, nextPlan) {
-    if (locked.current) return false
+    if (locked.current || !isLive) return false
     begin()
     try {
-      let result
-      if (isLive) {
-        await verifiedUser()
-        const saved = await client.rpc('save_academic_progress', { p_done: [...nextDone], p_plan: [...nextPlan], p_expected_done: [...done] })
-        if (saved.error) throw saved.error
-        result = saved.data
-      } else {
-        const nextStatuses = { ...statuses }
-        for (const id of done) if (!nextDone.has(id)) delete nextStatuses[id]
-        for (const id of nextDone) nextStatuses[id] = { ...nextStatuses[id], course_id: id, status: 'aprobado' }
-        result = { done: [...nextDone], plan: [...nextPlan], statuses: Object.values(nextStatuses) }
-      }
-      applyAcademic(result)
-      if (mounted.current) { setMessage(isLive ? 'Avance y estados actualizados en tu cuenta.' : 'Cambios aplicados a esta vista.'); setPending(null) }
+      await verifiedUser()
+      const saved = await client.rpc('save_academic_progress', { p_done: [...nextDone], p_plan: [...nextPlan], p_expected_done: [...done] })
+      if (saved.error) throw saved.error
+      applyAcademic(saved.data)
+      if (mounted.current) { setMessage('Avance y estados actualizados en tu cuenta.'); setPending(null) }
       return true
     } catch (e) {
       if (mounted.current) setError(e.message?.includes('academic_state_changed') ? 'Tu avance cambió en otra pestaña. Recarga antes de volver a guardar.' : 'No se pudo guardar. Tu avance anterior se conserva; reintenta.')
@@ -190,7 +180,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     } finally { finish() }
   }
   function requestDone(id) {
-    if (locked.current) return
+    if (locked.current || !isLive) return
     const preview = previewCompleted(M, done, id)
     if (preview.blocked) { setError(`${preview.blocked.n} requiere ${preview.blocked.rc} créditos aprobados previos. Registra primero tu avance.`); return }
     previousFocus.current = document.activeElement
@@ -224,22 +214,20 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
   }
   async function saveGrade(e) {
     e.preventDefault()
-    if (locked.current || !course || (!done.has(course.id) && statuses[course.id]?.status !== 'desaprobado')) return
+    if (locked.current || !isLive || !course || (!done.has(course.id) && statuses[course.id]?.status !== 'desaprobado')) return
     const raw = gradeDraft.trim(), value = parseGrade(raw,gradeScale)
     if (value !== null && !validGrade(value,gradeScale)) { setError('Escribe una nota de la escala '+scaleLabel(gradeScale)+'.'); return }
     begin()
     try {
-      if (isLive) {
-        await verifiedUser()
-        const result = value === null
-          ? await client.from('grades').delete().match({ student_id: user.id, course_id: course.id })
-          : await client.from('grades').upsert({ student_id: user.id, course_id: course.id, grade: value, updated_at: new Date().toISOString() }, { onConflict: 'student_id,course_id' })
-        if (result.error) throw result.error
-      }
+      await verifiedUser()
+      const result = value === null
+        ? await client.from('grades').delete().match({ student_id: user.id, course_id: course.id })
+        : await client.from('grades').upsert({ student_id: user.id, course_id: course.id, grade: value, updated_at: new Date().toISOString() }, { onConflict: 'student_id,course_id' })
+      if (result.error) throw result.error
       onGradeChange(course.id, value)
       if (mounted.current) {
         setGrades(previous => { const next = { ...previous }; if (value === null) delete next[course.id]; else next[course.id] = value; return next })
-        setMessage(isLive ? 'Nota guardada en tu cuenta y en Inicio.' : 'Nota aplicada a esta vista; no se guarda en la nube.')
+        setMessage('Nota guardada en tu cuenta y en Inicio.')
       }
     } catch { if (mounted.current) setError('No se pudo guardar la nota. La anterior se conserva; reintenta.') }
     finally { finish() }
@@ -315,14 +303,15 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
   }}>
     <div className="oc-header">
       <div><h2>{M.nombre}</h2><p>{M.uni} · {M.ciclosLabel} · {number(M.total)} créditos</p></div>
-      <div className="oc-progress"><strong>{M.cursos.filter(c => done.has(c.id)).length}<span> / {M.cursos.length} aprobados</span></strong><span>{number(credits)} / {number(M.total)} créditos</span></div>
+      {isLive && <div className="oc-progress"><strong>{M.cursos.filter(c => done.has(c.id)).length}<span> / {M.cursos.length} aprobados</span></strong><span>{number(credits)} / {number(M.total)} créditos</span></div>}
     </div>
-    {!isLive && <p className="oc-visitor">Modo visitante. Explora la malla de {M.uni}. Los cambios duran mientras esta página esté abierta. <a href={loginPath}>Iniciar sesión</a></p>}
+    {!isLive && <p className="oc-visitor">Modo invitado · Explora la malla y los prerrequisitos.</p>}
     <div className="oc-workspace-controls">
-      <div className="oc-modes" role="group" aria-label="Qué quieres hacer">{[['explore','Explorar','open'],['ficha','Ficha del curso','ficha'],['progress','Mi avance','done'],['plan','Próximo semestre','plan']].map(([group,label,target]) => <button key={group} type="button" className={modeGroup === group ? 'on' : ''} aria-pressed={modeGroup === group} disabled={busy} onClick={() => changeMode(target)}>{modeGroup === group && <Icon name="tick"/>}{label}</button>)}</div>
-      {modeGroup === 'explore' && <label className="oc-explore-select">Ver<select aria-label="Qué explorar" value={mode} disabled={busy} onChange={e => changeMode(e.target.value)}>{MODES.filter(([key]) => ['open','req','noreq'].includes(key)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+      <div className="oc-modes" role="group" aria-label="Qué quieres hacer">{[['explore','Explorar','open'],['ficha','Ficha del curso','ficha'],['progress','Mi avance','done'],['plan','Próximo semestre','plan']].filter(([, , target]) => isLive || ['open','ficha'].includes(target)).map(([group,label,target]) => <button key={group} type="button" className={modeGroup === group ? 'on' : ''} aria-pressed={modeGroup === group} disabled={busy} onClick={() => changeMode(target)}>{modeGroup === group && <Icon name="tick"/>}{label}</button>)}</div>
+      {modeGroup === 'explore' && <label className="oc-explore-select">Ver<select aria-label="Qué explorar" value={mode} disabled={busy} onChange={e => changeMode(e.target.value)}>{MODES.filter(([key]) => ['open','req'].includes(key) || (isLive && key === 'noreq')).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+      {!isLive && modeGroup === 'explore' && <button className="oc-semester-edit requires-session" type="button" aria-label="¿Qué puedo llevar? Requiere iniciar sesión" onClick={onSignInForAvailability}>¿Qué puedo llevar? <Icon name="lock"/></button>}
       {modeGroup === 'progress' && <div className="oc-submodes" role="group" aria-label="Registro académico">{[['done','Aprobados'],['semester','Este semestre']].map(([key,label]) => <button key={key} type="button" aria-pressed={mode === key} disabled={busy} onClick={() => changeMode(key)}>{label}</button>)}</div>}
-      <button className="oc-semester-edit" type="button" disabled={busy} onClick={() => changeMode('semester')}>{savedSemester ? `Semestre actual: ${savedSemester}` : 'Indicar mi semestre'} · Editar</button>
+      {isLive && <button className="oc-semester-edit" type="button" disabled={busy} onClick={() => changeMode('semester')}>{savedSemester ? `Semestre actual: ${savedSemester}` : 'Indicar mi semestre'} · Editar</button>}
     </div>
     {modeGroup==='progress' && <section className="oc-metrics" aria-label="Mi avance en créditos"><div><strong>{number(credits)}</strong><span>créditos aprobados</span></div><div><strong>{enrolledIds(statuses).size}</strong><span>cursos en curso</span></div><div><strong>{number(Math.max(0,M.total-credits))}</strong><span>créditos pendientes</span></div><progress value={credits} max={M.total || 1} aria-label="Créditos aprobados"/></section>}
     {mode === 'ficha' && <label className="oc-course-picker">Curso de la ficha<select aria-label="Curso de la ficha" value={selected || ''} disabled={busy} onChange={e => { setSelected(e.target.value || null); setPending(null); setMessage(''); setError('') }}><option value="">Seleccionar curso</option>{M.cursos.map(c => <option key={c.id} value={c.id}>{c.n} · {M.ciclos[c.c].t}</option>)}</select></label>}
@@ -338,7 +327,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       {view === 'graph' && <div className="oc-zoom" role="group" aria-label="Tamaño del grafo"><button type="button" onClick={() => adjustZoom(zoom - 0.15)} disabled={zoom <= MIN_ZOOM} aria-label="Alejar grafo">−</button><button type="button" onClick={() => adjustZoom(1)} aria-label="Restablecer tamaño del grafo">{Math.round(zoom * 100)}%</button><button type="button" onClick={() => adjustZoom(zoom + 0.15)} disabled={zoom >= MAX_ZOOM} aria-label="Acercar grafo">+</button></div>}
     </div>
     <div className="oc-area-row"><span>Áreas</span><button type="button" className="oc-arrow" aria-label="Áreas anteriores" onClick={() => areas.current.scrollBy({ left: -240, behavior: 'auto' })}><Icon name="left"/></button><div className="oc-areas" ref={areas} role="group" aria-label="Áreas de Matemáticas a Electivos"><button type="button" aria-pressed={!area} onClick={() => setArea(null)}>Todas</button>{Object.entries(AREAS).filter(([key]) => M.cursos.some(c => c.a === key)).map(([key, a]) => <button key={key} type="button" aria-pressed={area === key} onClick={() => setArea(area === key ? null : key)}><i style={{ background: a.color }} aria-hidden="true"/>{a.label}</button>)}</div><button type="button" className="oc-arrow" aria-label="Áreas siguientes" onClick={() => areas.current.scrollBy({ left: 240, behavior: 'auto' })}><Icon name="right"/></button></div>
-    <div className="oc-legend" aria-label="Estados de cursos"><span className="passed">Aprobado</span><span className="enrolled">En curso</span><span className="planned">Plan futuro</span>{mode === 'noreq' && <span className="available">Disponible ahora</span>}<label><input type="checkbox" checked={onlyRelated && hasFilter} disabled={!hasFilter || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label></div>
+    <div className="oc-legend" aria-label="Estados de cursos">{isLive && <><span className="passed">Aprobado</span><span className="enrolled">En curso</span><span className="planned">Plan futuro</span></>}{mode === 'noreq' && <span className="available">Disponible ahora</span>}<label><input type="checkbox" checked={onlyRelated && hasFilter} disabled={!hasFilter || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label></div>
     <div className="oc-status" role="status" aria-live="polite">{busy ? 'Guardando…' : course && ['open', 'req'].includes(mode) ? <><strong>{course.n}</strong> {mode === 'open' ? 'abre' : 'requiere'} {chain.size} {mode === 'open' ? 'cursos en cadena' : 'cursos previos'}{mode === 'req' && course.rc ? ` · ${course.rc} créditos aprobados previos` : ''}.</> : mode === 'plan' ? <>{planned.length} cursos · {number(planCredits)} créditos en tu plan. {HINTS.plan}</> : HINTS[mode]}{mode === 'noreq' && ` ${available.length} cursos disponibles.`}</div>
     {error && <p className="oc-feedback error" role="alert">{error}</p>}{message && <p className="oc-feedback" role="status">{message}</p>}
     {mode === 'semester' && <section className="oc-details oc-semester" aria-label="Matrícula de este semestre">
@@ -382,7 +371,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       {cycleKeys.filter(n => displayedCourses.some(c => c.c === n)).map(n => <section key={n} className="oc-cycle-section" aria-label={M.ciclos[n].t}>
         <h3>{M.ciclos[n].t}<small>{M.ciclos[n].s}</small></h3>
         <div className="oc-course-list">{displayedCourses.filter(c => c.c === n).map(c => <button key={c.id} type="button" data-course={c.id} className={nodeClass(c)} disabled={busy || (mode === 'plan' && !canPlan(M, c, done, statuses))} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} onClick={() => selectCourse(c.id)}>
-          <span className="oc-name">{c.n}</span><span className="oc-credits">{number(c.cr)} créditos · {mode === 'noreq' && availableIds.has(c.id) ? <strong className="oc-availability">Disponible ahora</strong> : done.has(c.id) ? 'Aprobado' : statuses[c.id]?.status === 'matriculado' ? 'En curso' : cleanPlan.has(c.id) ? 'Plan futuro' : STATUS[statuses[c.id]?.status] || 'Pendiente'}</span>
+          <span className="oc-name">{c.n}</span><span className="oc-credits">{number(c.cr)} créditos{isLive && ' · '}{isLive && (mode === 'noreq' && availableIds.has(c.id) ? <strong className="oc-availability">Disponible ahora</strong> : done.has(c.id) ? 'Aprobado' : statuses[c.id]?.status === 'matriculado' ? 'En curso' : cleanPlan.has(c.id) ? 'Plan futuro' : STATUS[statuses[c.id]?.status] || 'Pendiente')}</span>
           {(done.has(c.id) || plan.has(c.id)) && <span className="oc-check"><Icon name="tick"/></span>}
         </button>)}</div>
       </section>)}
@@ -392,17 +381,19 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     {mode === 'plan' && <section className="oc-details" aria-label="Plan del próximo ciclo"><h3>Tu próximo ciclo</h3>{planned.length ? <><p>{planned.length} cursos · {number(planCredits)} créditos. Al aprobarlos, tendrías {opensAfter.length} cursos adicionales disponibles.</p><ul className="oc-plan-list">{planned.map(c => <li key={c.id}><span>{c.n}<small>{number(c.cr)} créditos · {M.ciclos[c.c].t}</small></span><button type="button" disabled={busy} aria-label={`Quitar ${c.n} del plan`} onClick={() => togglePlan(c.id)}><Icon name="close"/></button></li>)}</ul><button type="button" disabled={busy} onClick={() => saveProgress(done, new Set())}>Vaciar plan</button></> : <p>Tu plan está vacío. Selecciona cursos disponibles para agregarlos.</p>}</section>}
     {showCourseSheet && (course ? <section className="oc-details oc-course-sheet" ref={detail} tabIndex="-1" aria-label={`Ficha de ${course.n}`}>
       <div className="oc-detail-head"><h3>{course.n}</h3><button type="button" disabled={busy} aria-label="Cerrar ficha del curso" onClick={() => { const id = selected; setSelected(null); focusCourse(id) }}><Icon name="close"/></button></div>
-      <dl className="oc-facts"><div><dt>Ciclo</dt><dd>{M.ciclos[course.c].t}</dd></div><div><dt>Créditos</dt><dd>{number(course.cr)}</dd></div><div><dt>Área</dt><dd>{AREAS[course.a]?.label}</dd></div><div><dt>Estado</dt><dd>{STATUS[selectedStatus] || 'Pendiente'}</dd></div></dl>
-      <h4>¿Qué requiere?</h4><p className="oc-course-links">{course.r.length ? list(course.r) : course.requirementNote || course.prerequisitesKnown===false ? 'Requisitos pendientes de verificar.' : 'Sin prerrequisitos de cursos.'}</p>{course.rc > 0 && <p>Requiere {course.rc} créditos aprobados previos. Tu avance: {number(credits)} créditos.</p>}{course.requirementNote && <p>{course.requirementNote}</p>}
+      <dl className="oc-facts"><div><dt>Ciclo</dt><dd>{M.ciclos[course.c].t}</dd></div><div><dt>Créditos</dt><dd>{number(course.cr)}</dd></div><div><dt>Área</dt><dd>{AREAS[course.a]?.label}</dd></div>{isLive && <div><dt>Estado</dt><dd>{STATUS[selectedStatus] || 'Pendiente'}</dd></div>}</dl>
+      <h4>¿Qué requiere?</h4><p className="oc-course-links">{course.r.length ? list(course.r) : course.requirementNote || course.prerequisitesKnown===false ? 'Requisitos pendientes de verificar.' : 'Sin prerrequisitos de cursos.'}</p>{course.rc > 0 && <p>Requiere {course.rc} créditos aprobados previos.{isLive && ` Tu avance: ${number(credits)} créditos.`}</p>}{course.requirementNote && <p>{course.requirementNote}</p>}
       <h4>¿Qué abre?</h4><p className="oc-course-links">{M.unlocks[course.id]?.length ? list(M.unlocks[course.id]) : 'No abre otros cursos directamente.'}</p>
+      {isLive && <>
       {statuses[course.id]?.times_taken && <p>Veces llevado: {statuses[course.id].times_taken}{statuses[course.id].passed_at ? ` · Fecha registrada: ${new Date(statuses[course.id].passed_at).toLocaleDateString('es-PE')}` : ''}</p>}
       {!done.has(course.id) && <form className="oc-grade" onSubmit={saveStatus}><label>Estado académico<select value={statusDraft} disabled={busy || !isLive} onChange={e => setStatusDraft(e.target.value)}><option value="">Pendiente</option><option value="matriculado">En curso</option><option value="desaprobado">Desaprobado</option>{['aprobado', 'convalidado'].includes(statusDraft) && <option value={statusDraft}>{STATUS[statusDraft]}</option>}</select></label><button type="submit" className="oc-primary" disabled={busy || !isLive}>Guardar estado</button><p>Los cursos matriculados aparecen en Inicio y Mod Focus.</p></form>}
       <div className="oc-actions"><button type="button" disabled={busy} onClick={() => requestDone(course.id)}>{done.has(course.id) ? 'Quitar aprobación' : 'Marcar como aprobado'}</button></div>
       {done.has(course.id) || statuses[course.id]?.status === 'desaprobado' ? <form className="oc-grade" onSubmit={saveGrade}><label>Nota · {scaleLabel(gradeScale)}<input aria-label={`Nota de ${course.n}`} inputMode="decimal" value={gradeDraft} disabled={busy} placeholder="Sin nota" onChange={e => setGradeDraft(e.target.value)}/></label><button type="submit" className="oc-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar nota'}</button><p>Deja el campo vacío para eliminar la nota. La nota también aparece en Inicio.</p></form> : <p>Marca el curso como llevado para registrar su nota.</p>}
-      <CourseCommunity key={course.id} course={course} client={client} user={isLive ? user : null} onBusy={value => { locked.current = value; setBusy(value); onBusy(value) }}/>
-    </section> : <div className="oc-details"><h3>Ficha del curso</h3><p>Elige un curso en el selector o en la malla para consultar su dificultad según otros estudiantes, profesores, requisitos y registro académico.</p></div>)}
-    <CurriculumVersions client={client} user={user} catalog={catalog||M} onUpdated={onCurriculumUpdated} onBusy={onBusy}/>
-    <details className="oc-source"><summary>Fuente y revisión de mi malla</summary><p>{M.nombre} · {M.uni}</p><p>Documento: {M.source}</p></details>
+      <CourseCommunity key={course.id} course={course} client={client} user={user} onBusy={value => { locked.current = value; setBusy(value); onBusy(value) }}/>
+      </>}
+    </section> : <div className="oc-details"><h3>Ficha del curso</h3><p>Elige un curso en el selector o en la malla para consultar {isLive ? 'sus requisitos, profesores y registro académico' : 'sus créditos y prerrequisitos'}.</p></div>)}
+    {isLive && <CurriculumVersions client={client} user={user} catalog={catalog||M} onUpdated={onCurriculumUpdated} onBusy={onBusy}/>}
+    <details className="oc-source"><summary>Fuente y revisión de la malla</summary><p>{M.nombre} · {M.uni}</p><p>Documento: {M.source}</p></details>
     <p className="oc-foot">{M.foot}</p>
   </section>
 }

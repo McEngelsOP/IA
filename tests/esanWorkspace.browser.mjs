@@ -31,7 +31,7 @@ async function fixture(career='ia',width=1440,{failSave=false}={}){
   await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)})
  })
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(`${base}/pagina.html`)
- await page.locator(career==='pucp-mecatronica'?'[data-a="hexport"]':'#home-hero-title').waitFor()
+ await page.locator(career==='pucp-mecatronica'?'[data-a="hexport"]':'#h-tab-graficos').waitFor()
  return {context,page,get plan(){return plan},get advisor(){return advisor},get writes(){return writes}}
 }
 async function navigate(page,name,width=1440){if(width<=860)await page.locator('#trig').click();await page.locator(`#nav [data-n="${name}"]`).click()}
@@ -39,9 +39,8 @@ async function screenshot(page,name){if(screenshots){await page.evaluate(()=>doc
 try{
  const f=await fixture(),{page}=f
  assert.deepEqual(await page.locator('#nav>.it .l').allTextContents(),['Inicio','Mi carrera','Mi semestre','Planificar','Asistente'])
- await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
  await page.route('**/rest/v1/grades?*',route=>route.fulfill({status:400,json:{message:'fixture unavailable'}}),{times:1})
- await page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click()
+ await page.locator('[data-account=export]').click()
  const exportPanel=page.locator('#academic-export')
  await exportPanel.getByText(/No pudimos consultar tus calificaciones/).waitFor()
  const retriedDownload=page.waitForEvent('download')
@@ -49,8 +48,7 @@ try{
  assert.equal((await readFile(await (await retriedDownload).path())).subarray(0,5).toString(),'%PDF-')
  await exportPanel.getByRole('link',{name:'Abrir PDF',exact:true}).waitFor()
  await exportPanel.getByRole('button',{name:'Cerrar',exact:true}).click()
- await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
- const activeDownload=page.waitForEvent('download');await page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const activeReport=await activeDownload
+ const activeDownload=page.waitForEvent('download');await page.locator('[data-account=export]').click();const activeReport=await activeDownload
  assert.match(activeReport.suggestedFilename(),/^lyra-registro-academico-\d{4}-\d{2}-\d{2}\.pdf$/)
  assert.equal((await readFile(await activeReport.path())).subarray(0,5).toString(),'%PDF-')
  if(screenshots)await activeReport.saveAs(`${screenshots}/registro.pdf`)
@@ -107,14 +105,14 @@ try{
  await f.context.close()
  const failed=await fixture('ia',1440,{failSave:true});await navigate(failed.page,'Planificar');await failed.page.locator('.bj-st').filter({hasText:'Planificar'}).click();await failed.page.getByRole('button',{name:'Sumar próximo semestre a mi plan'}).click();await failed.page.getByRole('button',{name:'Confirmar y guardar'}).click();await failed.page.getByText('No se pudo guardar. Tu plan anterior se conserva; reintenta.',{exact:true}).waitFor();assert.deepEqual(failed.plan,['calc2']);await failed.context.close()
  for(const width of [390,320]){
-  const m=await fixture('ia',width);await m.page.evaluate(()=>{window.print=()=>{throw Error('Unexpected print dialog')}});await m.page.getByRole('button',{name:'Abrir perfil',exact:true}).click();const mobileDownloading=m.page.waitForEvent('download');await m.page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const mobilePdf=await mobileDownloading;assert.match(mobilePdf.suggestedFilename(),/\.pdf$/);assert.equal((await readFile(await mobilePdf.path())).subarray(0,5).toString(),'%PDF-');await navigate(m.page,'Mi semestre',width);await m.page.getByRole('tab',{name:'Notas y objetivos',exact:true}).click();await screenshot(m.page,`semestre-${width}`)
+  const m=await fixture('ia',width);await m.page.evaluate(()=>{window.print=()=>{throw Error('Unexpected print dialog')}});await m.page.locator('#trig').click();const mobileDownloading=m.page.waitForEvent('download');await m.page.locator('[data-account=export]').click();const mobilePdf=await mobileDownloading;assert.match(mobilePdf.suggestedFilename(),/\.pdf$/);assert.equal((await readFile(await mobilePdf.path())).subarray(0,5).toString(),'%PDF-');await navigate(m.page,'Mi semestre',width);await m.page.getByRole('tab',{name:'Notas y objetivos',exact:true}).click();await screenshot(m.page,`semestre-${width}`)
   assert(await m.page.locator('#page').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await navigate(m.page,'Planificar',width);await m.page.locator('.bj-st').first().waitFor();await screenshot(m.page,`planificar-${width}`)
   assert(await m.page.locator('#page').evaluate(el=>el.scrollWidth<=el.clientWidth+1));await m.context.close()
  }
  for(const key of CARRERA_KEYS){const c=await fixture(key);await navigate(c.page,'Mi carrera');await c.page.locator('.oc-source').waitFor();assert.equal(await c.page.locator('[data-course]').count()>0,true,key);await c.context.close()}
  const retired=await fixture('pucp-mecatronica');assert.equal(await retired.page.locator('#h-career').count(),0)
- const downloading=retired.page.waitForEvent('download');await retired.page.getByRole('button',{name:'Exportar registro académico',exact:true}).click();const download=await downloading
+ const downloading=retired.page.waitForEvent('download');await retired.page.locator('#page').getByRole('button',{name:'Exportar registro académico',exact:true}).click();const download=await downloading
  assert.match(download.suggestedFilename(),/\.pdf$/)
  assert.equal((await readFile(await download.path())).subarray(0,5).toString(),'%PDF-')
  if(screenshots)await download.saveAs(`${screenshots}/registro-historico.pdf`)
