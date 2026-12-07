@@ -13,7 +13,7 @@ const session={access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:id
 let preferences={},reports=[],providerReads=0,aiCalls=0,mailSends=0,mailFailure=null,releaseMail=null,mailStarted=null,holdMail=false,mailConfigFailure=false;const errors=[]
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const events=[{id:'a',student_id:id,title:'Física',date,start_time:'08:00',end_time:'09:00',event_type:'clase'},{id:'b',student_id:id,title:'Biología',date,start_time:'08:30',end_time:'09:30',event_type:'clase'}]
-async function fixture(width=1440,admin=false){
+async function fixture(width=1440,admin=false,scopes=[]){
  const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'})
  await context.addInitScript(({authKey,session,sessionId,now})=>{localStorage.setItem(authKey,JSON.stringify(session));localStorage.setItem(`${authKey}:web-activity:v1:${sessionId}`,JSON.stringify({at:now}))},{authKey,session,sessionId,now})
  await context.route('https://setup-fixture.supabase.co/**',async route=>{
@@ -32,7 +32,7 @@ async function fixture(width=1440,admin=false){
   else if(path.endsWith('/institution_rules'))data=[{grade_scale:{kind:'numeric',min:0,max:20,passing:10.5,decimals:2,weighting:'credits'}}]
   else if(path.endsWith('/rpc/save_lyra_preferences')){preferences={...preferences,...body.p_patch};data={values:preferences}}
   else if(path.endsWith('/rpc/publish_curriculum')){status=400;data={code:'P0001',message:'CYCLIC_CURRICULUM'}}
-  else if(path.endsWith('/rpc/moderation_access'))data={admin,scopes:[]}
+  else if(path.endsWith('/rpc/moderation_access'))data={admin,scopes}
   else if(path.endsWith('/rpc/service_dashboard')){providerReads++;data={errors:[{code:'calendar_load',total:2,last_at:new Date().toISOString()}],providers:[{provider:'groq',last_status:'ok',requests_24h:5,daily_limit:100,last_duration_ms:150}],reports:reports.length}}
   else if(path.endsWith('/incident_reports')){if(method==='POST'){data={...body,id:crypto.randomUUID(),status:'open',created_at:new Date().toISOString()};reports.push(data)}else data=reports}
   else if(path.endsWith('/calendar_events'))data=events
@@ -48,7 +48,7 @@ try{
  const first=await fixture();await first.page.getByRole('button',{name:'Personalizar Inicio'}).click();await first.page.locator('.hw[data-w="hoy"] .w-grip').focus();await first.page.locator('.hw[data-w="hoy"] .w-grip').press('ArrowDown');await first.page.waitForTimeout(700)
  assert.equal(preferences.homeLayout.order.filter(id=>id!=='hero')[0],'stats')
  const second=await fixture(390);assert.equal(await second.page.locator('.hw').first().getAttribute('data-w'),'stats')
- if(await second.page.locator('#trig').isVisible())await second.page.locator('#trig').click();await second.page.locator('[data-account="preferences"]').click();await second.page.getByRole('heading',{name:'Tu cuenta, en cada dispositivo'}).waitFor()
+ await second.page.locator('#act').click();await second.page.locator('[data-account="preferences"]').click();await second.page.getByRole('heading',{name:'Tu cuenta, en cada dispositivo'}).waitFor()
  await second.page.getByLabel('Qué ocurrió').fill('No puedo encontrar un curso dentro de mi malla.');await second.page.getByRole('button',{name:'Enviar reporte'}).click();await second.page.getByText('Reporte enviado al panel de atención.').waitFor();assert.equal(reports.length,1)
  assert.equal(await second.page.locator('[data-account="admin"]').count(),0)
  await second.page.locator('#page').evaluate(el=>el.scrollTop=0);
@@ -57,7 +57,11 @@ try{
  assert(await second.page.locator('.lyra-system').evaluate(el=>{const probe=document.createElement('span');probe.style.color='var(--txt)';el.appendChild(probe);const matches=getComputedStyle(el).color===getComputedStyle(probe).color;probe.remove();return matches}))
  if(shots)await second.page.screenshot({path:shots+'/mobile.png',fullPage:true})
  await first.page.locator('#nav .it[data-n="Mi semestre"]').click();await first.page.getByRole('heading',{name:'Tu semana, con tiempo'}).waitFor();await first.page.getByText('Revisar las próximas 4 semanas').click();await first.page.getByText(/Física coincide con Biología/).waitFor()
- const admin=await fixture(1440,true);await admin.page.locator('[data-account="admin"]').click();await admin.page.getByRole('heading',{name:'Administración de Lyra'}).waitFor();await admin.page.getByText('calendar_load').waitFor()
+ const moderator=await fixture(390,false,[{institution_id:'esan'}])
+ await moderator.page.locator('#act').click()
+ assert.equal(await moderator.page.locator('#menu [data-account="admin"]').count(),0)
+ await moderator.context.close()
+ const admin=await fixture(1440,true);await admin.page.locator('#act').click();await admin.page.locator('[data-account="admin"]').click();await admin.page.getByRole('heading',{name:'Administración de Lyra'}).waitFor();await admin.page.getByText('calendar_load').waitFor()
  await admin.page.route('**/rest/v1/rpc/moderation_access',route=>route.fulfill({status:400,json:{message:'fixture unavailable'}}),{times:1})
  await admin.page.reload()
  await admin.page.getByRole('alert').filter({hasText:'No pudimos comprobar tus permisos de administración.'}).waitFor()

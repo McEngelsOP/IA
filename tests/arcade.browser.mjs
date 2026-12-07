@@ -11,7 +11,7 @@ try {
     await mockPortalSession(page, { signedIn: true })
     await page.goto(base + '/pagina.html')
     await page.locator('#home-hero-title').waitFor()
-    await page.locator('[data-account=arcade]').click()
+    await page.locator('#act').click(); await page.locator('[data-account=arcade]').click()
     await page.locator('#argo').click({ timeout: 6000 })
     await page.locator('#gmshelf').waitFor()
     assert.equal(await page.locator('.gm-dot').count(), 7)

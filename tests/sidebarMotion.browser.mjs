@@ -46,6 +46,11 @@ try {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'brand')
   assert.equal(await page.locator('#bRail').isVisible(),false)
   assert.equal(await page.locator('#nav>.it').first().evaluate(el=>getComputedStyle(el.querySelector('.l')).visibility),'hidden')
+  assert.deepEqual(await page.locator('#nav .it.cur').evaluate(button=>{
+    const icon=button.querySelector('.ic'), mark=getComputedStyle(icon,'::before')
+    const rect=icon.getBoundingClientRect()
+    return [rect.width-parseFloat(mark.left)-parseFloat(mark.right),rect.height-parseFloat(mark.top)-parseFloat(mark.bottom),getComputedStyle(button).boxShadow,getComputedStyle(document.querySelector('#side')).scrollbarWidth]
+  }),[34,34,'none','none'])
   await shot(page,'desktop-rail')
   for (const [selector,closing] of [['#brand',false],['#bRail',true]]) {
     const frames=await sampleToggle(page,selector)

@@ -311,7 +311,15 @@ button:focus-visible{outline:2px solid var(--ic);outline-offset:2px}
 /* Shared refinements and fully usable small-screen targets. */
 [hidden]{display:none!important}*{box-sizing:border-box}
 ::selection{background:var(--on);color:var(--on-t)}
-input,textarea{caret-color:var(--ic)}.page,.side,.drawer{scrollbar-color:var(--tile-p) transparent;scrollbar-width:thin}
+input,textarea{caret-color:var(--ic)}.page,.drawer{scrollbar-color:var(--tile-p) transparent;scrollbar-width:thin}
+.side,.menu{scrollbar-width:none}
+.side::-webkit-scrollbar,.menu::-webkit-scrollbar{display:none}
+.menu{width:290px;max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain}
+.menu .it{height:auto;min-height:44px;padding-block:8px}
+.menu .it .ic{flex:none}
+.menu .it .l{line-height:1.25;overflow-wrap:anywhere}
+.menu .it small{display:block;margin-top:2px;font-size:11px}
+.menu .it[aria-disabled=true]{opacity:.72;cursor:default}
 a{text-underline-offset:3px}.page button:not(.ck){min-height:36px}
 .m-courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
 .m-row{padding:12px 0;border-top:1px solid var(--bar-b);display:flex;gap:12px;align-items:flex-start}.m-row:first-of-type{border-top:0}

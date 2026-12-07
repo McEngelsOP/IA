@@ -13,7 +13,7 @@ async function signIn(page) {
 async function profile(page, action) {
   await page.locator('#act').click()
   await page.locator('#menu').getByRole('menuitem', { name: action, exact: true }).waitFor()
-  assert.equal(await page.locator('#menu button').count(), 3)
+  if (action === 'Iniciar sesión') assert.equal(await page.locator('#menu button').count(), 3)
   return page.locator('#menu')
 }
 try {
@@ -67,8 +67,27 @@ try {
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
     assert.equal(await page.locator('#nav .requires-session').count(), 0)
     assert.equal(await page.locator('[data-account="admin"]').count(), 0)
+    if (mobile) await page.setViewportSize({ width: 320, height: 400 })
+    const signedInMenu = await profile(page, 'Cerrar sesión')
+    assert.equal(await page.locator('#nav [data-account]').count(), 0)
+    assert.deepEqual(await signedInMenu.locator('[data-account]').evaluateAll(items => items.map(item => item.dataset.account)), ['profile', 'preferences', 'personal-ai', 'export', 'arcade'])
+    assert.equal(await signedInMenu.locator('[data-account="arcade"]').getAttribute('aria-disabled'), mobile ? 'true' : null)
+    assert(await signedInMenu.evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.equal(await signedInMenu.evaluate(el => getComputedStyle(el).scrollbarWidth), 'none')
+    if (mobile) assert(await signedInMenu.evaluate(el => {
+      el.scrollTop = el.scrollHeight
+      const scrollable = el.scrollTop > 0
+      el.scrollTop = 0
+      return scrollable
+    }))
+    await signedInMenu.getByRole('menuitem', { name: 'Mi perfil', exact: true }).click()
+    await page.waitForURL('**/mi-perfil')
+    await page.locator('#profile-preferences h2').first().waitFor()
+    if (mobile) await page.setViewportSize({ width, height: 900 })
+    await page.goBack()
+    await page.waitForURL(url => url.pathname === '/mi-carrera')
 
-    await (await profile(page, 'Cerrar sesión')).getByRole('menuitem').click()
+    await (await profile(page, 'Cerrar sesión')).getByRole('menuitem', { name: 'Cerrar sesión' }).click()
     await prompt.getByRole('heading', { name: 'Sesión cerrada' }).waitFor()
     await prompt.getByRole('link', { name: 'Iniciar sesión' }).waitFor()
     await prompt.getByRole('button', { name: 'Continuar como invitado' }).click()
@@ -76,6 +95,11 @@ try {
     await page.getByText('Modo invitado', { exact: false }).waitFor()
     assert.equal(new URL(page.url()).pathname, '/mi-carrera')
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+    const guestMenu = await profile(page, 'Iniciar sesión')
+    assert.equal(await guestMenu.locator('[data-account]').count(), 0)
+    await page.goto(base + '/mi-perfil')
+    await page.locator('.restricted-page a[href*="returnTo=mi-perfil"]').waitFor()
+    assert.equal(await page.locator('#profile-preferences').count(), 0)
     await page.goto(base + '/buzon-docente')
     await page.locator('.restricted-page').getByText(/Buzón de sugerencias · Docente/).waitFor()
     assert.equal(await page.locator('#official-mailbox').count(), 0)
@@ -83,7 +107,7 @@ try {
     await signIn(page)
     await page.waitForURL('**/buzon-docente')
     await page.locator('#official-mailbox').waitFor()
-    await (await profile(page, 'Cerrar sesión')).getByRole('menuitem').click()
+    await (await profile(page, 'Cerrar sesión')).getByRole('menuitem', { name: 'Cerrar sesión' }).click()
     await prompt.getByRole('heading', { name: 'Sesión cerrada' }).waitFor()
     await prompt.getByRole('link', { name: 'Iniciar sesión' }).waitFor()
     await prompt.getByRole('button', { name: 'Continuar como invitado' }).click()

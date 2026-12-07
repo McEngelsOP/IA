@@ -94,4 +94,14 @@
   #app #side *, :root.tt #app #side{transition:none!important}
 }
 
-#nav .it[aria-current=page]{box-shadow:inset 0 0 0 1.5px var(--ic);border-radius:14px}
+@media(min-width:861px){
+  #app[data-side=rail] #nav .it.cur{background:transparent;box-shadow:none}
+  #app[data-side=rail] #nav .it.cur .ic::before{
+    content:"";
+    position:absolute;
+    inset:-3px;
+    border-radius:11px;
+    border:1.5px solid currentColor;
+  }
+  #app[data-side=rail] #nav .nav-flow{display:none}
+}

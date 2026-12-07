@@ -49,7 +49,7 @@ await page.goto((process.env.REVIEW_BASE_URL || process.env.SETUP_BASE_URL || 'h
 
 
 async function openPersonalAi() {
- if(await page.locator('#trig').isVisible())await page.locator('#trig').click()
+ await page.locator('#act').click()
  await page.locator('[data-account=personal-ai]').click()
 }
 await page.locator('.h-enrollment-list').waitFor()

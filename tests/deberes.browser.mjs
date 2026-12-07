@@ -63,7 +63,7 @@ await page.getByLabel('Comentario del autor').fill('Comentario corregido por su 
 await capture({ path: out + '/recursos-desktop.png' })
 await page.getByLabel('¿Para qué sirve?').fill('palabra '.repeat(26)); assert.equal(await page.getByRole('button', { name: 'Publicar', exact: true }).isEnabled(), false)
 await page.setViewportSize({ width: 390, height: 844 }); await capture({ path: out + '/recursos-mobile.png' }); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
-await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('[data-account="arcade"]').click(); await page.locator('#argo').click(); await page.locator('#gmshelf').waitFor()
+await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('#act').click(); await page.locator('[data-account="arcade"]').click(); await page.locator('#argo').click(); await page.locator('#gmshelf').waitFor()
 assert.equal(await page.getByLabel('Seleccionar Snake', { exact: true }).count(), 0)
 await page.getByLabel('Seleccionar Dino Run+', { exact: true }).click(); await page.getByLabel('Jugar Dino Run+', { exact: true }).click(); await page.locator('.dino-canvas').waitFor(); await capture({ path: out + '/dino-desktop.png' })
 await page.getByRole('button', { name: 'Volver a juegos', exact: true }).click(); await page.getByLabel('Seleccionar Escuadrón Galáctico', { exact: true }).click(); await page.getByLabel('Jugar Escuadrón Galáctico', { exact: true }).click(); await page.locator('.gx-canvas').waitFor(); await capture({ path: out + '/galaxia-desktop.png' })

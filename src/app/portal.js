@@ -129,7 +129,7 @@ async function loadModerationAccess(revision){
   moderationAccess={admin:false,scopes:[]};
   moderationState='error';
  }
- renderNav();
+ renderProfile();
  if(cur==='Administración')renderPage();
 }
 async function homeLoad(user){
@@ -301,7 +301,7 @@ function unsupportedProfile(){return '<section class="blk"><h2 class="bt">Tu reg
 async function exportAcademicRecord(){
  if(!HOME.user||HOME.saving.has('export'))return;
  clearAcademicExport();
- const userId=HOME.user.id,revision=HOME.revision;HOME.saving.add('export');renderNav();
+ const userId=HOME.user.id,revision=HOME.revision;HOME.saving.add('export');renderProfile();
  const controller=new AbortController();academicExportRequest=controller;
  const timer=setTimeout(()=>controller.abort(),45000);
  const panel=document.createElement('section');panel.id='academic-export';panel.className='academic-export';panel.setAttribute('aria-label','Exportar registro académico');
@@ -309,7 +309,7 @@ async function exportAcademicRecord(){
  document.body.appendChild(panel);
  const status=panel.querySelector('[role="status"]'),actions=panel.querySelector('.academic-export-actions');
  const close=document.createElement('button');close.type='button';close.className='h-btn';close.textContent='Cancelar';close.onclick=()=>{
-  if(academicExportRequest===controller){HOME.saving.delete('export');renderNav()}
+  if(academicExportRequest===controller){HOME.saving.delete('export');renderProfile()}
   clearAcademicExport();
  };actions.appendChild(close);
  const current=()=>revision===HOME.revision&&HOME.user?.id===userId&&panel.isConnected;
@@ -342,7 +342,7 @@ async function exportAcademicRecord(){
   status.replaceChildren();const title=document.createElement('strong');title.textContent='No se pudo exportar el registro';const message=document.createElement('p');
   message.textContent=controller.signal.aborted?'La consulta tardó demasiado. Reintenta con conexión; tus datos se conservan.':issue.message==='SESSION_CHANGED'?'Tu sesión cambió. Vuelve a iniciar sesión para descargar tu registro.':issue.section?`No pudimos consultar ${issue.section}. Reintenta; tus datos se conservan.`:'No pudimos preparar el PDF. Reintenta; tus datos se conservan.';
   status.append(title,message);const retry=document.createElement('button');retry.type='button';retry.className='h-btn primary';retry.textContent='Reintentar exportación';retry.onclick=()=>void exportAcademicRecord();actions.replaceChildren(retry);finishExport();
- }}finally{clearTimeout(timer);if(academicExportRequest===controller){academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderNav()}}}
+ }}finally{clearTimeout(timer);if(academicExportRequest===controller){academicExportRequest=null;if(revision===HOME.revision){HOME.saving.delete('export');renderProfile()}}}
 }
 
 function homeReady(m){
@@ -894,19 +894,18 @@ function go(name,parent,options={}){
  $('title').textContent=name;renderMobileDock();renderNav();$('page').scrollTop=0;renderPage();if(cur==='Inicio'&&HOME.mode==='live'&&HOME.user)void homeWidgetLoad(HOME.user,HOME.revision);navViewEnter(changed);
  if(Number.isFinite(options.scroll))requestAnimationFrame(()=>{$('page').scrollTop=options.scroll});
 }
-function accountNav(){
+function accountMenu(){
  if(!HOME.user)return '';
  const items=[['profile','user','Mi perfil','Mi perfil']];
  if(HOME.mode==='live')items.push(['preferences','wrench','Preferencias','Preferencias']);
  if(HOME.profile)items.push(['personal-ai','sparkles','Mi IA · claves personales','Mi IA']);
- if(moderationAccess.admin||moderationAccess.scopes.length)items.push(['admin','lock','Administración','Administración']);
+ if(moderationAccess.admin)items.push(['admin','lock','Administración','Administración']);
  if(HOME.mode==='live'&&SETUP.owner===HOME.user.id&&!SETUP.record?.completed_at)items.push(['setup','wrench','Configuración inicial']);
- items.push(['export','copy','Exportar registro académico']);
- if(!mqM.matches)items.push(['arcade','gamepad','ARCADE']);
- return `<div class="nav-secondary" id="account-nav" role="group" aria-label="Mi cuenta"><p class="nav-secondary-label">Mi cuenta</p>${items.map(([action,icon,label,page])=>{
-  const exporting=action==='export'&&HOME.saving.has('export'),active=page===cur;
-  return `<button class="it${active?' cur':''}" data-account="${action}" data-page="${page||''}" aria-label="${label}" title="${label}"${active?' aria-current="page"':''}${exporting?' disabled':''}>${ic(icon)}<span class="l">${exporting?'Preparando PDF…':label}</span></button>`;
- }).join('')}</div>`;
+ items.push(['export','copy','Exportar registro académico'],['arcade','gamepad','Arcade']);
+ return items.map(([action,icon,label,page])=>{
+  const exporting=action==='export'&&HOME.saving.has('export'),desktopOnly=action==='arcade'&&mqM.matches;
+  return `<button type="button" class="it" role="menuitem" data-account="${action}" data-page="${page||''}"${page===cur?' aria-current="page"':''}${exporting?' disabled':''}${desktopOnly?' aria-disabled="true"':''}>${ic(icon)}<span class="l">${exporting?'Preparando PDF…':label}${desktopOnly?'<small>Disponible en computadora</small>':''}</span></button>`;
+ }).join('');
 }
 function renderNav(){
  const item=x=>{
@@ -916,7 +915,7 @@ function renderNav(){
   if(expandable)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&current?' sel':''}" data-k="${k[0]}"${current&&kid===k[0]?' aria-current="page"':''} data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
   return h;
  };
- $('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>'+accountNav();
+ $('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>';
  navFlowPaint();
 }
 $('dh').innerHTML=`<button class="brand" id="brand" title="Lyra">${lyraLogo('full','lyra-logo-full')}${lyraLogo('symbol','lyra-logo-symbol')}</button><span class="lyra-brand-spacer" aria-hidden="true"></span><button class="hb" id="bRail" aria-label="Contraer barra lateral" title="Contraer barra lateral">${svg('railc',18)}</button><button class="hb" id="bHide" aria-label="Ocultar menú" title="Ocultar menú">${svg('x',18)}</button>`;
@@ -954,14 +953,6 @@ $('dh').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(!mqM.matches)systemRuntime?.sync.set('sidebar',mode)};
 $('nav').onclick=e=>{
  const b=e.target.closest('.it');if(!b)return;
- if(b.dataset.account){
-  closeOverlay();
-  if(b.dataset.page)go(b.dataset.page);
-  else if(b.dataset.account==='arcade')arcOpen();
-  else if(b.dataset.account==='setup')setupOpen();
-  else if(b.dataset.account==='export')void exportAcademicRecord();
-  return;
- }
  if(b.dataset.k){go(b.dataset.k,b.dataset.p);closeOverlay();return}
  const x=NAV.find(y=>y.n===b.dataset.n);
  if(x.kids&&HOME.user){
@@ -982,12 +973,21 @@ setAndroidSystemBars(isDark());
 /* Selector de tema: el indicador se estira hacia la opción elegida (el borde que avanza va primero) */
 function renderProfile(){const d=isDark();$('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>${homeEsc(HOME.profile?.university_name||((HOME.profile?.institution_id==='esan'||CARRERAS[HOME.profile?.carrera])?'Universidad ESAN':'Lyra'))}</b><span>Tu espacio académico en Lyra</span></div>`;
   $('menu').innerHTML=`<div class="tg" data-s="${d?'dark':'light'}" role="radiogroup" aria-label="Tema"><span class="thm" aria-hidden="true"></span>${[['dark','moon','Oscuro'],['light','sun','Claro']].map(t=>`<button class="tgb ${t[0]}" role="radio" aria-checked="${(t[0]==='dark')===d}" data-t="${t[0]}">${svg(t[1],16)}<span>${t[2]}</span></button>`).join('')}</div>`
-  +`<button class="it" role="menuitem" data-a="${HOME.user?'out':'in'}">${ic(HOME.user?'logout':'user')}<span class="l">${HOME.user?'Cerrar sesión':'Iniciar sesión'}</span></button>`}
+  +accountMenu()+`<button type="button" class="it" role="menuitem" data-a="${HOME.user?'out':'in'}">${ic(HOME.user?'logout':'user')}<span class="l">${HOME.user?'Cerrar sesión':'Iniciar sesión'}</span></button>`}
 function refreshSessionControls(){renderProfile();renderNav();renderMobileDock()}
 function syncTg(){const g=$('menu').querySelector('.tg');if(!g)return;const d=isDark();g.dataset.s=d?'dark':'light';g.querySelectorAll('.tgb').forEach(b=>b.setAttribute('aria-checked',(b.dataset.t==='dark')===d))}
 function setTheme(dark){setAndroidSystemBars(dark);try{localStorage.setItem('lyra-theme',dark?'dark':'light')}catch{}if(dark===isDark()){root.dataset.theme=dark?'dark':'light';return;}root.classList.add('tt');root.dataset.theme=dark?'dark':'light';syncTg();clearTimeout(ttm);ttm=setTimeout(()=>root.classList.remove('tt'),900)}
 $('menu').onclick=e=>{const t=e.target.closest('.tgb');if(t){setTheme(t.dataset.t==='dark');systemRuntime?.sync.set('theme',t.dataset.t);return}
   const b=e.target.closest('.it');if(!b)return;const a=b.dataset.a;
+  if(b.dataset.account){
+   if(b.getAttribute('aria-disabled')==='true')return;
+   setMenu(false,true);
+   if(b.dataset.page)go(b.dataset.page);
+   else if(b.dataset.account==='arcade')arcOpen();
+   else if(b.dataset.account==='setup')setupOpen();
+   else if(b.dataset.account==='export')void exportAcademicRecord();
+   return;
+  }
   if(a==='in')location.assign(signInLink(cur==='Inicio'?null:portalPath({page:cur,kid})));
   if(a==='out')void homeSignOut();};
 $('menu').addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('.tgb');if(!t||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
@@ -996,7 +996,7 @@ mq.addEventListener('change',()=>{setAndroidSystemBars(isDark());renderProfile()
 let profileCloseTimer=0;
 function setMenu(o,restoreFocus){
   const menu=$('menu');clearTimeout(profileCloseTimer);
-  if(o)setDrawer(false);
+  if(o){setDrawer(false);renderProfile();menu.scrollTop=0}
   menu.inert=!o;menu.setAttribute('aria-hidden',!o);
   $('act').setAttribute('aria-expanded',o);
   $('act').setAttribute('aria-label',o?'Cerrar perfil':'Abrir perfil');
@@ -1052,7 +1052,7 @@ function syncNavGroup(name){
 $('nav').addEventListener('click',()=>{NAV_MOTION.mark=navMark()},true);
 $('nav').addEventListener('click',e=>{
  const old=e.target.closest('.it');if(!old)return;
- const current=old.dataset.account?old:[...$('nav').querySelectorAll('.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
+ const current=[...$('nav').querySelectorAll('.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
  if(!current?.animate)return;NAV_MOTION.feedback.forEach(a=>a.cancel());NAV_MOTION.feedback=[];
  if(navReduced()){NAV_MOTION.feedback.push(current.animate([{opacity:.88},{opacity:1}],{duration:140}));return}
  NAV_MOTION.feedback.push(current.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:580,easing:NAV_MOTION.ease}));
