@@ -3174,11 +3174,15 @@
       }
 
       return {
-        isTauri,
+        isTauri: isTauri || Boolean(window.lyraNativeHost),
         async setIgnoreCursorEvents(ignore) {
           return invokeSafe('plugin:window|set_ignore_cursor_events', { ignore: Boolean(ignore) });
         },
         async syncNotchWindowSize(level, dims) {
+          if (window.lyraNativeHost) {
+            window.LyraDesktop?.layout(level, dims);
+            return;
+          }
           if (!isTauri) return;
           const dimsMap = {
             0: appState.showCatComments === false ? { width: 170, height: 44 } : { width: 224, height: 52 },
@@ -4180,7 +4184,7 @@
         const cDrop = getOrCreateCanvas('catCanvasDropSlot', 46, 46);
         if (cDrop) drawCatV2(cDrop.ctx, cDrop.w, cDrop.h, { compact: false, scaleMult: 0.96 });
       } else if (appState.notchLevel === 0) {
-        const cMini = getOrCreateCanvas('catCanvasMiniSlot', appState.showCatComments ? 30 : 22, appState.showCatComments ? 30 : 22);
+        const cMini = getOrCreateCanvas(window.lyraNativeHost ? 'desktopCat' : 'catCanvasMiniSlot', appState.showCatComments && !window.lyraNativeHost ? 30 : 22, appState.showCatComments && !window.lyraNativeHost ? 30 : 22);
         if (cMini) drawCatV2(cMini.ctx, cMini.w, cMini.h, { compact: true, scaleMult: 0.96 });
       } else if (appState.notchLevel === 1) {
         const cHover = getOrCreateCanvas('catCanvasHoverSlot', 46, 46);
@@ -4199,6 +4203,10 @@
       stepV2Physics(dt);
       renderActiveCatCanvas();
 
+      if (window.LyraDesktop?.canRest() && animMachine.lockUntil === 0) {
+        pauseRenderLoopInDeepSleep();
+        return;
+      }
       const asleepMs = appState.sleepStartedAt ? (Date.now() - appState.sleepStartedAt) : 0;
       const shouldStopLoop = animMachine.currentState === 'sleep' && v2Spring.sleepAmount > 0.96
         && asleepMs > 4500 && animMachine.lockUntil === 0 && !appState.pomodoroRunning && !appState.isDraggingOverWindow;
@@ -4435,7 +4443,7 @@
 
     function setNotchLevel(newLevel) {
       const prevLevel = appState.notchLevel;
-      if (newLevel === 1 && !appState.showCatComments) newLevel = 0;
+      if (newLevel === 1 && (window.lyraNativeHost || !appState.showCatComments)) newLevel = 0;
       appState.notchLevel = newLevel;
       const notch = document.getElementById('lyraNotch');
       const v0 = document.getElementById('viewLevel0');
@@ -4707,6 +4715,7 @@
         ? `${appState.focusPhase === 'break_mid' ? 'Descanso ☕' : 'Focus activo'} · ${formatTime(appState.focusPhaseRemainingSeconds)} restantes`
         : `${classStatus.title} · ${classStatus.timeText}`;
       applyStateVisualBadges(animMachine.currentState);
+      window.LyraDesktop?.focusUpdate();
     }
 
     function renderTasks() {
@@ -5226,6 +5235,7 @@
     }
 
     function updateFocusBorderProgress() {
+      window.LyraDesktop?.focusUpdate();
       const svg = document.getElementById('focusBorderSvg');
       const path = document.getElementById('focusBorderProgressPath');
       if (!svg || !path) return;
@@ -5438,6 +5448,7 @@
         setFocusProactiveAlert(`☕ Mitad alcanzada · Disfruta ${appState.focusBreakMinutes} min de descanso`, false);
         showNotchFeedback(`Descanso libre de ${appState.focusBreakMinutes} min`, false, { title: 'Mitad alcanzada', icon: '☕' });
         requestCatState('coffee', { forceOverrideSleep: true, customCaption: 'Mitad alcanzada · Descanso ☕' });
+        window.LyraDesktop?.phaseAlert('Hora de descansar');
         updatePomodoroDisplay();
         return;
       }
@@ -5449,6 +5460,7 @@
         setFocusProactiveAlert(`💪 ¡Descanso terminado! Comienza la 2ª mitad (${formatTime(plan.part2Sec)})`, false);
         showNotchFeedback('Empieza la 2ª mitad de estudio', false, { title: 'Vuelta al estudio', icon: '💪' });
         requestCatState('urgent', { lockMs: 1900, forceOverrideSleep: true, customCaption: '¡Empieza 2ª mitad!', nextAfterLock: 'focus' });
+        window.LyraDesktop?.phaseAlert('Hora de continuar');
         updatePomodoroDisplay();
         return;
       }
@@ -5476,6 +5488,7 @@
       persistAppState();
       renderTasks();
 
+      window.LyraDesktop?.phaseAlert('Sesión completada');
       const isOver25 = studiedNow > 25;
       const doneAction = (targetTask && !targetTask.done) ? {
         actionLabel: 'Marcar hecha',
@@ -5603,6 +5616,7 @@
     }
 
     function switchTab(tabName) {
+      if (!document.getElementById(`tab-${tabName}`)) return;
       appState.activeTab = tabName;
       document.querySelectorAll('#sidebarNav .nav-btn, #compactTabStrip .tab-strip-btn').forEach(btn => {
         const selected = btn.dataset.tab === tabName;
@@ -5621,9 +5635,10 @@
       if (tabName === 'tareas') renderTasks();
       if (tabName === 'horario') renderScheduleContent();
       if (tabName === 'focus') { syncCourseDropdowns(); updatePomodoroDisplay(); }
-      if (tabName === 'malla') renderCurriculum();
+      if (tabName === 'malla' && !window.LyraDesktop?.showConnectedCurriculum()) renderCurriculum();
       if (tabName === 'asistente') renderChatHistory();
       syncNotchSizeClasses();
+      window.LyraDesktop?.sectionChanged(tabName);
       if (animMachine.lockUntil === 0) requestCatState(resolveDefaultRestingState());
     }
 
@@ -5838,6 +5853,7 @@
 
       notch.addEventListener('mouseenter', () => {
         if (appState.hoverLeaveTimer) { clearTimeout(appState.hoverLeaveTimer); appState.hoverLeaveTimer = null; }
+        if (window.lyraNativeHost) return;
         if (!appState.showCatComments && appState.notchLevel === 0 && !appState.isDraggingOverWindow) { notch.classList.add('peek'); return; }
         if (appState.notchLevel === 0 && !appState.isDraggingOverWindow && !appState.hoverEnterTimer) {
           appState.hoverEnterTimer = setTimeout(() => {
@@ -5848,6 +5864,7 @@
       });
 
       notch.addEventListener('mouseleave', () => {
+        if (window.lyraNativeHost) return;
         notch.classList.remove('peek');
         if (appState.hoverEnterTimer) { clearTimeout(appState.hoverEnterTimer); appState.hoverEnterTimer = null; }
         if (appState.isPinned || appState.isInputFocused || appState.isDraggingOverWindow || !appState.autoCollapse) return;
@@ -6652,6 +6669,7 @@
     }
 
     window.onload = function () {
+      window.LyraDesktop?.init();
       refreshViewportCache();
       buildCompactTabStrip();
       bindAllEvents();

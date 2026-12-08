@@ -1,21 +1,40 @@
-# Lyra Campus Notch
+# Lyra Notch para Windows
 
-Prototipo de escritorio para Windows 11. Abre `lyra_campus_windows_11_v3.html` en Chromium o Edge. `Alt+L` abre el panel y `Ctrl+K` abre la paleta de comandos. El HTML funciona como archivo local y guarda sus datos en el navegador.
+[Descargar Lyra Notch para Windows 11 x64](https://github.com/McEngelsOP/IA/releases/tag/lyra-notch-windows-preview.1)
 
-## Datos de Lyra
+Instala **Lyra-Notch-Windows-x64-Setup.exe** y abre **Lyra Notch** desde Inicio. La píldora aparece en el borde de la pantalla. Haz clic o usa **Alt+L** para abrir el panel. El botón **⏻** del panel cierra el proceso. También puedes usar el clic derecho sobre la píldora para abrir Ajustes.
 
-En **Malla curricular → Importar Markdown**, selecciona un archivo exportado desde Lyra. El notch muestra los cursos, créditos y requisitos por ciclo. La consulta es local. Para ver el progreso de tu cuenta, abre **Mi carrera en Lyra**. En **Ajustes** está el acceso a **Mi semestre**.
+La compilación incluye el runtime de .NET. Si Windows no tiene [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section), instálalo antes de abrir Lyra. Esta vista previa se distribuye sin firma de código.
 
-El parser del portal se incluye en el HTML para conservar su funcionamiento sin conexión. Después de un cambio al parser en `src/features/institutions/curriculumMarkdown.js`, actualiza la copia con `node Notch/scripts/sync-curriculum-parser.mjs` desde la raíz del repositorio.
+## Funciones de escritorio
 
-## Pruebas
+- **Ventana y apariencia.** Píldora o barra fina, apertura por clic o por hover, monitor, borde superior o inferior, desplazamiento, color, tamaño, barras laterales de la píldora y atajo global.
+- **Focus.** La barra muestra el progreso y cambia de color en el descanso. En Ajustes puedes elegir si se abre el panel automáticamente al comenzar un descanso, al continuar o al terminar una sesión.
+- **Controles.** Música con reproducción, pausa, anterior y siguiente. Volumen general, brillo cuando Windows o DDC/CI lo ofrece, consumo del PC y de Lyra con WebView2, y accesos opcionales a herramientas de Windows. Las métricas se actualizan mientras Controles está visible.
+- **Voz.** Añade el reconocimiento de voz en español en Configuración de Windows. En Ajustes puedes usar pulsar para hablar o activar la escucha de una frase como «Lyra, pausa la música». La gramática ejecuta comandos concretos en el equipo. El modelo generativo integrado queda para otra versión.
+- **Cuenta.** En Ajustes puedes conectar tu cuenta por correo y contraseña para ver la malla asignada y los cursos aprobados. Si eliges mantener la sesión, Windows protege el token de renovación con DPAPI. La consulta de la malla es de lectura. El importador Markdown sigue disponible en modo local.
 
-Con Node 22 o superior y Python con Selenium y Chromium o Chrome, ejecuta desde la raíz del repositorio.
+## Compilar y probar
+
+Desde `Notch/`, con Node 22 o superior, el SDK de .NET 10 y Python con Selenium y Chromium o Chrome:
 
 ```sh
-node --test Notch/tests/unit_logic.test.mjs
-python Notch/tests/e2e_browser.py
-python Notch/tests/adaptive_browser.py
+node --use-env-proxy scripts/configure-desktop-account.mjs
+dotnet publish windows/Lyra.Notch.csproj -c Release -r win-x64 --self-contained true -o dist/windows
+node --test tests/*test.mjs
+python tests/e2e_browser.py
+python tests/adaptive_browser.py
+python tests/desktop_browser.py
 ```
 
-Las pruebas de navegador levantan un servidor local. La matriz cubre tamaños, modos laterales, pestañas, persistencia y los mensajes del puente Tauri simulado. La distribución como aplicación de Windows y la detección nativa de primer plano siguen pendientes. El prototipo funciona sin variables de entorno.
+La configuración de cuenta usa solo la URL y la clave **pública** del portal. Puedes pasarlas como `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` si cambia el despliegue. El instalador se genera con NSIS:
+
+```sh
+makensis -DPUBLISH_DIR=dist/windows -DSETUP_FILE=Lyra-Notch-Windows-x64-Setup.exe windows/installer.nsi
+```
+
+Las pruebas Chromium simulan el puente nativo. Para validar hardware y consumo real, ejecuta los pasos de [prueba en Windows](docs/windows-validation.md).
+
+## Prototipo HTML
+
+`lyra_campus_windows_11_v3.html` se puede abrir por separado en Chromium o Edge. El HTML funciona localmente y conserva la importación de mallas en Markdown. Después de cambiar el parser del portal, sincroniza su copia con `node scripts/sync-curriculum-parser.mjs`.
