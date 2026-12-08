@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from socket import socket
 from subprocess import Popen
+from tempfile import TemporaryDirectory
+import wave
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 import json
@@ -30,6 +32,10 @@ window.fetch = async function (input, config) {
   if (url.pathname === '/catalog/ia/source-fixture') return respond({
     key:'ia', institutionId:'esan', version:'source-fixture', nombre:'Ingeniería de prueba',
     cursos:[{id:'a',n:'Cálculo vinculado',code:'CAL',c:1,cr:4},{id:'b',n:'Álgebra vinculada',c:2,cr:4,r:['a']}]
+  });
+  if (url.hostname === 'api.open-meteo.com') return respond({
+    current: {temperature_2m: 24, weather_code: 0, relative_humidity_2m: 63, wind_speed_10m: 11},
+    hourly: {time:['2026-12-08T12:00'],temperature_2m:[25],weather_code:[1]}
   });
   if (url.hostname !== 'fixture.supabase.co') return underlyingFetch.call(window, input, config);
   lyraRequests.push({path:url.pathname,query:url.search,authenticated:Boolean(config?.headers?.Authorization)});
@@ -110,7 +116,41 @@ def run():
             element('[data-plan-mode="graph"]').click()
             assert element('#curriculumGraph').is_displayed()
 
+            element('[aria-label="Abrir herramientas"]').click()
+            assert 'Reproductor' in element('#tab-herramientas').text
+            with TemporaryDirectory() as folder:
+                sound = Path(folder) / 'tono-de-prueba.wav'
+                with wave.open(str(sound), 'wb') as audio:
+                    audio.setparams((1, 2, 8000, 0, 'NONE', 'not compressed'))
+                    audio.writeframes(bytes(8000 * 2 * 6))
+                element('#tab-herramientas input[type="file"]').send_keys(str(sound))
+                wait.until(lambda _d: script("return document.querySelector('#tab-herramientas audio').duration === 6"))
+                driver.find_element(By.XPATH, '//button[text()="Reproducir"]').click()
+                wait.until(lambda _d: script("return !document.querySelector('#tab-herramientas audio').paused"))
+                driver.find_element(By.XPATH, '//button[text()="Pausar"]').click()
+                assert script("return document.querySelector('#tab-herramientas audio').paused")
+            element('[data-tool="clipboard"]').click()
+            element('#tab-herramientas textarea').send_keys('apunte privado del curso')
+            driver.find_element(By.XPATH, '//button[text()="Guardar texto"]').click()
+            assert 'apunte privado del curso' in element('.preview-clip').text
+            element('#tab-herramientas input[type="search"]').send_keys('oculto')
+            assert 'Sin coincidencias' in element('#tab-herramientas').text
+            element('[data-tool="weather"]').click()
+            driver.find_element(By.XPATH, '//button[text()="Consultar"]').click()
+            wait.until(lambda _d: '24°' in element('.preview-weather-now').text)
+            element('[data-tool="stats"]').click()
+            wait.until(lambda _d: 'Memoria JS' in element('.preview-stat-grid').text)
+            element('[data-tool="capture"]').click()
+            script("navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException('Canceled', 'NotAllowedError'));")
+            driver.find_element(By.XPATH, '//button[text()="Capturar imagen"]').click()
+            wait.until(lambda _d: 'se canceló' in element('#tab-herramientas').text)
             script("switchTab('ajustes');")
+            element('[data-settings="widgets"]').click()
+            element('[data-widget-toggle="media"]').click()
+            script("switchTab('herramientas');")
+            assert not driver.find_elements(By.CSS_SELECTOR, '[data-tool="media"]')
+            script("switchTab('ajustes');")
+            element('[data-settings="account"]').click()
             wait.until(lambda _d: element('[aria-label="Correo o código universitario"]').is_displayed())
             element('[aria-label="Correo o código universitario"]').send_keys('01234567')
             element('.preview-account input[type="password"]').send_keys('demo-password')
@@ -137,6 +177,7 @@ def run():
             assert script("return lyraRequests.filter(r=>r.path.startsWith('/rest/v1/')).every(r=>r.authenticated && r.query.includes('eq.mock-user'))")
 
             script("switchTab('ajustes');")
+            element('[data-settings="account"]').click()
             driver.find_element(By.XPATH, '//button[text()="Desconectar"]').click()
             assert script("return document.documentElement.dataset.accountSchedule === 'false'")
             assert not script("return JSON.stringify(localStorage).includes('mock-session')")
@@ -145,7 +186,7 @@ def run():
     finally:
         server.terminate()
         server.wait(timeout=5)
-    print('Vista previa: hover, cierre, grafo y lista, cuenta y calendario aprobados en Chromium.')
+    print('Vista previa: apertura, música, portapapeles, clima, ajustes, grafo, cuenta y calendario aprobados en Chromium.')
 
 
 if __name__ == '__main__':

@@ -44,6 +44,8 @@ node --use-env-proxy scripts/configure-desktop-account.mjs
 node web/serve.mjs
 ```
 
+**Herramientas** reúne el reproductor local, portapapeles de sesión, acceso a Focus, clima por ciudad, métricas del navegador, captura y Bluetooth. Activa o desactiva cada módulo desde **Ajustes → Módulos**. Los controles del PC como volumen global y brillo quedan en la app Windows. Bluetooth y captura necesitan permisos y compatibilidad del navegador.
+
 El servidor utiliza el puerto 3000 por defecto. La cuenta es opcional para probar la interfaz con los datos de ejemplo. Al conectar la cuenta con correo o código universitario y contraseña, el navegador consulta la malla, el avance y las clases del calendario de Lyra. La malla y el horario de la cuenta son de solo lectura en el prototipo. Usa **Editar en Lyra** para cambiar el horario. La vista se actualiza al regresar a la pestaña si han pasado al menos 15 segundos desde la última consulta o al pulsar **Actualizar**. La sesión de la vista previa se conserva en memoria mientras la pestaña esté abierta.
 
 ```sh

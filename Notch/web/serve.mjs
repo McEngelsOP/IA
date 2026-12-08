@@ -8,6 +8,7 @@ const config = await readFile(new URL('windows/account.json', app), 'utf8').then
 const staticFiles = new Map([
   ['/preview.css', [new URL('preview.css', import.meta.url), 'text/css; charset=utf-8']],
   ['/preview.mjs', [new URL('preview.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
+  ['/tools.mjs', [new URL('tools.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/account.mjs', [new URL('account.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/curriculum.mjs', [new URL('curriculum.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/calendar-model.mjs', [new URL('src/core/calendar/calendarModel.js', root), 'text/javascript; charset=utf-8']],
@@ -25,7 +26,7 @@ const headers = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${scripts.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ${supabaseOrigin}; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://chatgpt.com`
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' ${scripts.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ${supabaseOrigin} https://api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' https://chatgpt.com`
 };
 const json = 'application/json; charset=utf-8';
 

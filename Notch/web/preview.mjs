@@ -1,13 +1,14 @@
 import { LyraAccount } from './account.mjs';
 import { graphCourses, listCourses } from './curriculum.mjs';
+import { createToolPanel, tools, toolIcon, widgetPreferences } from './tools.mjs';
 
 const labels = {
   noAccount: 'Conecta tu cuenta para ver tu malla y el horario del portal.',
   syncing: 'Consultando tu cuenta de Lyra…'
 };
 const storageKey = 'lyra_web_preview_v1';
-const preferences = { shape: 'bar', opening: 'hover', plan: 'graph', rememberTab: false, lastTab: 'hoy' };
-const tabs = ['hoy', 'tareas', 'focus', 'horario', 'malla', 'asistente', 'ajustes'];
+const preferences = { shape: 'bar', opening: 'hover', plan: 'graph', rememberTab: false, lastTab: 'hoy', clock: 'activity', clockFormat: '24', widgets: widgetPreferences() };
+const tabs = ['hoy', 'tareas', 'focus', 'horario', 'malla', 'asistente', 'herramientas', 'ajustes'];
 let refs;
 let account;
 let snapshot;
@@ -49,6 +50,9 @@ function loadPreferences() {
     if (['graph', 'list'].includes(saved.plan)) preferences.plan = saved.plan;
     preferences.rememberTab = saved.rememberTab === true;
     if (tabs.includes(saved.lastTab)) preferences.lastTab = saved.lastTab;
+    if (['activity', 'time', 'date-time'].includes(saved.clock)) preferences.clock = saved.clock;
+    if (['12', '24'].includes(saved.clockFormat)) preferences.clockFormat = saved.clockFormat;
+    preferences.widgets = widgetPreferences(saved.widgets);
   } catch { /* use defaults */ }
 }
 
@@ -81,7 +85,9 @@ function leave(event) {
   exitTimer = setTimeout(() => {
     if (hovered || refs.notch.matches(':hover') || appState.isPinned || appState.isInputFocused ||
         appState.isDraggingOverWindow || appState.commandPaletteOpen || loginPending ||
-        refs.authForm.contains(document.activeElement) || !appState.autoCollapse) return;
+        refs.authForm.contains(document.activeElement) ||
+        document.activeElement?.matches('#tab-herramientas textarea, #tab-herramientas input[type="search"]') ||
+        !appState.autoCollapse) return;
     if (appState.notchLevel === 2) setNotchLevel(0);
     refs.notch.classList.remove('preview-peek');
   }, 245);
@@ -291,10 +297,80 @@ function option(key, title, options) {
     preferences[key] = key === 'rememberTab' ? select.value === 'true' : select.value;
     if (key === 'rememberTab' && preferences.rememberTab) preferences.lastTab = appState.activeTab;
     document.documentElement.dataset.previewShape = preferences.shape;
+    if (key.startsWith('clock')) updateClock(new Date());
     store();
   });
   row.append(select);
   return row;
+}
+
+function arrangeSettings(root) {
+  const take = (selector, wrapper) => root.querySelector(selector)?.closest(wrapper);
+  const oldSize = take('#sizePresetsContainer', '.settings-box');
+  const oldSidebar = take('#sidebarModeGroup', '.settings-box');
+  const oldContext = take('#ctxModeGroup', '.settings-row');
+  const backup = take('#btnExportJsonBackup', '.settings-row');
+  const lab = root.querySelector('.qa-lab-box');
+  const originalGrid = root.querySelector('.settings-toggles-grid');
+  const title = create('h2', 'panel-title', 'Comportamiento');
+  const general = create('div', 'preview-settings-pane');
+  const appearance = create('div', 'preview-settings-pane');
+  const widgetPane = create('div', 'preview-settings-pane');
+  const privacy = create('div', 'preview-settings-pane');
+  const connection = create('div', 'preview-settings-pane');
+  general.append(title, option('opening', 'Abrir el panel', [['hover', 'Al pasar el cursor'], ['click', 'Clic o teclado']]),
+    option('rememberTab', 'Al abrir', [['false', 'Sección actual'], ['true', 'Recordar última sección']]),
+    take('#autoCollapseToggleBtn', '.settings-toggle-card'), take('#focusSoundSettingBtn', '.settings-toggle-card'));
+  appearance.append(create('h2', 'panel-title', 'Apariencia'),
+    option('shape', 'Vista cerrada', [['bar', 'Barra fina'], ['pill', 'Píldora']]),
+    option('clock', 'Contenido de la píldora', [['activity', 'Actividad de Lyra'], ['time', 'Hora'], ['date-time', 'Fecha y hora']]),
+    option('clockFormat', 'Formato del reloj', [['24', '24 horas'], ['12', '12 horas']]),
+    oldSize, oldSidebar, take('#catCommentsToggleBtn', '.settings-toggle-card'),
+    take('#sizeModeGroup', '.settings-toggle-card'), take('#reducedMotionToggleBtn', '.settings-toggle-card'), oldContext);
+  widgetPane.append(create('h2', 'panel-title', 'Módulos'));
+  for (const [id, label, path] of tools) {
+    const row = create('label', 'preview-module-option');
+    const icon = toolIcon(path);
+    const check = create('input');
+    check.type = 'checkbox';
+    check.checked = preferences.widgets[id];
+    check.dataset.widgetToggle = id;
+    check.addEventListener('change', () => {
+      preferences.widgets[id] = check.checked;
+      store();
+      refs.tools.configure(preferences.widgets);
+    });
+    row.append(icon, create('span', '', label), check);
+    widgetPane.append(row);
+  }
+  privacy.append(create('h2', 'panel-title', 'Privacidad y datos'),
+    take('#inactivityTimeoutSelect', '.settings-toggle-card'), backup, lab);
+  connection.append(accountControls());
+  originalGrid?.remove();
+  const wrapper = create('div', 'preview-settings-layout');
+  const nav = create('nav', 'preview-settings-nav');
+  nav.setAttribute('aria-label', 'Categorías de ajustes');
+  const area = create('div', 'preview-settings-area');
+  const categories = [
+    ['general', 'General', general], ['appearance', 'Apariencia', appearance],
+    ['widgets', 'Módulos', widgetPane], ['privacy', 'Privacidad', privacy], ['account', 'Cuenta', connection]
+  ];
+  refs.settings = (id, resize = true) => {
+    for (const [key, , pane] of categories) {
+      pane.hidden = key !== id;
+      nav.querySelector(`[data-settings="${key}"]`).setAttribute('aria-pressed', String(key === id));
+    }
+    if (resize) applyL2Dims();
+  };
+  for (const [key, label, pane] of categories) {
+    const control = button(label, () => refs.settings(key), 'seg-btn');
+    control.dataset.settings = key;
+    nav.append(control);
+    area.append(pane);
+  }
+  wrapper.append(nav, area);
+  root.querySelector('.panel-header-row').after(wrapper);
+  refs.settings('general', false);
 }
 
 function init() {
@@ -312,7 +388,10 @@ function init() {
   const bars = create('span', 'preview-bars');
   bars.setAttribute('aria-hidden', 'true');
   bars.append(create('i'), create('i'), create('i'));
-  document.getElementById('viewLevel0').append(bars);
+  refs.pillActivity = document.getElementById('labelLevel0');
+  refs.clock = create('time', 'pill-label-text');
+  refs.clock.hidden = true;
+  document.getElementById('viewLevel0').append(refs.clock, bars);
   refs.notch.addEventListener('pointerenter', enter);
   refs.notch.addEventListener('pointerleave', leave);
   refs.notch.addEventListener('focusout', () => {
@@ -325,6 +404,7 @@ function init() {
   refs.accountButton = button('Conectar cuenta', () => {
     if (appState.notchLevel !== 2) setNotchLevel(2);
     switchTab('ajustes');
+    refs.settings('account');
   }, 'btn-pill-control');
   document.querySelector('.level2-top-controls').prepend(refs.accountButton);
   const edit = create('a', 'portal-link preview-portal-edit', 'Editar en Lyra');
@@ -334,12 +414,23 @@ function init() {
   const reloadSchedule = button('Actualizar', () => void syncAccount(), 'btn-ghost-chip preview-portal-edit');
   document.getElementById('btnToggleAddClassForm').before(edit, reloadSchedule);
 
-  const appearance = create('section', 'settings-box');
-  appearance.append(create('h2', 'panel-title', 'Apariencia y apertura'),
-    option('shape', 'Vista cerrada', [['bar', 'Barra fina'], ['pill', 'Píldora']]),
-    option('opening', 'Abrir el panel', [['hover', 'Al pasar el cursor'], ['click', 'Clic o teclado']]),
-    option('rememberTab', 'Al abrir', [['false', 'Sección actual'], ['true', 'Recordar última sección']]));
-  document.querySelector('#tab-ajustes .panel-header-row').after(accountControls(), appearance);
+  refs.tools = createToolPanel();
+  refs.tools.configure(preferences.widgets);
+  document.querySelector('.notch-main').append(refs.tools.panel);
+  const nav = document.getElementById('sidebarNav');
+  const toolsNav = create('button', 'nav-btn');
+  toolsNav.type = 'button';
+  toolsNav.dataset.tab = 'herramientas';
+  toolsNav.setAttribute('aria-label', 'Herramientas');
+  const toolsLabel = create('span', 'nav-btn-left');
+  toolsLabel.append(toolIcon(tools[4][2]), create('span', 'nav-label', 'Herramientas'));
+  toolsNav.append(toolsLabel);
+  nav.insertBefore(toolsNav, nav.querySelector('[data-tab="ajustes"]'));
+  const shortcut = button('Herramientas', () => switchTab('herramientas'), 'btn-pill-control preview-tools-shortcut');
+  shortcut.setAttribute('aria-label', 'Abrir herramientas');
+  shortcut.prepend(toolIcon(tools[4][2]));
+  document.querySelector('.level2-top-controls').prepend(shortcut);
+  arrangeSettings(document.getElementById('tab-ajustes'));
   if (preferences.rememberTab) switchTab(preferences.lastTab);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && account?.connected && !loginPending && Date.now() - lastRead >= 15000)
@@ -354,9 +445,24 @@ function init() {
 
 }
 
+function updateClock(now) {
+  if (!refs) return;
+  refs.clock.hidden = preferences.clock === 'activity';
+  refs.pillActivity.hidden = !refs.clock.hidden;
+  if (refs.clock.hidden) return;
+  const time = new Intl.DateTimeFormat('es-PE', {
+    hour: '2-digit', minute: '2-digit', hour12: preferences.clockFormat === '12'
+  }).format(now);
+  const date = preferences.clock === 'date-time' ?
+    new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' }).format(now) + ' · ' : '';
+  refs.clock.textContent = date + time;
+  refs.clock.dateTime = now.toISOString();
+}
+
 window.LyraPreview = {
-  init, renderCurriculum, referenceTime, schedule: () => snapshot?.schedule,
+  updateClock, init, renderCurriculum, referenceTime, schedule: () => snapshot?.schedule,
   section(tab) {
+    if (tab === 'herramientas') refs?.tools.enter();
     if (!refs || !preferences.rememberTab || !tabs.includes(tab)) return;
     preferences.lastTab = tab;
     store();

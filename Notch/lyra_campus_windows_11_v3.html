@@ -5839,6 +5839,7 @@
 
     function updateWindowsClock() {
       const now = new Date();
+      window.LyraPreview?.updateClock(now);
       if (refreshFocusDay(now)) updatePomodoroDisplay();
       const timePart = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
       const dayPart = now.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
