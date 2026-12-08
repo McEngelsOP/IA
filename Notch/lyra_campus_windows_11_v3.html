@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lyra Campus — Windows 11 Dynamic Notch (Beta v3.2 · Cat_v2)</title>
+  <title>Lyra Campus — Notch para Windows 11</title>
   <style>
     /* ===================================================================== */
     /* 1. TOKENS Y BASE AUTOCONTENIDA (100% OFFLINE SIN CDNS EXTERNOS)        */
     /* ===================================================================== */
     :root {
+      color-scheme: dark;
       --bg-void: #06080e;
       --bg-notch: #09090b;
       --bg-surface: #0e1017;
@@ -318,7 +319,6 @@
       font-size: 9px; font-family: var(--font-mono);
       padding: 2px 6px; border-radius: 5px; flex-shrink: 0;
     }
-    .badge-net-online { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.25); }
     .badge-net-offline { background: rgba(63, 63, 70, 0.65); color: #a1a1aa; border: 1px solid rgba(255, 255, 255, 0.1); }
     .badge-urgent-l1 { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.35); }
 
@@ -386,10 +386,11 @@
     .view-level-2.hidden { transform: translateX(-50%) translateY(-8px) scale(0.985); }
 
     /* ===================================================================== */
-    /* 4. NIVEL 2: LATERAL SIN BARRA DE DESPLIEGUE NI SCROLLBAR + TOPBAR     */
+    /* 4. NIVEL 2: NAVEGACIÓN Y PANEL     */
     /* ===================================================================== */
     .view-level-2 {
       --sidebar-w: 228px;
+      --nav-row: 39px;
       position: absolute;
       top: 0; left: 50%;
       width: var(--l2-w); height: var(--l2-h);
@@ -399,6 +400,7 @@
     .view-level-2[data-sidebar-mode="rail"],
     .view-level-2[data-sidebar-mode="cat"] {
       --sidebar-w: calc(var(--cat-px) + 30px);
+      --nav-row: 32px;
     }
 
     .notch-sidebar {
@@ -458,14 +460,12 @@
       font-size: 10.5px; font-style: italic; color: #d4d4d8;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px;
     }
-    .btn-net-toggle {
-      margin-top: 7px; padding: 3px 10px; border-radius: 9999px;
+    .sidebar-local {
+      margin-top: 7px; padding: 3px 10px; color: var(--text-muted); border-radius: 9999px;
       font-family: var(--font-mono); font-size: 10px;
       display: inline-flex; align-items: center; gap: 6px;
       transition: all 0.2s;
     }
-    .btn-net-toggle.online { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.3); color: #6ee7b7; }
-    .btn-net-toggle.offline { background: #27272a; border: 1px solid rgba(255, 255, 255, 0.15); color: #d4d4d8; }
 
     /* Barra de opciones con scroll por rueda o touchpad. */
     .sidebar-nav-wrap {
@@ -482,6 +482,7 @@
       border: 1px solid var(--border-subtle); background: var(--bg-card);
       color: var(--text-secondary); font-size: 10px; cursor: pointer;
     }
+    .options-drawer-toggle[hidden] { display: none; }
     .options-drawer-toggle[aria-expanded="false"] .options-drawer-chevron { transform: rotate(-90deg); }
     .view-level-2:not([data-sidebar-mode="full"]) .drawer-toggle-label { display: none; }
     .view-level-2:not([data-sidebar-mode="full"]) .options-drawer-toggle { justify-content: center; }
@@ -517,7 +518,8 @@
 
     .nav-btn {
       width: 100%;
-      padding: 6.5px 10px;
+      height: var(--nav-row);
+      padding: 0 10px;
       border-radius: 11px;
       border: 1px solid transparent;
       background: transparent;
@@ -542,7 +544,7 @@
     }
 
     /* Modos laterales: Completa · Compacta (rail) · Solo gato (cat) */
-    .view-level-2:not([data-sidebar-mode="full"]) .notch-sidebar { padding: 10px 8px; }
+    .view-level-2:not([data-sidebar-mode="full"]) .notch-sidebar { padding: 11px 8px; }
     .view-level-2:not([data-sidebar-mode="full"]) .sidebar-title,
     .view-level-2:not([data-sidebar-mode="full"]) .sidebar-status-text,
     .view-level-2:not([data-sidebar-mode="full"]) .nav-label,
@@ -550,9 +552,9 @@
     .view-level-2:not([data-sidebar-mode="full"]) #networkToggleLabel { display: none; }
     .view-level-2:not([data-sidebar-mode="full"]) .sidebar-mascot-block { padding-bottom: 8px; }
     .view-level-2:not([data-sidebar-mode="full"]) .sidebar-status-row { margin-top: 5px; }
-    .view-level-2:not([data-sidebar-mode="full"]) .btn-net-toggle { margin-top: 5px; padding: 4px 8px; }
+    .view-level-2:not([data-sidebar-mode="full"]) .sidebar-local { margin-top: 5px; padding: 4px 8px; }
     .view-level-2:not([data-sidebar-mode="full"]) .nav-btn {
-      position: relative; justify-content: center; padding: 7px 0;
+      position: relative; justify-content: center; padding: 0;
     }
     .view-level-2:not([data-sidebar-mode="full"]) .nav-btn-left { gap: 0; }
     .view-level-2:not([data-sidebar-mode="full"]) .nav-badge-count {
@@ -603,7 +605,11 @@
       border: 1px solid rgba(255, 255, 255, 0.11);
       flex-shrink: 0;
     }
-    .view-level-2[data-sidebar-mode="cat"] .compact-tab-strip { display: inline-flex; }
+    .view-level-2[data-sidebar-mode="cat"] .compact-tab-strip {
+      display: inline-flex; flex-shrink: 1; min-width: 0;
+      overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
+    }
+    .tab-strip-btn { flex-shrink: 0; }
     .tab-strip-btn {
       width: 24px; height: 22px; border-radius: 9999px; border: none;
       background: transparent; color: var(--text-muted);
@@ -672,6 +678,7 @@
       flex-direction: column;
       background-color: var(--bg-notch);
       scrollbar-width: thin;
+      scrollbar-color: #3f3f46 var(--bg-notch);
     }
 
     .tab-panel {
@@ -727,6 +734,7 @@
     }
     .hoy-card-title { font-size: 13.5px; font-weight: 600; line-height: 1.32; color: var(--text-primary); word-break: break-word; }
     .hoy-card-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .hoy-card-action { margin-top: 5px; }
     .hoy-card-meta.emerald { color: #6ee7b7; font-size: 11.5px; }
     .hoy-card-meta.rose { color: #fda4af; }
     .hoy-card-subnote { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); margin-top: 3px; }
@@ -1006,6 +1014,16 @@
       background: rgba(255,255,255,0.08); overflow: hidden;
     }
     .malla-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-emerald), var(--accent-sky)); transition: width 0.35s ease; }
+    .malla-demo, .malla-imported { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    .malla-source-note { margin: 0; color: var(--text-muted); font-size: 11px; overflow-wrap: anywhere; }
+    .malla-source-note:empty { display: none; }
+    .malla-source-note.error { color: #fecdd3; }
+    .malla-cycle { padding: 8px 11px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-card); font-size: 12px; }
+    .malla-cycle summary { cursor: pointer; font-weight: 600; }
+    .malla-course-list { display: grid; gap: 6px; padding-left: 17px; }
+    .malla-course-list li { overflow-wrap: anywhere; }
+    .malla-course-meta { display: block; color: var(--text-muted); font-size: 10.5px; margin-top: 2px; }
+    .portal-link { color: #d9f99d; font-size: 11px; text-underline-offset: 3px; }
     .malla-card { padding: 12px; align-items: stretch; overflow-x: auto; min-height: 0; }
     .malla-card svg { display: block; width: 100%; min-width: 540px; height: auto; overflow: visible; }
     .malla-inspector {
@@ -1215,7 +1233,30 @@
       .hide-compact { display: none !important; }
       .topbar-search-label, .kbd-chip { display: none; }
       .btn-topbar-search { padding: 0 7px; }
-      .hoy-grid { gap: 9px; }
+      .hoy-grid { gap: 8px; }
+      .hoy-pulse-strip { padding: 0; border: 0; background: transparent; gap: 4px; }
+      .hoy-pulse-strip .btn-ghost-chip { padding: 3px 8px; }
+      .hoy-pulse-chips { flex: 1 1 145px; }
+      .hoy-pulse-chips .chip-mono { white-space: normal; }
+      .hoy-pulse-chips .chip-mono:first-child:not(:only-child) { display: none; }
+      .hoy-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr) minmax(0, 1.35fr); }
+      .hoy-card-title { font-size: 12px; }
+      #tab-hoy .lyra-card { padding: 7px; min-height: 93px; gap: 4px; }
+      #tab-hoy .hoy-card-title, #hoyNextClassSubnote {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+      }
+      #tab-hoy .card-label { font-size: 10px; }
+      #tab-hoy .card-top-row { gap: 3px; }
+      #tab-hoy .hoy-card-subnote { margin-top: 2px; }
+      #cardHoyPending .hoy-card-subnote { overflow-wrap: anywhere; }
+      #tab-hoy .btn-task-mini { font-size: 10px; padding: 2px 5px; }
+      .hoy-card-action { margin-top: 3px; }
+      #tab-hoy .panel-header-row { gap: 4px; }
+      #hoyDateSubtitle { display: none; }
+      .view-level-2[data-sidebar-mode="cat"] .level2-topbar { min-height: 38px; padding-block: 5px; }
+      .view-level-2[data-sidebar-mode="cat"] .notch-main:has(#tab-hoy:not(.hidden)) { padding-block: 6px 8px; }
+      .view-level-2[data-sidebar-mode="cat"] #tab-hoy { gap: 5px; }
+      #tab-hoy { gap: 8px; }
       .lyra-card { padding: 11px; min-height: 96px; }
       .focus-custom-grid { grid-template-columns: 1fr; }
       #tab-focus > .panel-header-row { order: -2; }
@@ -1226,9 +1267,12 @@
       .label-short { display: inline; }
     }
 
-    @container main (max-width: 420px) {
+    @container main (max-width: 389px) {
       .hoy-grid { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.4fr); }
       #cardHoyPending { grid-row: span 2; }
+    }
+
+    @container main (max-width: 420px) {
       .lyra-card { min-height: 0; }
       .hide-tiny { display: none !important; }
       .view-level-2[data-sidebar-mode="cat"] #pinNotchLabel { display: none; }
@@ -1238,13 +1282,19 @@
 
     @container main (max-width: 315px) {
       .notch-main { padding: 9px 10px 12px; }
-      .hoy-grid { grid-template-columns: 1fr; }
-      #cardHoyPending { grid-row: auto; }
       .size-presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #pinNotchLabel { display: none; }
       .btn-pill-control { padding: 0 8px; }
       .settings-toggles-grid { grid-template-columns: 1fr; }
       #tab-tareas .segmented-group, #mallaFilterGroup { flex-wrap: wrap; }
+    }
+
+    @container main (max-width: 265px) {
+      .hoy-grid { grid-template-columns: 1fr; }
+      #cardHoyPending { grid-row: auto; }
+      .level2-top-controls { gap: 3px; }
+      .btn-pill-control, .btn-collapse-circle { width: 24px; height: 26px; padding: 0; justify-content: center; }
+      .settings-toggle-card { flex-wrap: wrap; }
     }
 
     .lyra-notch.size-mini .panel-subtitle { display: none; }
@@ -1304,12 +1354,6 @@
     }
     .taskbar-btn:hover { background: rgba(255, 255, 255, 0.08); }
     .taskbar-btn.active-app { background: rgba(255, 255, 255, 0.1); }
-    .taskbar-qa-btn {
-      height: 26px; padding: 0 8px; border-radius: 7px;
-      background: rgba(129, 140, 248, 0.14); border: 1px solid rgba(129, 140, 248, 0.28);
-      color: #c7d2fe; font-family: var(--font-mono); font-size: 10px;
-    }
-    .taskbar-qa-btn:hover { background: rgba(129, 140, 248, 0.26); }
 
     .win-start-menu {
       position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%);
@@ -1411,7 +1455,7 @@
           <div style="min-width:0;flex:1;">
             <div class="level1-title-row">
               <span id="titleLevel1" class="level1-title">Observando tu entorno</span>
-              <span id="netBadgeLevel1" class="badge-net badge-net-online">ONLINE</span>
+              <span class="badge-net badge-net-offline">LOCAL</span>
               <span id="urgentBadgeLevel1" class="badge-net badge-urgent-l1 hidden">0 URG</span>
             </div>
             <p id="summaryLevel1" class="level1-summary">Inteligencia Artificial Aplicada · 14:00 – 16:00</p>
@@ -1484,10 +1528,10 @@
               <span id="statusLevel2" class="sidebar-status-text">Observando tu entorno</span>
             </div>
 
-            <button type="button" id="networkToggleBtn" class="btn-net-toggle online" title="Alternar conexión / modo local sin conexión">
-              <span id="networkToggleDot" class="status-dot dot-emerald" style="width:6px;height:6px;"></span>
-              <span id="networkToggleLabel">En línea</span>
-            </button>
+            <span class="sidebar-local" title="Datos guardados en este dispositivo">
+              <span class="status-dot dot-zinc" aria-hidden="true" style="width:6px;height:6px;"></span>
+              <span id="networkToggleLabel">Datos locales</span>
+            </span>
           </div>
 
           <div id="sidebarOptionsDrawer" class="sidebar-nav-wrap">
@@ -1498,7 +1542,7 @@
               </svg>
             </button>
             <nav id="sidebarNav" class="sidebar-nav" aria-label="Secciones de Lyra Campus">
-              <button type="button" data-tab="hoy" title="Hoy (Alt+1)" aria-label="Hoy" class="nav-btn active">
+              <button type="button" data-tab="hoy" title="Hoy (Alt+1)" aria-label="Hoy" class="nav-btn active" aria-current="page">
                 <span class="nav-btn-left">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/><path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/></svg>
                   <span class="nav-label">Hoy</span>
@@ -1615,7 +1659,7 @@
                   <div>
                     <div id="hoyNextTaskTitle" class="hoy-card-title">Entregar informe de Redes Neuronales</div>
                     <div id="hoyNextTaskDeadline" class="hoy-card-meta">Hoy · 18:00</div>
-                    <div style="margin-top:6px;">
+                    <div class="hoy-card-action">
                       <button type="button" id="btnHoyFocusNextTask" class="btn-task-mini" style="color:#d9f99d;border-color:rgba(163,230,53,0.35);">🎯 Focar tarea</button>
                     </div>
                   </div>
@@ -1897,39 +1941,50 @@
               <div class="panel-header-row">
                 <div>
                   <h1 class="panel-title">Malla curricular</h1>
-                  <p id="mallaNodeInsight" class="panel-subtitle">Ingeniería en Inteligencia Artificial · Haz clic en un curso para gestionar su estado</p>
+                  <p id="mallaNodeInsight" class="panel-subtitle">Plan de ejemplo · Ingeniería en Inteligencia Artificial</p>
                 </div>
                 <span id="mallaProgressLabel" class="chip-mono" style="color:#6ee7b7;">0/45 cr · 0%</span>
               </div>
 
-              <div class="malla-progress-track">
-                <div id="mallaProgressBarFill" class="malla-progress-fill" style="width:0%;"></div>
+              <div class="form-row">
+                <button type="button" id="btnImportLyraCurriculum" class="btn-secondary">Importar Markdown</button>
+                <input type="file" id="lyraCurriculumFile" class="hidden" accept=".md,.markdown,text/markdown" />
+                <button type="button" id="btnRestoreDemoCurriculum" class="btn-secondary hidden">Volver al ejemplo</button>
+                <a class="portal-link" href="https://l-esan.vercel.app/mi-carrera" target="_blank" rel="noopener noreferrer">Mi carrera en Lyra</a>
               </div>
+              <p id="lyraCurriculumNotice" class="malla-source-note" role="status"></p>
+              <div id="importedLyraCurriculum" class="malla-imported hidden"></div>
 
-              <div class="form-row" style="justify-content:space-between;">
-                <div id="mallaFilterGroup" class="segmented-group">
-                  <button type="button" data-mfilter="all" class="seg-btn active">Todos</button>
-                  <button type="button" data-mfilter="in_progress" class="seg-btn">En curso</button>
-                  <button type="button" data-mfilter="available" class="seg-btn">Disponibles</button>
-                  <button type="button" data-mfilter="approved" class="seg-btn">Aprobados</button>
+              <div id="demoCurriculum" class="malla-demo">
+                <div class="malla-progress-track">
+                  <div id="mallaProgressBarFill" class="malla-progress-fill" style="width:0%;"></div>
                 </div>
-                <span class="font-mono-tech hide-compact" style="font-size:10px;color:var(--text-dim);">5 Ciclos · 11 Cursos</span>
-              </div>
 
-              <div class="lyra-card malla-card">
-                <svg id="curriculumGraph" viewBox="0 0 710 245"></svg>
-              </div>
-
-              <div id="mallaInspectorCard" class="malla-inspector">
-                <div style="min-width:0;flex:1;">
-                  <div id="mallaInspectorTitle" style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Selecciona un curso del grafo</div>
-                  <div id="mallaInspectorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Podrás cambiar su estado (Aprobado / En curso / Pendiente) y ver qué cursos desbloquea.</div>
+                <div class="form-row" style="justify-content:space-between;">
+                  <div id="mallaFilterGroup" class="segmented-group">
+                    <button type="button" data-mfilter="all" class="seg-btn active">Todos</button>
+                    <button type="button" data-mfilter="in_progress" class="seg-btn">En curso</button>
+                    <button type="button" data-mfilter="available" class="seg-btn">Disponibles</button>
+                    <button type="button" data-mfilter="approved" class="seg-btn">Aprobados</button>
+                  </div>
+                  <span class="font-mono-tech hide-compact" style="font-size:10px;color:var(--text-dim);">5 Ciclos · 11 Cursos</span>
                 </div>
-                <div id="mallaInspectorActions" class="form-row hidden">
-                  <button type="button" data-set-status="approved" class="btn-task-mini" style="color:#6ee7b7;">✓ Aprobado</button>
-                  <button type="button" data-set-status="in_progress" class="btn-task-mini" style="color:#a5b4fc;">● En curso</button>
-                  <button type="button" data-set-status="pending" class="btn-task-mini">○ Pendiente</button>
-                  <button type="button" id="btnMallaCreateTask" class="btn-add-suggestion">+ Tarea</button>
+
+                <div class="lyra-card malla-card">
+                  <svg id="curriculumGraph" viewBox="0 0 710 245"></svg>
+                </div>
+
+                <div id="mallaInspectorCard" class="malla-inspector">
+                  <div style="min-width:0;flex:1;">
+                    <div id="mallaInspectorTitle" style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Selecciona un curso del grafo</div>
+                    <div id="mallaInspectorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Podrás cambiar su estado (Aprobado / En curso / Pendiente) y ver qué cursos desbloquea.</div>
+                  </div>
+                  <div id="mallaInspectorActions" class="form-row hidden">
+                    <button type="button" data-set-status="approved" class="btn-task-mini" style="color:#6ee7b7;">✓ Aprobado</button>
+                    <button type="button" data-set-status="in_progress" class="btn-task-mini" style="color:#a5b4fc;">● En curso</button>
+                    <button type="button" data-set-status="pending" class="btn-task-mini">○ Pendiente</button>
+                    <button type="button" id="btnMallaCreateTask" class="btn-add-suggestion">+ Tarea</button>
+                  </div>
                 </div>
               </div>
             </section>
@@ -1942,7 +1997,7 @@
                   <p class="panel-subtitle">Study Advisor · Análisis local de entregas, huecos futuros, malla y Focus</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <span id="advisorModeBadge" class="chip-mono">Study Advisor</span>
+                  <span id="advisorModeBadge" class="chip-mono">Asistente local</span>
                   <button type="button" id="btnClearChat" class="btn-ghost-chip">Limpiar</button>
                 </div>
               </div>
@@ -1969,7 +2024,7 @@
                   <h1 class="panel-title">Ajustes</h1>
                   <p class="panel-subtitle">Espacio visual, comportamiento del Notch, privacidad y respaldo</p>
                 </div>
-                <span class="chip-mono">Atajo: Alt+L · Ctrl+K</span>
+                <a class="portal-link" href="https://l-esan.vercel.app/mi-semestre" target="_blank" rel="noopener noreferrer">Mi semestre en Lyra</a>
               </div>
 
               <!-- 1. Escala de Espacio Visual (6 presets reales) -->
@@ -2262,12 +2317,11 @@
     </div>
 
     <div style="display:flex;align-items:center;gap:8px;text-align:right;">
-      <button type="button" id="btnTaskbarQaToggle" class="taskbar-qa-btn" title="Mostrar u ocultar barra de pruebas en escritorio">QA</button>
-      <button type="button" id="taskbarWifiBtn" title="Alternar conexión de red (En línea / Sin conexión)" class="taskbar-btn" style="width:auto;padding:0 8px;">
+      <span id="networkStatus" role="img" aria-label="Estado de red">
         <svg id="taskbarWifiIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/>
         </svg>
-      </button>
+      </span>
       <div style="line-height:1.15;padding:4px 8px;">
         <div id="winClockTime" style="font-size:11px;font-weight:500;">Mar, 8 dic 07:00</div>
         <div id="winClockDate" style="font-size:10px;color:var(--text-muted);">08/12/2026</div>
@@ -2907,6 +2961,36 @@
         return { hasBreak: true, part1Sec, breakSec, part2Sec, studyTotalSec, grandTotalSec: studyTotalSec + breakSec };
       }
 
+      const SHORT_TABS = ['hoy', 'focus', 'malla', 'ajustes'];
+
+      function notchDimensions(preset, { wide, dynamic, sidebarWidth, fitHeight = Infinity }) {
+        const maxWidth = wide ? preset.wideW : preset.w;
+        const maxHeight = wide ? preset.wideH : preset.h;
+        if (!dynamic) return { w: maxWidth, h: maxHeight };
+
+        const reference = preset.autoSidebar === 'full' ? 228 : 84;
+        return {
+          w: Math.min(maxWidth, Math.max(440, maxWidth - Math.max(0, reference - sidebarWidth))),
+          h: Math.min(maxHeight, Math.max(210, Math.ceil(fitHeight)))
+        };
+      }
+
+      function sidebarRows({ dynamic, tab, mode, expanded }) {
+        if (!dynamic || mode === 'cat' || tab === 'ajustes') return 0;
+        if (!expanded) return 2;
+        return SHORT_TABS.includes(tab) ? 3 : 0;
+      }
+
+      function focusDayTotals(saved, date) {
+        const sameDay = !saved?.focusDay || saved.focusDay === date;
+        const count = value => Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+        return {
+          focusDay: date,
+          dailyStudiedMinutes: sameDay ? count(saved?.dailyStudiedMinutes) : 0,
+          completedSessions: sameDay ? count(saved?.completedSessions) : 0
+        };
+      }
+
       function computeFocusDisplayState(state) {
         const plan = getFocusPlanBreakdown(state.focusStudyMinutes, state.focusBreakEnabled, state.focusBreakMinutes);
         let remainingCycle = state.focusPhaseRemainingSeconds;
@@ -3017,6 +3101,12 @@
         }
 
         if (q.includes('malla') || q.includes('curso') || q.includes('crédito') || q.includes('credito') || q.includes('desbloque')) {
+          if (snapshot.importedCurriculum) {
+            return {
+              text: 'Puedes consultar los cursos y requisitos del archivo importado en Malla. El avance académico de tu cuenta está en Mi carrera de Lyra.',
+              actions: [{ type: 'open-tab', label: 'Abrir Malla', payload: { tab: 'malla' } }]
+            };
+          }
           const available = curr.nodes.filter(n => n.effectiveStatus === 'available').map(n => n.code);
           const inProg = curr.nodes.filter(n => n.effectiveStatus === 'in_progress').map(n => n.name);
           return {
@@ -3060,8 +3150,9 @@
         importer: { excelSerialToHHMM, normalizeTimeCell, parseTimeRangeCell, normalizeDayName, parseRFC4180Csv, extractRowsFromXlsxBuffer, normalizeMatrixToScheduleDays, exportScheduleToCsv },
         schedule: { getClassesForDay, computeNextClassStatus, computeFreeGapsToday, detectScheduleConflicts },
         tasks: { getTaskDueStatus, getNextPriorityDeadlineTask, filterAndSortTasks },
-        focus: { getFocusPlanBreakdown, computeFocusDisplayState },
+        focus: { getFocusPlanBreakdown, computeFocusDisplayState, focusDayTotals },
         curriculum: { DEFAULT_CURRICULUM, computeCurriculumState },
+        layout: { SHORT_TABS, notchDimensions, sidebarRows },
         advisor: { computeStudyAdvisorResponse }
       };
     })();
@@ -3073,6 +3164,7 @@
       const isTauri = typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__);
       let lastBounds = { width: 0, height: 0 };
       let shrinkTimer = null;
+      let desiredBounds = {};
       const SHRINK_DELAY_MS = 560;
 
       async function invokeSafe(cmd, payload = {}) {
@@ -3094,7 +3186,10 @@
             2: { width: dims.w + 20, height: dims.h + 20 }
           };
           const target = dimsMap[level] || dimsMap[0];
-          if (shrinkTimer) { clearTimeout(shrinkTimer); shrinkTimer = null; }
+          if (target.width === desiredBounds.width && target.height === desiredBounds.height) return;
+          desiredBounds = target;
+          clearTimeout(shrinkTimer);
+          shrinkTimer = null;
           const grown = { width: Math.max(target.width, lastBounds.width), height: Math.max(target.height, lastBounds.height) };
           if (grown.width !== lastBounds.width || grown.height !== lastBounds.height) {
             lastBounds = grown;
@@ -3115,6 +3210,59 @@
     // =========================================================================
     // 3. STORE CENTRAL Y PERSISTENCIA UNIFICADA
     // =========================================================================
+    // BEGIN LYRA CURRICULUM PARSER
+    // Generado con scripts/sync-curriculum-parser.mjs desde el portal de Lyra.
+    const portalCurriculum = (() => {
+      const MAX_SOURCE=180000
+      const clean=v=>String(v??'').trim(),fold=v=>clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),cell=v=>clean(v).replace(/\|/g,'/').replace(/[\r\n]+/g,' ')
+      const aliases={code:['codigo','code','id'],name:['curso','asignatura','nombre','name'],credits:['creditos','credito','cr','credits'],cycle:['ciclo','semestre','nivel','cycle'],type:['tipo','type'],requirements:['requisitos','prerrequisitos','requisito','requirements']}
+      function extractCurriculum(source){
+       if(typeof source!=='string'||source.length>MAX_SOURCE)throw Error('La malla supera los 180 000 caracteres.')
+       const rows=[],issues=[];let columns,cycle='',line=0
+       for(const raw of source.split(/\r?\n/)){line++;const v=raw.trim();if(!v)continue;const h=v.match(/^#{0,4}\s*(?:ciclo|semestre)\s+(\d{1,2})\b/i);if(h){cycle=h[1];continue}if(/^\|?[\s:|-]+\|?$/.test(v))continue
+       const parts=(v.includes('|')?v.replace(/^\||\|$/g,'').split('|'):v.includes(';')?v.split(';'):v.split('\t')).map(clean),header=Object.fromEntries(Object.entries(aliases).map(([k,names])=>[k,parts.findIndex(p=>names.includes(fold(p)))]))
+       if(header.name>=0&&header.credits>=0){columns=header;continue}if(!columns){if(!/^#/.test(v))issues.push({line,text:v});continue}
+       const get=k=>columns[k]<0?'':parts[columns[k]]||'';if(!get('name')){issues.push({line,text:v});continue}
+       rows.push({code:get('code'),name:get('name'),credits:get('credits').replace(',','.'),cycle:get('cycle')||cycle,type:/taller/i.test(get('type')||get('name'))?'taller':/electiv/i.test(get('type')||get('name'))?'electivo':'curso',requirements:get('requirements')});if(rows.length>400)throw Error('Máximo 400 cursos y talleres.')
+       }return{rows,issues}
+      }
+      function validateRows(rows){
+       if(!Array.isArray(rows)||!rows.length||rows.length>400)return'Añade entre 1 y 400 cursos.'
+       const codes=new Set()
+       for(const [i,r]of rows.entries()){
+        const prefix=`Fila ${i+1}: `
+        if(!r||typeof r!=='object')return prefix+'revisa los datos del curso.'
+        const k=fold(r.code)
+        if(clean(r.code).length>40||k&&codes.has(k))return prefix+'el código es opcional; si lo incluyes, debe ser único y tener hasta 40 caracteres.'
+        if(k)codes.add(k)
+        if(clean(r.name).length<2||clean(r.name).length>180)return prefix+'completa el nombre del curso (entre 2 y 180 caracteres).'
+        if(!/^\d+(\.\d+)?$/.test(clean(r.credits))||+r.credits>40)return prefix+'completa los créditos con un número entre 0 y 40.'
+        if(!/^\d{1,2}$/.test(clean(r.cycle))||+r.cycle>20)return prefix+'completa el ciclo con un número entre 1 y 20 (0 solo para formación adicional).'
+        if(clean(r.type)&&!['curso','taller','electivo'].includes(r.type))return prefix+'usa curso, taller o electivo como tipo.'
+        if(clean(r.requirements).length>800)return prefix+'reduce los requisitos a un máximo de 800 caracteres.'
+       }
+       return''
+      }
+      return { MAX_SOURCE, extractCurriculum, validateRows };
+    })();
+    // END LYRA CURRICULUM PARSER
+
+    function readPortalCurriculum(source) {
+      if (source.length > portalCurriculum.MAX_SOURCE) throw new Error('La malla supera los 180 000 caracteres.');
+      const { rows, issues } = portalCurriculum.extractCurriculum(source
+        .replace(/^\uFEFF/, '')
+        .replace(/^(?:Universidad|Fuente):.*$/gm, ''));
+      const issue = portalCurriculum.validateRows(rows);
+      if (issue) throw new Error(issue);
+      if (issues.length) throw new Error('Usa la tabla Markdown exportada desde Lyra, sin notas adicionales.');
+      return rows;
+    }
+
+    function restoredCurriculum(value) {
+      if (!value || typeof value.name !== 'string' || portalCurriculum.validateRows(value.rows)) return null;
+      return value;
+    }
+
     const STORAGE_STATE_KEY = 'lyra_notch_state_v2';
     const LEGACY_KEYS = ['lyra_notch_state_v3'];
     const { DAY_KEYS, DAY_FULL_NAMES, SIZE_PRESETS, SIDEBAR_MODES, CAT_SIZES, DEFAULT_CURRICULUM } = LyraCore.constants;
@@ -3173,15 +3321,15 @@
     }
 
     function loadPersistedState() {
-      try {
-        for (const key of [STORAGE_STATE_KEY, ...LEGACY_KEYS]) {
+      for (const key of [STORAGE_STATE_KEY, ...LEGACY_KEYS]) {
+        try {
           const raw = localStorage.getItem(key);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') return parsed;
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
           }
-        }
-      } catch (_) {}
+        } catch (_) { /* intentar la clave anterior */ }
+      }
       return null;
     }
 
@@ -3189,7 +3337,7 @@
     const systemPrefersReducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const LEGACY_SIZE_MAP = { small: 'light', medium: 'balanced', large: 'panoramic' };
     const rawSavedSize = saved && saved.notchSize;
-    const normalizedSavedSize = SIZE_PRESETS[rawSavedSize] ? rawSavedSize : (LEGACY_SIZE_MAP[rawSavedSize] || 'balanced');
+    const normalizedSavedSize = Object.hasOwn(SIZE_PRESETS, rawSavedSize) ? rawSavedSize : (Object.hasOwn(LEGACY_SIZE_MAP, rawSavedSize) ? LEGACY_SIZE_MAP[rawSavedSize] : 'balanced');
 
     const nowInit = new Date();
     const initRef = LyraCore.time.getReferenceContext(nowInit, 'realtime', 'realtime');
@@ -3204,7 +3352,6 @@
       dynamicSize: (saved && typeof saved.dynamicSize === 'boolean') ? saved.dynamicSize : true,
       optionsBarExpanded: saved?.optionsBarExpanded !== false,
       wideNow: false,
-      l2Dims: null,
       catPx: 112,
       resolvedSidebarMode: 'full',
       focusConfigCollapsed: (saved && typeof saved.focusConfigCollapsed === 'boolean') ? saved.focusConfigCollapsed : null,
@@ -3261,6 +3408,7 @@
       lastDeletedTask: null,
       schedule: (saved && saved.schedule && saved.schedule.days) ? saved.schedule : createDefaultSchedule(),
       curriculumStatuses: (saved && saved.curriculumStatuses && typeof saved.curriculumStatuses === 'object') ? saved.curriculumStatuses : createDefaultCurriculumStatuses(),
+      importedCurriculum: restoredCurriculum(saved?.importedCurriculum),
       curriculumFilter: 'all',
       selectedCourseCode: null,
       chatHistory: (saved && Array.isArray(saved.chatHistory) && saved.chatHistory.length > 0)
@@ -3273,10 +3421,11 @@
       focusBreakMinutes: (saved && Number.isFinite(saved.focusBreakMinutes)) ? Math.max(1, Math.min(60, Math.round(saved.focusBreakMinutes))) : 6,
       focusTargetTaskId: (saved && saved.focusTargetTaskId) ? Number(saved.focusTargetTaskId) : null,
       focusSpeedMultiplier: 1,
-      dailyStudiedMinutes: (saved && Number.isFinite(saved.dailyStudiedMinutes)) ? saved.dailyStudiedMinutes : 0,
+      ...LyraCore.focus.focusDayTotals(saved, initRef.dateISO),
       dailyGoalMinutes: (saved && Number.isFinite(saved.dailyGoalMinutes)) ? saved.dailyGoalMinutes : 60,
-      completedSessions: (saved && Number.isFinite(saved.completedSessions)) ? saved.completedSessions : 0,
-      focusHistory: (saved && Array.isArray(saved.focusHistory)) ? saved.focusHistory : [],
+      focusHistory: Array.isArray(saved?.focusHistory) ? saved.focusHistory
+        .filter(item => item && Number.isFinite(item.minutes) && item.minutes > 0)
+        .map(item => ({ ...item, date: item.date || saved.focusDay || initRef.dateISO })) : [],
       focusPhase: 'study_part1',
       focusPhaseTotalSeconds: 0,
       focusPhaseRemainingSeconds: 0,
@@ -3315,6 +3464,7 @@
           focusBreakEnabled: appState.focusBreakEnabled,
           focusBreakMinutes: appState.focusBreakMinutes,
           focusTargetTaskId: appState.focusTargetTaskId,
+          focusDay: appState.focusDay,
           dailyStudiedMinutes: appState.dailyStudiedMinutes,
           dailyGoalMinutes: appState.dailyGoalMinutes,
           completedSessions: appState.completedSessions,
@@ -3322,12 +3472,21 @@
           tasks: appState.tasks,
           schedule: appState.schedule,
           curriculumStatuses: appState.curriculumStatuses,
+          importedCurriculum: appState.importedCurriculum,
           chatHistory: appState.chatHistory.slice(-30)
         };
         localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(snapshot));
       } catch (err) {
         console.warn('[Lyra] Error al persistir estado:', err);
       }
+    }
+
+    function refreshFocusDay(now = new Date()) {
+      const date = LyraCore.time.toLocalDateISO(now);
+      if (date === appState.focusDay) return false;
+      Object.assign(appState, LyraCore.focus.focusDayTotals(appState, date));
+      persistAppState();
+      return true;
     }
 
     function getCurrentReferenceTime() {
@@ -4067,7 +4226,8 @@
         const preset = SIZE_PRESETS[appState.notchSize] || SIZE_PRESETS.balanced;
         mode = preset.autoSidebar;
       }
-      if (mode === 'full' && !window.LyraTauriBridge.isTauri && window.innerWidth < 720) mode = 'rail';
+      if (!window.LyraTauriBridge.isTauri && window.innerWidth < 720 && mode === 'full') mode = 'rail';
+      if (!window.LyraTauriBridge.isTauri && window.innerWidth < 390) mode = 'cat';
       return mode;
     }
 
@@ -4083,7 +4243,7 @@
       if (!notch || !v2) return;
 
       const mode = resolveSidebarMode();
-      const px = resolveCatPx(mode);
+      const px = Math.min(resolveCatPx(mode), window.innerWidth < 390 && !window.LyraTauriBridge.isTauri ? 48 : Infinity);
       appState.resolvedSidebarMode = mode;
       appState.catPx = px;
       v2.dataset.sidebarMode = mode;
@@ -4109,7 +4269,6 @@
       const order = ['full', 'rail', 'cat'];
       const current = resolveSidebarMode();
       appState.sidebarMode = order[(order.indexOf(current) + 1) % order.length];
-      applySidebarMode();
       syncNotchSizeClasses();
       persistAppState();
     }
@@ -4124,6 +4283,7 @@
         btn.type = 'button';
         btn.className = 'tab-strip-btn' + (src.classList.contains('active') ? ' active' : '');
         btn.dataset.tab = src.dataset.tab;
+        if (src.hasAttribute('aria-current')) btn.setAttribute('aria-current', 'page');
         btn.title = label;
         btn.setAttribute('aria-label', label);
         const icon = src.querySelector('svg');
@@ -4148,78 +4308,91 @@
       if (lbl) lbl.textContent = collapsed ? 'Personalizar' : 'Ocultar ajustes';
     }
 
-    const SHORT_TABS = ['hoy', 'focus', 'malla', 'ajustes'];
+    const { SHORT_TABS, notchDimensions, sidebarRows } = LyraCore.layout;
 
     function getL2Dims(fitHeight = Infinity) {
-      const preset = SIZE_PRESETS[appState.notchSize] || SIZE_PRESETS.balanced;
-      const presetWidth = appState.wideNow ? preset.wideW : preset.w;
-      const presetHeight = appState.wideNow ? preset.wideH : preset.h;
-      if (!appState.dynamicSize) return { w: presetWidth, h: presetHeight };
-
-      const mode = resolveSidebarMode();
-      const sidebarWidth = mode === 'full' ? 228 : resolveCatPx(mode) + 30;
-      const referenceWidth = preset.autoSidebar === 'full' ? 228 : 84;
-      return {
-        w: Math.max(440, presetWidth + Math.min(0, sidebarWidth - referenceWidth)),
-        h: Math.min(presetHeight, Math.max(fitHeight, 210))
-      };
+      const preset = SIZE_PRESETS[appState.notchSize];
+      const mode = appState.resolvedSidebarMode;
+      return notchDimensions(preset, {
+        wide: appState.wideNow,
+        dynamic: appState.dynamicSize,
+        sidebarWidth: mode === 'full' ? 228 : appState.catPx + 30,
+        fitHeight
+      });
     }
 
-    function measureFitHeight() {
-      const panel = document.getElementById(`tab-${appState.activeTab}`);
-      const main = panel.parentElement;
-      const topbar = document.querySelector('.level2-topbar');
+    function measureFitHeight(panel, nav, rowsHeight) {
+      const [main, topbar] = [panel.parentElement, document.querySelector('.level2-topbar')];
       const sidebar = document.querySelector('.notch-sidebar');
-      const drawer = document.getElementById('sidebarOptionsDrawer');
-      const nav = document.getElementById('sidebarNav');
       const padding = element => {
         const style = getComputedStyle(element);
         return parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       };
-      const contentHeight = panel.offsetHeight + padding(main) + topbar.offsetHeight;
+      const contentHeight = panel.getBoundingClientRect().height + padding(main) + topbar.offsetHeight;
+      const drawer = document.getElementById('sidebarOptionsDrawer');
+      const toggle = document.getElementById('toggleOptionsBarBtn');
       const navHeight = appState.resolvedSidebarMode === 'cat' ? 0 :
         parseFloat(getComputedStyle(drawer).marginTop) +
-        document.getElementById('toggleOptionsBarBtn').offsetHeight + 6 +
-        Math.min(nav.scrollHeight, parseFloat(nav.style.maxHeight) || Infinity);
+        (toggle.hidden ? 0 : toggle.offsetHeight + parseFloat(getComputedStyle(toggle).marginBottom)) +
+        Math.min(nav.scrollHeight, rowsHeight);
       const sidebarHeight = padding(sidebar) + sidebar.querySelector('.sidebar-mascot-block').offsetHeight + navHeight;
-      return Math.ceil(Math.max(contentHeight, sidebarHeight)) + 2;
+      return Math.max(contentHeight, sidebarHeight) + 2;
     }
 
-    function applyL2Dims() {
+    function keepActiveInView(nav, horizontal = false) {
+      const active = nav.querySelector('.active');
+      if (!active || !nav.clientHeight) return;
+      const bounds = nav.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (horizontal) {
+        if (item.left < bounds.left) nav.scrollLeft += item.left - bounds.left;
+        if (item.right > bounds.right) nav.scrollLeft += item.right - bounds.right;
+      } else {
+        if (item.top < bounds.top) nav.scrollTop += item.top - bounds.top;
+        if (item.bottom > bounds.bottom) nav.scrollTop += item.bottom - bounds.bottom;
+      }
+    }
+
+    function applyL2Dims(revealActive = false) {
       const notch = document.getElementById('lyraNotch');
       const nav = document.getElementById('sidebarNav');
       const toggle = document.getElementById('toggleOptionsBarBtn');
-      const fixed = !appState.dynamicSize;
-      document.querySelectorAll('#sizeModeGroup .seg-btn').forEach(x => x.classList.toggle('active', (x.dataset.dyn === '1') === appState.dynamicSize));
-      toggle.disabled = fixed;
-      toggle.setAttribute('aria-expanded', String(fixed || appState.optionsBarExpanded));
+      const dynamic = appState.dynamicSize;
+      const tab = appState.activeTab;
+      const visible = appState.notchLevel === 2 && !document.getElementById('viewLevel2').classList.contains('hidden');
+      const rows = visible ? sidebarRows({ dynamic, tab, mode: appState.resolvedSidebarMode, expanded: appState.optionsBarExpanded }) : 0;
+      const badge = document.getElementById('currentSizeDimensionsBadge');
+      toggle.hidden = !dynamic || tab === 'ajustes';
+      toggle.setAttribute('aria-expanded', String(!dynamic || appState.optionsBarExpanded));
+      document.querySelectorAll('#sizeModeGroup .seg-btn').forEach(button => {
+        const selected = (button.dataset.dyn === '1') === dynamic;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+
       const tauri = window.LyraTauriBridge.isTauri;
       const preset = getL2Dims();
-      notch.style.setProperty('--l2-w', tauri ? `${preset.w}px` : `min(${preset.w}px, 96vw)`);
-      const visible = appState.notchLevel === 2 && !document.getElementById('viewLevel2').classList.contains('hidden');
-      nav.style.removeProperty('max-height');
-      if (visible && !fixed && appState.resolvedSidebarMode !== 'cat' && appState.activeTab !== 'ajustes') {
-        const rows = !appState.optionsBarExpanded ? 2 : (SHORT_TABS.includes(appState.activeTab) ? 3 : 0);
-        if (rows) {
-          const rowHeight = nav.firstElementChild.getBoundingClientRect().height;
-          const gap = parseFloat(getComputedStyle(nav).rowGap);
-          nav.style.maxHeight = `${Math.ceil(rows * rowHeight + (rows - 1) * gap + 4)}px`;
-        }
+      const width = tauri ? preset.w : Math.min(preset.w, Math.floor(window.innerWidth * 0.96));
+      notch.style.setProperty('--l2-w', `${width}px`);
+      const navStyle = getComputedStyle(nav);
+      const rowsHeight = rows ?
+        Math.ceil(rows * parseFloat(navStyle.getPropertyValue('--nav-row')) + (rows - 1) * parseFloat(navStyle.rowGap) +
+          parseFloat(navStyle.paddingTop) + parseFloat(navStyle.paddingBottom)) : Infinity;
+      nav.style.maxHeight = rows ? `${rowsHeight}px` : '';
+
+      const fitHeight = visible && dynamic && SHORT_TABS.includes(tab) ?
+        measureFitHeight(document.getElementById(`tab-${tab}`), nav, rowsHeight) : Infinity;
+      const dims = getL2Dims(fitHeight);
+      const height = tauri ? dims.h : Math.min(dims.h, Math.floor(window.innerHeight * 0.88));
+      notch.style.setProperty('--l2-h', `${height}px`);
+      const text = `${width} × ${height} px`;
+      if (badge.textContent !== text) badge.textContent = text;
+      if (visible && revealActive) {
+        keepActiveInView(nav);
+        keepActiveInView(document.getElementById('compactTabStrip'), true);
       }
-      const dims = visible && !fixed && SHORT_TABS.includes(appState.activeTab) ? getL2Dims(measureFitHeight()) : preset;
-      appState.l2Dims = dims;
-      notch.style.setProperty('--l2-h', tauri ? `${dims.h}px` : `min(${dims.h}px, 88vh)`);
-      document.getElementById('currentSizeDimensionsBadge').textContent = `${dims.w} × ${dims.h} px`;
-      const active = nav.querySelector('.nav-btn.active');
-      if (visible && active && nav.clientHeight) {
-        // Ajustar solo el scroll lateral, incluso mientras cambia la altura del notch.
-        const bounds = nav.getBoundingClientRect();
-        const item = active.getBoundingClientRect();
-        if (item.top < bounds.top) nav.scrollTop -= bounds.top - item.top;
-        if (item.bottom > bounds.bottom) nav.scrollTop += item.bottom - bounds.bottom;
-      }
-      updateSidebarScrollMasks();
       const level = appState.noticeActive && appState.notchLevel < 2 ? 1 : appState.notchLevel;
+      updateSidebarScrollMasks();
       window.LyraTauriBridge.syncNotchWindowSize(level, dims);
     }
 
@@ -4239,7 +4412,7 @@
 
       applySidebarMode();
       syncFocusConfigCollapsedUI();
-      applyL2Dims();
+      applyL2Dims(true);
       setTimeout(refreshViewportCache, 540);
     }
 
@@ -4249,6 +4422,11 @@
       n.classList.toggle('is-minimal', mini);
       n.classList.toggle('ctx-app', mini && Boolean(appState.ctxApp));
       if (!mini) n.classList.remove('peek');
+      if (mini && appState.hoverEnterTimer) {
+        clearTimeout(appState.hoverEnterTimer);
+        appState.hoverEnterTimer = null;
+      }
+      if (mini && appState.notchLevel === 1) setNotchLevel(0);
       document.querySelectorAll('#ctxModeGroup .seg-btn').forEach(b => b.classList.toggle('active', (b.dataset.ctx === 'app') === Boolean(appState.ctxApp)));
       renderActiveCatCanvas();
       if (!skipBridge) syncNotchSizeClasses();
@@ -4257,6 +4435,7 @@
 
     function setNotchLevel(newLevel) {
       const prevLevel = appState.notchLevel;
+      if (newLevel === 1 && !appState.showCatComments) newLevel = 0;
       appState.notchLevel = newLevel;
       const notch = document.getElementById('lyraNotch');
       const v0 = document.getElementById('viewLevel0');
@@ -4449,7 +4628,7 @@
       document.getElementById('taskCounterBadge').textContent = String(pendingList.length);
       document.getElementById('hoyPendingBreakdown').textContent = overdueCount > 0
         ? `${overdueCount} vencida(s) · ${highCount} alta`
-        : (pendingList.length === 0 ? 'Todo al día' : `${highCount} prioridad alta`);
+        : (pendingList.length === 0 ? 'Todo al día' : `${highCount} alta`);
       document.getElementById('hoyDailyFocusChip').textContent = `${appState.dailyStudiedMinutes}/${appState.dailyGoalMinutes}m Focus`;
       document.getElementById('hoyClockReferenceChip').textContent = `${ref.isSimulated ? 'Sim' : 'Ref'} · ${DAY_FULL_NAMES[ref.dayKey]} ${ref.timeLabel}`;
 
@@ -4470,6 +4649,7 @@
       if (nextTask) {
         const dueState = LyraCore.tasks.getTaskDueStatus(nextTask, ref);
         titleEl.textContent = nextTask.title;
+        titleEl.title = nextTask.title;
         deadlineEl.textContent = (dueState === 'overdue' ? 'Vencida · ' : dueState === 'today' ? 'Hoy · ' : '') + formatDeadlineShort(nextTask.deadline);
         deadlineEl.className = dueState === 'overdue' ? 'hoy-card-meta rose' : 'hoy-card-meta';
         badgeEl.classList.remove('hidden', 'prio-alta', 'prio-media', 'prio-baja');
@@ -4478,6 +4658,7 @@
         btnFocusNext.classList.remove('hidden');
       } else {
         titleEl.textContent = 'Sin entregas con fecha límite';
+        titleEl.removeAttribute('title');
         deadlineEl.textContent = '—';
         deadlineEl.className = 'hoy-card-meta';
         badgeEl.classList.add('hidden');
@@ -4485,7 +4666,9 @@
       }
 
       const classStatus = LyraCore.schedule.computeNextClassStatus(appState.schedule, ref);
-      document.getElementById('hoyNextClassName').textContent = classStatus.title;
+      const classTitle = document.getElementById('hoyNextClassName');
+      classTitle.textContent = classStatus.title;
+      classTitle.title = classStatus.title;
       const clsTimeEl = document.getElementById('hoyNextClassTime');
       clsTimeEl.textContent = classStatus.timeText;
       clsTimeEl.className = (classStatus.status === 'finished' || classStatus.status === 'empty') ? 'hoy-card-meta' : 'hoy-card-meta emerald';
@@ -4825,6 +5008,43 @@
     }
 
     // ---- Malla Curricular Interactiva ----
+    function renderCurriculum() {
+      const plan = appState.importedCurriculum;
+      const demo = document.getElementById('demoCurriculum');
+      const imported = document.getElementById('importedLyraCurriculum');
+      const restore = document.getElementById('btnRestoreDemoCurriculum');
+      const subtitle = document.getElementById('mallaNodeInsight');
+      demo.classList.toggle('hidden', Boolean(plan));
+      imported.classList.toggle('hidden', !plan);
+      restore.classList.toggle('hidden', !plan);
+      if (!plan) {
+        imported.replaceChildren();
+        subtitle.textContent = 'Plan de ejemplo · Ingeniería en Inteligencia Artificial';
+        renderCurriculumGraph();
+        return;
+      }
+
+      subtitle.textContent = 'Malla local · ' + plan.name;
+      const cycles = Map.groupBy(plan.rows, course => Number(course.cycle));
+      const total = plan.rows.reduce((sum, course) => sum + Number(course.credits), 0);
+      document.getElementById('mallaProgressLabel').textContent = `${plan.rows.length} cursos · ${total.toLocaleString('es-PE')} cr`;
+      imported.replaceChildren();
+      for (const [cycle, courses] of [...cycles].sort(([a], [b]) => a - b)) {
+        const group = createEl('details', 'malla-cycle');
+        group.open = cycles.size === 1;
+        const name = cycle === 0 ? 'Formación adicional' : `Ciclo ${cycle}`;
+        const list = createEl('ul', 'malla-course-list');
+        for (const course of courses) {
+          const item = createEl('li', '', course.code ? `${course.code} · ${course.name}` : course.name);
+          const requirement = course.requirements || 'Requisitos por verificar';
+          item.append(createEl('span', 'malla-course-meta', `${course.credits} cr · ${requirement}`));
+          list.append(item);
+        }
+        group.append(createEl('summary', '', `${name} · ${courses.length}`), list);
+        imported.append(group);
+      }
+    }
+
     function renderCurriculumGraph() {
       const svg = document.getElementById('curriculumGraph');
       if (!svg) return;
@@ -5144,11 +5364,10 @@
       document.getElementById('focusSpeed30xBtn').classList.toggle('active', appState.focusSpeedMultiplier === 30);
 
       const histEl = document.getElementById('focusHistoryList');
-      if (histEl) {
-        histEl.textContent = appState.focusHistory.length > 0
-          ? `Sesiones hoy (${appState.completedSessions}): ${appState.focusHistory.slice(0, 3).map(h => `${h.minutes}m${h.taskTitle ? ` (${h.taskTitle.slice(0, 14)})` : ''}`).join(' · ')}`
-          : 'Completa tu primera sesión hoy para registrar racha.';
-      }
+      const today = appState.focusHistory.filter(item => item.date === appState.focusDay);
+      histEl.textContent = today.length > 0
+        ? `Sesiones hoy (${appState.completedSessions}): ${today.slice(0, 3).map(h => `${h.minutes}m${h.taskTitle ? ` (${String(h.taskTitle).slice(0, 14)})` : ''}`).join(' · ')}`
+        : 'Aún no has completado una sesión hoy.';
 
       updateFocusBorderProgress();
       applyStateVisualBadges(animMachine.currentState);
@@ -5238,13 +5457,18 @@
       document.getElementById('pomodoroToggleBtn').textContent = 'Iniciar';
       playFocusChime('complete');
 
+      const now = new Date();
+      refreshFocusDay(now);
       const studiedNow = appState.focusStudyMinutes;
       appState.completedSessions += 1;
       appState.dailyStudiedMinutes += studiedNow;
 
       let targetTask = appState.focusTargetTaskId ? appState.tasks.find(t => t.id === appState.focusTargetTaskId) : null;
       if (targetTask) targetTask.focusMinutesSpent = (targetTask.focusMinutesSpent || 0) + studiedNow;
-      appState.focusHistory.unshift({ minutes: studiedNow, taskTitle: targetTask ? targetTask.title : '', at: getCurrentReferenceTime().timeLabel });
+      appState.focusHistory.unshift({
+        minutes: studiedNow, taskTitle: targetTask?.title || '', date: appState.focusDay,
+        at: LyraCore.time.minutesToHHMM(now.getHours() * 60 + now.getMinutes())
+      });
 
       appState.focusPhase = plan.hasBreak ? 'study_part1' : 'study_single';
       appState.focusPhaseTotalSeconds = plan.part1Sec;
@@ -5380,7 +5604,12 @@
 
     function switchTab(tabName) {
       appState.activeTab = tabName;
-      document.querySelectorAll('#sidebarNav .nav-btn, #compactTabStrip .tab-strip-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+      document.querySelectorAll('#sidebarNav .nav-btn, #compactTabStrip .tab-strip-btn').forEach(btn => {
+        const selected = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', selected);
+        if (selected) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
       document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
       const targetPanel = document.getElementById(`tab-${tabName}`);
       if (targetPanel) targetPanel.classList.remove('hidden');
@@ -5392,11 +5621,8 @@
       if (tabName === 'tareas') renderTasks();
       if (tabName === 'horario') renderScheduleContent();
       if (tabName === 'focus') { syncCourseDropdowns(); updatePomodoroDisplay(); }
-      if (tabName === 'malla') renderCurriculumGraph();
-      if (tabName === 'asistente') {
-        document.getElementById('advisorModeBadge').textContent = appState.isOffline ? 'Local · Offline' : 'Study Advisor';
-        renderChatHistory();
-      }
+      if (tabName === 'malla') renderCurriculum();
+      if (tabName === 'asistente') renderChatHistory();
       syncNotchSizeClasses();
       if (animMachine.lockUntil === 0) requestCatState(resolveDefaultRestingState());
     }
@@ -5501,7 +5727,6 @@
         { label: 'Cambiar vista lateral (Completa / Compacta / Solo gato)', hint: 'Layout', run: () => cycleSidebarMode() },
         { label: 'Tamaño Mini (500×320)', hint: 'Escala', run: () => { appState.notchSize = 'mini'; persistAppState(); syncNotchSizeClasses(); } },
         { label: 'Tamaño Equilibrado (820×465)', hint: 'Escala', run: () => { appState.notchSize = 'balanced'; persistAppState(); syncNotchSizeClasses(); } },
-        { label: 'Alternar red En línea / Sin conexión', hint: 'Red', run: () => toggleNetworkMode() },
         { label: 'Bloquear sesión por privacidad', hint: 'Seguridad', run: () => lockSessionNow() },
         { label: 'Abrir Lab / Pruebas QA', hint: 'QA', run: () => { switchTab('ajustes'); setQaLabOpen(true); } }
       ];
@@ -5573,32 +5798,18 @@
       if (m) m.classList.add('hidden');
     }
 
-    function toggleNetworkMode(forceOffline = null) {
-      appState.isOffline = forceOffline !== null ? forceOffline : !appState.isOffline;
-      const btn = document.getElementById('networkToggleBtn');
-      const dot = document.getElementById('networkToggleDot');
-      const label = document.getElementById('networkToggleLabel');
-      const badge1 = document.getElementById('netBadgeLevel1');
-      const wifiIcon = document.getElementById('taskbarWifiIcon');
-
-      if (appState.isOffline) {
-        btn.className = 'btn-net-toggle offline'; dot.className = 'status-dot dot-zinc'; label.textContent = 'Sin conexión';
-        badge1.className = 'badge-net badge-net-offline'; badge1.textContent = 'OFFLINE';
-        wifiIcon.setAttribute('stroke', '#71717a');
-        requestCatState('offline', { forceOverrideSleep: true });
-      } else {
-        btn.className = 'btn-net-toggle online'; dot.className = 'status-dot dot-emerald'; label.textContent = 'En línea';
-        badge1.className = 'badge-net badge-net-online'; badge1.textContent = 'ONLINE';
-        wifiIcon.setAttribute('stroke', '#34d399');
-        requestCatState('calm_wake', { lockMs: 1500, forceOverrideSleep: true, nextAfterLock: resolveDefaultRestingState() });
-      }
-      if (appState.activeTab === 'asistente') {
-        document.getElementById('advisorModeBadge').textContent = appState.isOffline ? 'Local · Offline' : 'Study Advisor';
-      }
+    function syncNetworkStatus() {
+      appState.isOffline = navigator.onLine === false;
+      const status = document.getElementById('networkStatus');
+      const label = appState.isOffline ? 'Sin conexión de red' : 'Conexión de red disponible';
+      status.title = label;
+      status.setAttribute('aria-label', label);
+      document.getElementById('taskbarWifiIcon').setAttribute('stroke', appState.isOffline ? '#71717a' : '#34d399');
     }
 
     function updateWindowsClock() {
       const now = new Date();
+      if (refreshFocusDay(now)) updatePomodoroDisplay();
       const timePart = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
       const dayPart = now.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
       const datePart = now.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -5606,7 +5817,7 @@
       document.getElementById('winClockTime').textContent = `${dayPart} ${timePart}`;
       document.getElementById('winClockDate').textContent = datePart;
       const sub = document.getElementById('hoyDateSubtitle');
-      if (sub) sub.textContent = `${fullDatePart.charAt(0).toUpperCase() + fullDatePart.slice(1)} · Resumen inmediato`;
+      if (sub) sub.textContent = `${fullDatePart.charAt(0).toUpperCase() + fullDatePart.slice(1)}`;
       syncHoySection();
     }
 
@@ -5730,7 +5941,7 @@
       // Lateral: scroll suave con actualización de máscara y navegación directa
       document.getElementById('toggleOptionsBarBtn').addEventListener('click', () => {
         appState.optionsBarExpanded = !appState.optionsBarExpanded;
-        applyL2Dims();
+        applyL2Dims(true);
         persistAppState();
       });
       const sidebarNav = document.getElementById('sidebarNav');
@@ -5830,9 +6041,6 @@
       document.getElementById('catCanvasHoverSlot').addEventListener('mouseleave', () => {
         appState.isPettingCat = false; applyStateVisualBadges(animMachine.currentState);
       });
-
-      document.getElementById('networkToggleBtn').addEventListener('click', () => toggleNetworkMode());
-      document.getElementById('taskbarWifiBtn').addEventListener('click', () => toggleNetworkMode());
 
       // HOY
       document.getElementById('cardHoyPending').addEventListener('click', () => switchTab('tareas'));
@@ -6120,6 +6328,38 @@
       });
 
       // MALLA CURRICULAR
+      let curriculumWrite = 0;
+      const curriculumInput = document.getElementById('lyraCurriculumFile');
+      const curriculumNotice = document.getElementById('lyraCurriculumNotice');
+      document.getElementById('btnImportLyraCurriculum').addEventListener('click', () => curriculumInput.click());
+      curriculumInput.addEventListener('change', async () => {
+        const file = curriculumInput.files[0];
+        if (!file) return;
+        const request = ++curriculumWrite;
+        curriculumInput.value = '';
+        try {
+          if (file.size > portalCurriculum.MAX_SOURCE * 4) throw new Error('El archivo Markdown es demasiado grande.');
+          const rows = readPortalCurriculum(await file.text());
+          if (request !== curriculumWrite) return;
+          appState.importedCurriculum = { name: file.name, rows };
+          persistAppState();
+          renderCurriculum();
+          curriculumNotice.textContent = 'Malla importada en este dispositivo.';
+          curriculumNotice.classList.remove('error');
+        } catch (err) {
+          if (request !== curriculumWrite) return;
+          curriculumNotice.textContent = err.message;
+          curriculumNotice.classList.add('error');
+        }
+      });
+      document.getElementById('btnRestoreDemoCurriculum').addEventListener('click', () => {
+        curriculumWrite++;
+        appState.importedCurriculum = null;
+        curriculumNotice.textContent = '';
+        curriculumNotice.classList.remove('error');
+        persistAppState();
+        renderCurriculum();
+      });
       document.getElementById('mallaFilterGroup').addEventListener('click', (e) => {
         const b = e.target.closest('[data-mfilter]');
         if (!b) return;
@@ -6145,7 +6385,7 @@
         showNotchFeedback(`Tarea de ${c.code} añadida`, false, { title: 'Malla → Tareas', icon: '✓' });
       });
       document.getElementById('curriculumGraph').addEventListener('mouseleave', () => {
-        document.getElementById('mallaNodeInsight').textContent = 'Ingeniería en Inteligencia Artificial · Haz clic en un curso para gestionar su estado';
+        if (!appState.importedCurriculum) document.getElementById('mallaNodeInsight').textContent = 'Plan de ejemplo · Ingeniería en Inteligencia Artificial';
         appState.overrideGazeX = null; appState.overrideGazeY = null;
       });
 
@@ -6169,6 +6409,7 @@
               refCtx: getCurrentReferenceTime(),
               tasks: appState.tasks,
               schedule: appState.schedule,
+              importedCurriculum: Boolean(appState.importedCurriculum),
               curriculum: LyraCore.curriculum.computeCurriculumState(DEFAULT_CURRICULUM, appState.curriculumStatuses),
               focus: { dailyStudiedMinutes: appState.dailyStudiedMinutes, dailyGoalMinutes: appState.dailyGoalMinutes }
             };
@@ -6219,13 +6460,13 @@
         const btn = e.target.closest('.seg-btn');
         if (!btn || !SIDEBAR_MODES.includes(btn.dataset.sidebarMode)) return;
         appState.sidebarMode = btn.dataset.sidebarMode;
-        applySidebarMode(); syncNotchSizeClasses(); persistAppState();
+        syncNotchSizeClasses(); persistAppState();
       });
       document.getElementById('catSizeGroup').addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn || !CAT_SIZES.includes(btn.dataset.catSize)) return;
         appState.catSize = btn.dataset.catSize;
-        applySidebarMode(); syncNotchSizeClasses(); persistAppState();
+        syncNotchSizeClasses(); persistAppState();
       });
 
       const catCommentsBtn = document.getElementById('catCommentsToggleBtn');
@@ -6288,11 +6529,18 @@
         if (!f) return;
         try {
           const parsed = JSON.parse(await f.text());
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Respaldo inválido');
+          const imported = restoredCurriculum(parsed.importedCurriculum);
+          if (parsed.importedCurriculum != null && !imported) throw new Error('Malla inválida');
           if (Array.isArray(parsed.tasks)) appState.tasks = parsed.tasks;
           if (parsed.schedule && parsed.schedule.days) appState.schedule = parsed.schedule;
           if (parsed.curriculumStatuses) appState.curriculumStatuses = parsed.curriculumStatuses;
+          if (Object.hasOwn(parsed, 'importedCurriculum')) {
+            curriculumWrite++;
+            appState.importedCurriculum = imported;
+          }
           persistAppState();
-          renderTasks(); renderScheduleContent(); renderCurriculumGraph(); syncHoySection();
+          renderTasks(); renderScheduleContent(); renderCurriculum(); syncHoySection();
           showNotchFeedback('Datos restaurados desde JSON', false, { title: 'Respaldo importado', icon: '✓' });
         } catch (_) {
           showNotchFeedback('Archivo JSON inválido', true, { title: 'Error de respaldo', icon: '⚠️' });
@@ -6335,25 +6583,30 @@
         document.getElementById('desktopHelperBar').classList.toggle('hidden');
       };
       document.getElementById('btnToggleDesktopHelper').addEventListener('click', toggleDesktopHelper);
-      document.getElementById('btnTaskbarQaToggle').addEventListener('click', toggleDesktopHelper);
 
       document.getElementById('btnResetDemoData').addEventListener('click', () => {
+        curriculumWrite++;
         localStorage.removeItem(STORAGE_STATE_KEY);
         LEGACY_KEYS.forEach(key => localStorage.removeItem(key));
         appState.tasks = createDefaultTasks();
         appState.schedule = createDefaultSchedule();
         appState.curriculumStatuses = createDefaultCurriculumStatuses();
+        appState.importedCurriculum = null;
+        curriculumNotice.textContent = '';
+        curriculumNotice.classList.remove('error');
         appState.notchSize = 'balanced'; appState.sidebarMode = 'auto'; appState.catSize = 'auto';
         appState.focusConfigCollapsed = null; appState.showCatComments = true; appState.ctxApp = false;
         appState.optionsBarExpanded = true;
         appState.dynamicSize = true; appState.autoCollapse = true; appState.focusSoundEnabled = true;
         appState.simulatedClock = 'realtime'; appState.simulatedDayKey = 'realtime';
         appState.dailyStudiedMinutes = 0; appState.dailyGoalMinutes = 60; appState.completedSessions = 0; appState.focusHistory = [];
+        appState.focusDay = LyraCore.time.toLocalDateISO(new Date());
+        appState.focusTargetTaskId = null;
         document.getElementById('simulatedClockSelect').value = 'realtime';
         document.getElementById('simulatedDaySelect').value = 'realtime';
         catCommentsBtn.classList.add('on'); autoCollapseBtn.classList.add('on'); focusSoundSetBtn.classList.add('on');
         syncMinimalMode(); applyCustomFocusConfig({ studyMinutes: 30, breakEnabled: true, breakMinutes: 6 });
-        syncNotchSizeClasses(); renderTasks(); renderScheduleContent(); renderCurriculumGraph(); syncHoySection();
+        syncNotchSizeClasses(); renderTasks(); renderScheduleContent(); renderCurriculum(); syncHoySection();
         showNotchFeedback('Datos y ajustes restablecidos', false, { title: 'Demo restaurada', icon: '↺' });
       });
 
@@ -6402,11 +6655,14 @@
       refreshViewportCache();
       buildCompactTabStrip();
       bindAllEvents();
+      syncNetworkStatus();
+      window.addEventListener('online', syncNetworkStatus);
+      window.addEventListener('offline', syncNetworkStatus);
       setupDragAndDrop();
       syncNotchSizeClasses();
       renderTasks();
       renderScheduleContent();
-      renderCurriculumGraph();
+      renderCurriculum();
       renderChatHistory();
       updatePomodoroDisplay();
       updateWindowsClock();
@@ -6415,7 +6671,7 @@
       wakeRenderLoop();
       if (typeof ResizeObserver !== 'undefined') {
         const observer = new ResizeObserver(() => {
-          if (appState.notchLevel === 2 && appState.dynamicSize) applyL2Dims();
+          if (appState.notchLevel === 2 && appState.dynamicSize && SHORT_TABS.includes(appState.activeTab)) applyL2Dims();
         });
         SHORT_TABS.forEach(tab => observer.observe(document.getElementById(`tab-${tab}`)));
       }

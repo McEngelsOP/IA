@@ -279,10 +279,10 @@ def run_e2e():
           toggle.click();
           const collapsed = parseFloat(nav.style.maxHeight);
           switchTab('tareas');
-          const tall = appState.l2Dims.h;
+          const tall = parseFloat(document.getElementById('lyraNotch').style.getPropertyValue('--l2-h'));
           document.querySelector('#sizeModeGroup [data-dyn="0"]').click();
           const saved = JSON.parse(localStorage.getItem('lyra_notch_state_v2'));
-          return { expanded, collapsed, tall, fixed: appState.l2Dims,
+          return { expanded, collapsed, tall, fixed: getL2Dims(),
                    fixedNav: nav.style.maxHeight === '', dynamicSize: saved.dynamicSize,
                    contextSaved: Object.hasOwn(saved, 'ctxApp') };
         """)

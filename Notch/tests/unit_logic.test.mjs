@@ -1,17 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { curriculumMarkdown } from '../../src/features/institutions/curriculumMarkdown.js';
+import { portalPath } from '../../src/app/navigation.js';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 
-const HTML_PATH = path.resolve(process.cwd(), 'lyra_campus_windows_11_v3.html');
+const HTML_PATH = new URL('../lyra_campus_windows_11_v3.html', import.meta.url);
 
 function readHtml() {
   return fs.readFileSync(HTML_PATH, 'utf8');
 }
 
-function loadLyraCoreFromHtml() {
+function loadNotchFromHtml(entries = []) {
   const html = readHtml();
   const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(scriptMatch, 'Debe existir un bloque <script> en el HTML');
@@ -44,7 +47,7 @@ function loadLyraCoreFromHtml() {
     scrollTop: 0
   });
 
-  const store = new Map();
+  const store = new Map(entries);
   const fakeWindow = {
     innerWidth: 1280,
     innerHeight: 820,
@@ -97,7 +100,11 @@ function loadLyraCoreFromHtml() {
 
   vm.runInContext('globalThis.window = globalThis.self = globalThis;', ctx);
   vm.runInContext(scriptMatch[1], ctx);
-  return ctx.window.LyraCore;
+  return ctx;
+}
+
+function loadLyraCoreFromHtml() {
+  return loadNotchFromHtml().LyraCore;
 }
 
 // Helper para construir un .xlsx real (ZIP store) en memoria para probar extractRowsFromXlsxBuffer
@@ -356,4 +363,128 @@ test('Advisor: responde con datos reales de tareas, huecos futuros y malla', () 
 
   const r2 = core.advisor.computeStudyAdvisorResponse('Buscar hueco libre para estudiar', snapshot);
   assert.match(r2.text, /12:00.*14:00|120 min/);
+});
+
+const viewportFitCases = [
+  { label: 'altura mínima', fitHeight: 44, expected: 210 },
+  { label: 'redondeo del contenido', fitHeight: 271.2, expected: 272 },
+  { label: 'altura máxima', fitHeight: 900, expected: 465 },
+  { label: 'contenido sin medir', fitHeight: Infinity, expected: 465 }
+];
+for (const { label, fitHeight, expected } of viewportFitCases) {
+  test('Nivel 2 dinámico · ' + label, () => {
+    const { layout, constants } = loadLyraCoreFromHtml();
+    const dims = layout.notchDimensions(constants.SIZE_PRESETS.balanced, { dynamic: true, sidebarWidth: 84, fitHeight });
+    assert.equal(dims.h, expected);
+    assert.equal(dims.w, 676);
+  });
+}
+
+test('Nivel 2 · seis presets, anchos laterales y tamaño fijo o panorámico', () => {
+  const { layout, constants } = loadLyraCoreFromHtml();
+  for (const preset of Object.values(constants.SIZE_PRESETS)) {
+    for (const wide of [false, true]) {
+      const maxWidth = wide ? preset.wideW : preset.w;
+      const maxHeight = wide ? preset.wideH : preset.h;
+      for (const sidebarWidth of [0, 64, 84, 94, 228, 400]) {
+        const fit = layout.notchDimensions(preset, { wide, dynamic: true, sidebarWidth, fitHeight: 280 });
+        const fixed = layout.notchDimensions(preset, { wide, dynamic: false, sidebarWidth, fitHeight: 280 });
+        assert.ok(fit.w >= 440 && fit.w <= maxWidth);
+        assert.equal(fit.h, 280);
+        assert.equal(fixed.w, maxWidth);
+        assert.equal(fixed.h, maxHeight);
+      }
+    }
+  }
+});
+
+test('Ventana lateral · reglas de las siete pestañas, expansión y modo fijo', () => {
+  const { layout } = loadLyraCoreFromHtml();
+  for (const tab of ['hoy', 'focus', 'malla', 'ajustes', 'tareas', 'horario', 'asistente']) {
+    for (const mode of ['full', 'rail', 'cat']) {
+      for (const expanded of [false, true]) {
+        for (const dynamic of [false, true]) {
+          const hasWindow = dynamic && mode !== 'cat' && tab !== 'ajustes';
+          const short = ['hoy', 'focus', 'malla'].includes(tab);
+          const expected = hasWindow ? (!expanded ? 2 : short ? 3 : 0) : 0;
+          assert.equal(layout.sidebarRows({ dynamic, tab, mode, expanded }), expected);
+        }
+      }
+    }
+  }
+});
+
+test('Persistencia · prefiere v2, conserva Fijo y descarta el contexto', () => {
+  const ctx = loadNotchFromHtml([
+    ['lyra_notch_state_v2', JSON.stringify({ dynamicSize: false, ctxApp: true, notchSize: 'subtle', optionsBarExpanded: false })],
+    ['lyra_notch_state_v3', JSON.stringify({ dynamicSize: true })]
+  ]);
+  const state = vm.runInContext('appState', ctx);
+  assert.equal(state.dynamicSize, false);
+  assert.equal(state.ctxApp, false);
+  assert.equal(state.notchSize, 'subtle');
+  assert.equal(state.optionsBarExpanded, false);
+});
+
+test('Persistencia · recupera datos beta si v2 está dañado', () => {
+  const ctx = loadNotchFromHtml([
+    ['lyra_notch_state_v2', '{incompleto'],
+    ['lyra_notch_state_v3', JSON.stringify({ notchSize: 'small', dynamicSize: false })]
+  ]);
+  assert.equal(vm.runInContext('appState.notchSize', ctx), 'light');
+  assert.equal(vm.runInContext('appState.dynamicSize', ctx), false);
+});
+
+test('Persistencia · tamaños desconocidos vuelven a Equilibrado', () => {
+  const ctx = loadNotchFromHtml([['lyra_notch_state_v2', '{"notchSize":"constructor"}']]);
+  assert.equal(vm.runInContext('appState.notchSize', ctx), 'balanced');
+});
+
+test('Malla · importa el Markdown producido por el portal y conserva los datos literales', () => {
+  const ctx = loadNotchFromHtml();
+  const rows = [
+    { code: '001', name: 'Cálculo', credits: '3.5', cycle: '1', type: 'curso', requirements: '' },
+    { code: '', name: 'Seminario', credits: '0', cycle: '0', type: 'taller', requirements: 'Por verificar' },
+    { code: '002', name: 'Álgebra', credits: '4', cycle: '2', type: 'curso', requirements: '001, 40 créditos' }
+  ];
+  const markdown = curriculumMarkdown({ university: 'ESAN', career: 'Ingeniería en IA', rows });
+  assert.deepEqual(structuredClone(ctx.readPortalCurriculum('\ufeff' + markdown)), rows);
+});
+
+test('Malla · rechaza archivos vacíos, notas anexas, códigos duplicados o créditos inválidos', () => {
+  const ctx = loadNotchFromHtml();
+  const row = { code: '001', name: 'Cálculo', credits: '4', cycle: '1', type: 'curso', requirements: '' };
+  const render = rows => curriculumMarkdown({ university: 'ESAN', career: 'Ingeniería en IA', rows });
+  assert.throws(() => ctx.readPortalCurriculum(''), /entre 1 y 400 cursos/);
+  assert.throws(() => ctx.readPortalCurriculum(render([row]) + '\nNotas anexas'), /sin notas/);
+  assert.throws(() => ctx.readPortalCurriculum(render([row, row])), /único/);
+  assert.throws(() => ctx.readPortalCurriculum(render([{ ...row, credits: '99' }])), /créditos/);
+});
+
+test('Malla · parser sincronizado y enlaces a rutas reales del portal', () => {
+  const script = fileURLToPath(new URL('../scripts/sync-curriculum-parser.mjs', import.meta.url));
+  execFileSync(process.execPath, [script, '--check']);
+  const html = readHtml();
+  for (const page of ['Mi carrera', 'Mi semestre']) {
+    const slug = portalPath({ page, kid: null });
+    assert.ok(slug);
+    assert.ok(html.includes(`href="https://l-esan.vercel.app/${slug}" target="_blank" rel="noopener noreferrer"`));
+  }
+});
+
+test('Focus · un día nuevo reinicia el total diario y conserva las sesiones previas', () => {
+  const saved = {
+    focusDay: '2026-12-07', dailyStudiedMinutes: 45, completedSessions: 2,
+    focusHistory: [{ date: '2026-12-07', minutes: 45 }]
+  };
+  const ctx = loadNotchFromHtml([['lyra_notch_state_v2', JSON.stringify(saved)]]);
+  const { focus } = ctx.LyraCore;
+  assert.deepEqual(structuredClone(focus.focusDayTotals(saved, '2026-12-07')), {
+    focusDay: '2026-12-07', dailyStudiedMinutes: 45, completedSessions: 2
+  });
+  assert.deepEqual(structuredClone(focus.focusDayTotals(saved, '2026-12-08')), {
+    focusDay: '2026-12-08', dailyStudiedMinutes: 0, completedSessions: 0
+  });
+  assert.deepEqual(structuredClone(vm.runInContext('appState.focusHistory', ctx)), saved.focusHistory);
+  assert.equal(focus.focusDayTotals({ dailyStudiedMinutes: 10 }, '2026-12-08').dailyStudiedMinutes, 10);
 });
