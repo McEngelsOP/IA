@@ -105,7 +105,7 @@
   bridge.addEventListener('message', event => {
     const data = event.data;
     if (data.evt === 'hotkey') toggle();
-    if (data.evt === 'voice-command') void guarded(() => runCommand(data.value));
+    if (data.evt === 'voice-command') void guarded(() => runCommand(data.value, true));
     if (data.evt === 'voice-stopped') {
       voiceActive = false;
       if (!data.value && prefs.voice === 'wake') void guarded(() => configureVoice('wake'));
@@ -348,10 +348,14 @@
     return data.level;
   }
 
-  async function runCommand(text) {
-    const parsed = command(text);
-    if (!parsed) { status('Comando no disponible. Prueba «abre mi horario».'); return; }
+  async function runCommand(text, fromMicrophone = false) {
     if (appState.isSessionLocked) { status('Desbloquea Lyra para usar comandos.'); return; }
+    const parsed = command(text);
+    if (!parsed) {
+      if (fromMicrophone && window.LyraAssistant?.executeVoice(text, !voiceActive)) return;
+      status('Comando no disponible. Prueba «abre mi horario».');
+      return;
+    }
     const [target, action] = parsed;
     if (target === 'tab') open(action);
     else if (target === 'focus') {
@@ -368,9 +372,11 @@
 
   async function configureVoice(mode) {
     voiceActive = false;
-    await invoke('voice', { mode });
+    const result = await invoke('voice', { mode });
     voiceActive = mode === 'push';
-    if (mode === 'wake') status('Di «Lyra» seguido de un comando.', false);
+    if (mode !== 'off' && result?.acceptsDictation === false)
+      status('El reconocedor de Windows admite comandos fijos. El dictado no está disponible.', false);
+    else if (mode === 'wake') status('Di «Lyra» seguido de tu tarea, pregunta o comando.', false);
     else if (mode === 'push') status('Habla ahora.');
     else status('Micrófono apagado.', false);
     focusUpdate();
@@ -744,8 +750,7 @@
       },
       voice: async () => {
         if (voiceActive) return configureVoice(prefs.voice === 'wake' ? 'wake' : 'off');
-        await configureVoice('push');
-        return 'Escuchando un comando en Windows…';
+        return configureVoice('push');
       }
     });
     ready = true;

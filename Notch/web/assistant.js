@@ -34,8 +34,21 @@
     return Object.hasOwn(commands, phrase) ? commands[phrase] : null;
   }
 
+  function voiceIntent(text, requireWake = true) {
+    const heard = String(text).trim();
+    const wake = /^(?:[¡¿]\s*)?(?:hola[\s,]+)?(?:lyra|lira)(?=$|[\s,.:;!?])[,.:;!?\s]*/i.exec(heard);
+    if (requireWake && !wake) return null;
+    const request = (wake ? heard.slice(wake[0].length) : heard).trim();
+    if (!request) return wake ? { kind: 'wake' } : null;
+    const command = voiceCommand(request);
+    if (command) return { kind: 'command', value: command };
+    const task = /^(?:a[ñn]ade|a[ñn]adir|agrega|agregar|crea|crear|anota|registra|apunta|quiero a[ñn]adir|quiero agregar)\s+(?:(?:(?:una|la)\s+)?tarea(?:\s+(?:llamada|para|de)(?=\s|$))?)(?=$|[\s,:.])[,.:\s]*/i.exec(request);
+    if (task) return { kind: 'task', value: request.slice(task[0].length).trim().slice(0, 240) };
+    return { kind: 'question', value: request.slice(0, 1200) };
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { cloudMode, cloudReply, voiceCommand };
+    module.exports = { cloudMode, cloudReply, voiceCommand, voiceIntent };
     return;
   }
 
@@ -70,7 +83,8 @@
     };
     const microphone = click('Hablar', () => {
       if (voice) void operation(voice, false);
-      else listen();
+      else if (listening) stopListening();
+      else startListening();
     });
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     microphone.disabled = !voice && !Recognition;
@@ -80,9 +94,23 @@
     document.getElementById('tab-asistente').querySelector('.panel-header-row').after(controls);
 
     let mode = 'basic';
+    try {
+      const saved = localStorage.getItem('lyra_notch_assistant_mode');
+      if (Object.hasOwn(title, saved)) mode = saved;
+    } catch { /* Session defaults are enough without storage. */ }
+    select.value = mode;
     let busy = false;
     let generation = 0;
     let recognition;
+    let listening = false;
+    let restart;
+    let wakeUntil = 0;
+    let globalVoice;
+    let voiceStatus;
+    const announce = message => {
+      if (voiceStatus) voiceStatus.textContent = message;
+      status.textContent = message;
+    };
     const isCloud = () => mode === 'personal' || mode === 'system';
     function chat() {
       if (!chats.has(mode)) chats.set(mode, { id: crypto.randomUUID(), messages: [], turns: 0 });
@@ -165,50 +193,129 @@
       }
       draw();
     }
-    function listen() {
-      if (recognition) {
-        recognition.abort();
-        return;
+    function executeVoice(text, requireWake = true) {
+      if (appState.isSessionLocked) return false;
+      const intent = voiceIntent(text, requireWake);
+      if (!intent) return false;
+      if (intent.kind === 'wake') {
+        wakeUntil = Date.now() + 7000;
+        announce('Te escucho. Di la tarea o la pregunta.');
+        return true;
       }
-      const session = new Recognition();
-      session.lang = 'es-PE';
-      session.continuous = false;
-      session.interimResults = false;
-      session.onresult = event => {
-        const action = voiceCommand(event.results[0][0].transcript);
-        if (!action) {
-          status.textContent = 'Prueba «Lyra, abre mi horario» o «Lyra, inicia Focus».';
-          return;
+      wakeUntil = 0;
+      if (intent.kind === 'task') {
+        const field = document.getElementById('newTaskInput');
+        if (field.value.trim() && field.value.trim() !== intent.value) {
+          announce('Ya hay una tarea en edición. Añádela o borra el título antes de dictar otra.');
+          return true;
         }
-        if (appState.isSessionLocked) {
-          status.textContent = 'Desbloquea Lyra para usar comandos.';
-          return;
-        }
+        setNotchLevel(2);
+        switchTab('tareas');
+        field.value = intent.value;
+        field.focus({ preventScroll: true });
+        announce(intent.value ? 'Revisa el título y pulsa Añadir.' : 'Escribe o dicta el título de la tarea.');
+        return true;
+      }
+      if (intent.kind === 'command') {
+        const action = intent.value;
         if (action === 'start') startPomodoroTimer();
         else if (action === 'pause') {
           stopPomodoroTimer();
           document.getElementById('pomodoroToggleBtn').textContent = 'Reanudar';
-        } else switchTab(action);
-        status.textContent = 'Comando ejecutado.';
-      };
-      session.onerror = () => { status.textContent = 'No pude escuchar el comando. Revisa el permiso del micrófono.'; };
-      session.onend = () => { recognition = null; microphone.textContent = 'Hablar'; };
-      try {
-        session.start();
-        recognition = session;
-        microphone.textContent = 'Detener';
-        status.textContent = 'Escuchando un comando…';
-      } catch {
-        status.textContent = 'No se pudo iniciar el micrófono.';
+        } else {
+          setNotchLevel(2);
+          switchTab(action);
+        }
+        announce('Comando ejecutado.');
+        return true;
       }
+      if (busy || (input.value.trim() && input.value.trim() !== intent.value)) {
+        announce('Termina la consulta en curso antes de hacer otra pregunta.');
+        return true;
+      }
+      setNotchLevel(2);
+      switchTab('asistente');
+      input.value = intent.value;
+      form.requestSubmit();
+      return true;
     }
-    if (!voice && Recognition) microphone.title = 'El navegador puede procesar el audio con su servicio de voz.';
+
+    function updateVoiceButtons() {
+      microphone.textContent = listening ? 'Detener voz' : 'Hablar';
+      globalVoice?.setAttribute('aria-pressed', String(listening));
+      if (globalVoice) globalVoice.textContent = listening ? 'Detener voz' : 'Activar voz';
+    }
+
+    function stopListening(message = 'Micrófono apagado.') {
+      listening = false;
+      wakeUntil = 0;
+      clearTimeout(restart);
+      const session = recognition;
+      recognition = undefined;
+      session?.abort();
+      updateVoiceButtons();
+      announce(message);
+    }
+
+    function listen() {
+      if (!listening || document.hidden) return;
+      const session = new Recognition();
+      recognition = session;
+      session.lang = 'es-PE';
+      session.continuous = true;
+      session.interimResults = false;
+      session.onresult = event => {
+        if (recognition !== session || document.hidden) return;
+        for (let index = event.resultIndex; index < event.results.length; index++) {
+          const result = event.results[index];
+          if (result.isFinal) executeVoice(result[0].transcript, Date.now() >= wakeUntil);
+        }
+      };
+      session.onerror = event => {
+        if (recognition === session && !['no-speech', 'aborted'].includes(event.error))
+          stopListening('No se pudo usar el micrófono. Revisa el permiso y vuelve a activar la voz.');
+      };
+      session.onend = () => {
+        if (recognition !== session) return;
+        recognition = undefined;
+        if (listening && !document.hidden) restart = setTimeout(listen, 350);
+      };
+      try { session.start(); }
+      catch { stopListening('No se pudo iniciar el reconocimiento de voz.'); }
+    }
+
+    function startListening() {
+      listening = true;
+      updateVoiceButtons();
+      announce('Voz activa. Di «Lyra» y tu tarea o pregunta.');
+      listen();
+    }
+
+    if (!voice) {
+      const dock = make('aside', '', 'preview-voice-dock');
+      globalVoice = click('Activar voz', () => listening ? stopListening() : startListening());
+      globalVoice.disabled = !Recognition;
+      globalVoice.setAttribute('aria-pressed', 'false');
+      globalVoice.title = Recognition ? 'El navegador puede usar su servicio de voz.' : 'Este navegador no admite reconocimiento de voz.';
+      microphone.title = globalVoice.title;
+      voiceStatus = make('p', Recognition ? '' : 'Voz no disponible en este navegador.');
+      voiceStatus.setAttribute('role', 'status');
+      dock.append(voiceStatus, globalVoice);
+      document.body.append(dock);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && listening) stopListening('Activa la voz al volver a Lyra.');
+      });
+    }
+
     select.addEventListener('change', () => {
       mode = select.value;
+      try { localStorage.setItem('lyra_notch_assistant_mode', mode); } catch { /* Use the current selection. */ }
       renderMode();
     });
     input.maxLength = 1200;
+    queueMicrotask(renderMode);
     return {
+      executeVoice,
       messages: () => mode === 'basic' ? null : chat().messages,
       clear() {
         if (mode === 'basic') return false;

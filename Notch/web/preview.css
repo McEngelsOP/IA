@@ -188,3 +188,25 @@ html.lyra-preview {
   .preview-settings-nav { display: flex; position: static; }
   .preview-tools-shortcut { font-size: 0; padding-inline: 5px; gap: 0; }
 }
+
+.preview-voice-dock {
+  position: fixed;
+  z-index: 1000;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: min(290px, calc(100vw - 24px));
+}
+.preview-voice-dock button { min-height: 40px; background: #141417; color: #f5f5f6; }
+.preview-voice-dock button[aria-pressed="true"] { border-color: #83c7a6; }
+.preview-voice-dock p {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #141417;
+  color: #f5f5f6;
+  font-size: 12px;
+}
+.preview-voice-dock p:empty { display: none; }

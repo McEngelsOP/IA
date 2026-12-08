@@ -21,6 +21,13 @@ from adaptive_browser import make_options
 
 ROOT = Path(__file__).resolve().parents[1]
 MOCK = """
+window.SpeechRecognition = class {
+  start() { window.voiceFixture = this; }
+  abort() { this.onend?.(); }
+};
+window.sayToLyra = text => window.voiceFixture.onresult({
+  resultIndex: 0, results: [Object.assign([{transcript: text}], {isFinal: true})]
+});
 const underlyingFetch = window.fetch;
 window.lyraRequests = [];
 window.fetch = async function (input, config) {
@@ -184,7 +191,20 @@ def run():
             assert 'Clase sincronizada' in element('#scheduleContent').text
             assert script("return lyraRequests.filter(r=>r.path.startsWith('/rest/v1/')).every(r=>r.authenticated && r.query.includes('eq.mock-user'))")
 
-            script("switchTab('asistente');")
+            script("switchTab('hoy'); setNotchLevel(0);")
+            voice = element('.preview-voice-dock button')
+            voice.click()
+            script("sayToLyra('Añade una tarea Ignorada sin activador')")
+            assert 'level-0' in notch.get_attribute('class')
+            script("sayToLyra('Lyra'); sayToLyra('agrega una tarea Revisar química')")
+            wait.until(lambda _d: element('#newTaskInput').get_property('value') == 'Revisar química')
+            assert not script("return appState.tasks.some(task => task.title === 'Revisar química')")
+            element('#addTaskForm button[type=submit]').click()
+            assert script("return appState.tasks.some(task => task.title === 'Revisar química')")
+            script("sayToLyra('Lyra, ¿qué debo priorizar hoy?')")
+            wait.until(lambda _d: '¿qué debo priorizar hoy?' in element('#chatMessages').text)
+            voice.click()
+            assert voice.get_attribute('aria-pressed') == 'false'
             selector = element('[aria-label="Modo del asistente"]')
             for mode in ('system', 'personal'):
                 script("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('change'))", selector, mode)

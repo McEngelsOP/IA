@@ -29,7 +29,16 @@ internal sealed class VoiceCommands : IDisposable
             var builder = new GrammarBuilder { Culture = language.Culture };
             if (mode == "wake") builder.Append(new Choices("Lyra", "Lira"));
             builder.Append(new Choices(Phrases));
-            recognizer.LoadGrammar(new Grammar(builder));
+            recognizer.LoadGrammar(new Grammar(builder) { Name = "Comandos de Lyra", Priority = 10 });
+            var freeSpeech = new GrammarBuilder { Culture = language.Culture };
+            if (mode == "wake") freeSpeech.Append(new Choices("Lyra", "Lira"));
+            freeSpeech.AppendDictation();
+            bool acceptsDictation = true;
+            try { recognizer.LoadGrammar(new Grammar(freeSpeech) { Name = "Solicitudes de Lyra" }); }
+            catch (Exception error) when (error is ArgumentException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.COMException)
+            {
+                acceptsDictation = false;
+            }
             recognizer.SetInputToDefaultAudioDevice();
             recognizer.InitialSilenceTimeout = TimeSpan.FromSeconds(6);
             var engine = recognizer;
@@ -45,13 +54,13 @@ internal sealed class VoiceCommands : IDisposable
                 else if (mode == "push") Stopped?.Invoke("");
             };
             recognizer.RecognizeAsync(mode == "wake" ? RecognizeMode.Multiple : RecognizeMode.Single);
+            return new { mode, acceptsDictation };
         }
         catch
         {
             Dispose();
             throw;
         }
-        return new { mode };
     }
 
     public void Dispose()
