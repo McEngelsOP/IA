@@ -1,0 +1,149 @@
+"""Prueba de la vista web con cursor real y datos de cuenta simulados."""
+
+from datetime import datetime, timedelta
+from pathlib import Path
+from socket import socket
+from subprocess import Popen
+from urllib.request import urlopen
+from zoneinfo import ZoneInfo
+import json
+import os
+import time
+
+from selenium import webdriver
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+
+from adaptive_browser import make_options
+
+ROOT = Path(__file__).resolve().parents[1]
+MOCK = """
+const underlyingFetch = window.fetch;
+window.lyraRequests = [];
+window.fetch = async (input, config) => {
+  const url = new URL(input, location.href);
+  const respond = rows => new Response(JSON.stringify(rows));
+  if (url.pathname === '/account-config') return respond({url:'https://fixture.supabase.co',key:'sb_publishable_fixture'});
+  if (url.pathname === '/catalog/ia/source-fixture') return respond({
+    key:'ia', institutionId:'esan', version:'source-fixture', nombre:'Ingeniería de prueba',
+    cursos:[{id:'a',n:'Cálculo vinculado',code:'CAL',c:1,cr:4},{id:'b',n:'Álgebra vinculada',c:2,cr:4,r:['a']}]
+  });
+  if (url.hostname !== 'fixture.supabase.co') return underlyingFetch(input, config);
+  lyraRequests.push({path:url.pathname,query:url.search,authenticated:Boolean(config?.headers?.Authorization)});
+  if (url.pathname === '/functions/v1/auth-by-code') return respond({ok:true,session:{access_token:'mock-session'}});
+  if (url.pathname === '/auth/v1/user') return respond({id:'mock-user',email:'alumna@example.test'});
+  if (url.pathname === '/rest/v1/profiles') return respond([{id:'mock-user',institution_id:'esan',carrera:'ia',curriculum_version:'source-fixture'}]);
+  if (url.pathname === '/rest/v1/progress') return respond([{done:['a']}]);
+  if (url.pathname === '/rest/v1/course_status') return respond([]);
+  if (url.pathname === '/rest/v1/calendar_events') return respond(window.fixtureEvents);
+  return new Response('',{status:404});
+};
+"""
+
+
+def wait_for_server(url):
+    for _ in range(60):
+        try:
+            with urlopen(url, timeout=1) as response:
+                assert response.status == 200
+            return
+        except OSError:
+            time.sleep(.1)
+    raise AssertionError('El servidor del prototipo no inició')
+
+
+def run():
+    with socket() as listener:
+        listener.bind(('127.0.0.1', 0))
+        port = listener.getsockname()[1]
+    url = f'http://127.0.0.1:{port}/'
+    server = Popen(['node', 'web/serve.mjs'], cwd=ROOT, env={**os.environ, 'PORT': str(port)})
+    try:
+        wait_for_server(url)
+        with webdriver.Chrome(options=make_options()) as driver:
+            driver.set_window_size(1280, 840)
+            today = datetime.now(ZoneInfo('America/Lima')).date()
+            future = today + timedelta(days=1)
+            events = [
+                {'id': 'cal', 'title': 'Clase sincronizada', 'date': today.isoformat(), 'event_type': 'clase',
+                 'start_time': '08:00:00', 'end_time': '09:30:00', 'course_id': 'a', 'location': 'Aula 211'},
+                {'id': 'su', 'title': 'Clase única de mañana', 'date': future.isoformat(),
+                 'event_type': 'clase', 'start_time': '10:00:00', 'end_time': '11:00:00'}
+            ]
+            preload = 'window.fixtureEvents=' + json.dumps(events) + ';' + MOCK
+            driver.execute_cdp_cmd('Page.addScriptToEvaluateOnNewDocument', {'source': preload})
+            driver.get(url)
+            wait = WebDriverWait(driver, 6)
+            element = lambda selector: driver.find_element(By.CSS_SELECTOR, selector)
+            script = driver.execute_script
+
+            wait.until(lambda _d: element('#lyraNotch').size['height'] == 8)
+            notch = element('#lyraNotch')
+            assert notch.rect['y'] == 0
+            assert notch.value_of_css_property('background-color') == 'rgba(8, 8, 8, 1)'
+            ActionChains(driver).move_to_element(notch).perform()
+            wait.until(lambda _d: 'level-2' in notch.get_attribute('class'))
+            wait.until(lambda _d: element('#viewLevel2').is_displayed())
+            assert element('#tab-hoy').is_displayed()
+            assert 'cubic-bezier' in notch.value_of_css_property('transition-timing-function')
+
+            # Keep crossing between the activation area and the actual panel without closing it.
+            ActionChains(driver).move_to_element(element('#tab-hoy')).perform()
+            assert 'level-2' in notch.get_attribute('class')
+            outside = ActionChains(driver)
+            outside.w3c_actions.pointer_action.move_to_location(15, 600)
+            outside.perform()
+            wait.until(lambda _d: 'level-0' in notch.get_attribute('class'))
+            wait.until(lambda _d: notch.size['height'] == 8)
+            assert element('#viewLevel2').get_property('inert')
+            wait.until(lambda _d: script('return renderLoopController.isPaused'))
+
+            ActionChains(driver).move_to_element(notch).perform()
+            wait.until(lambda _d: 'level-2' in notch.get_attribute('class'))
+            script("switchTab('malla');")
+            assert not element('#demoCurriculum').get_attribute('class').split().count('hidden')
+            element('[data-plan-mode="list"]').click()
+            assert 'Cálculo' in element('.preview-plan').text
+            element('[data-plan-mode="graph"]').click()
+            assert element('#curriculumGraph').is_displayed()
+
+            script("switchTab('ajustes');")
+            element('[aria-label="Correo o código universitario"]').send_keys('01234567')
+            element('.preview-account input[type="password"]').send_keys('demo-password')
+            element('.preview-account button[type="submit"]').click()
+            wait.until(lambda _d: script("return document.documentElement.dataset.accountSchedule === 'true'"))
+            assert not element('.preview-account input[type="password"]').is_displayed()
+            assert 'demo-password' not in script('return JSON.stringify(localStorage)')
+
+            script("switchTab('malla');")
+            assert element('.preview-graph-stage').is_displayed()
+            wait.until(lambda _d: len(driver.find_elements(By.CSS_SELECTOR, '.preview-graph-stage path')) == 1)
+            course = element('button[title="Álgebra vinculada"]')
+            course.click()
+            assert 'Cálculo vinculado' in element('.preview-graph-inspector').text
+            element('[data-plan-mode="list"]').click()
+            assert 'Aprobado' in element('.preview-plan').text
+
+            script("switchTab('horario');")
+            assert 'Clase sincronizada' in element('#scheduleContent').text
+            assert 'Clase única de mañana' not in element('#scheduleContent').text
+            assert not element('#btnToggleAddClassForm').is_displayed()
+            element('[data-sview="month"]').click()
+            assert 'Clase sincronizada' in element('#scheduleContent').text
+            assert script("return lyraRequests.filter(r=>r.path.startsWith('/rest/v1/')).every(r=>r.authenticated && r.query.includes('eq.mock-user'))")
+
+            script("switchTab('ajustes');")
+            driver.find_element(By.XPATH, '//button[text()="Desconectar"]').click()
+            assert script("return document.documentElement.dataset.accountSchedule === 'false'")
+            assert not script("return JSON.stringify(localStorage).includes('mock-session')")
+            failures = [event for event in driver.get_log('browser') if event['level'] == 'SEVERE']
+            assert not failures, failures
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+    print('Vista previa: hover, cierre, grafo y lista, cuenta y calendario aprobados en Chromium.')
+
+
+if __name__ == '__main__':
+    run()

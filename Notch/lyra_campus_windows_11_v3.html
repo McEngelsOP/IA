@@ -2428,8 +2428,6 @@
         const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
         const leadingEmpty = (firstOfMonth.getDay() + 6) % 7; // 0 = Lunes .. 6 = Domingo
         const todayISO = toLocalDateISO(todayDate);
-        const daysObj = (schedule && schedule.days) || {};
-
         const tasksByDate = {};
         (tasks || []).forEach(t => {
           if (!t.done && t.deadline && typeof t.deadline === 'string') {
@@ -2447,7 +2445,7 @@
           const dt = new Date(year, monthIndex, d);
           const weekdayKey = DAY_KEYS[(dt.getDay() + 6) % 7];
           const dateISO = toLocalDateISO(dt);
-          const classesCount = Array.isArray(daysObj[weekdayKey]) ? daysObj[weekdayKey].length : 0;
+          const classesCount = getClassesForDay(schedule, weekdayKey, dateISO).length;
           cells.push({
             day: d,
             dateISO,
@@ -2769,22 +2767,24 @@
       }
 
       // ---- Horario: Siguiente clase, Huecos futuros y Choques ----
-      function getClassesForDay(schedule, dayKey) {
-        const list = (schedule && schedule.days && schedule.days[dayKey]) || [];
+      function getClassesForDay(schedule, dayKey, dateISO) {
+        const list = schedule?.forDate && dateISO ? schedule.forDate(dateISO) : (schedule?.days?.[dayKey] || []);
         return [...list].sort((a, b) => (parseHHMMToMinutes(a.start) || 0) - (parseHHMMToMinutes(b.start) || 0));
       }
 
       function computeNextClassStatus(schedule, refCtx) {
         const daysObj = (schedule && schedule.days) || {};
-        const allEmpty = DAY_KEYS.every(k => !Array.isArray(daysObj[k]) || daysObj[k].length === 0);
+        const allEmpty = schedule?.forDate ?
+          !Array.from({ length: 8 }, (_, offset) => schedule.nextDate(refCtx.dateISO, offset)).some(date => schedule.forDate(date).length) :
+          DAY_KEYS.every(k => !Array.isArray(daysObj[k]) || daysObj[k].length === 0);
         if (allEmpty) {
           return {
-            status: 'empty', title: 'Sin clases registradas', timeText: 'Importa o añade un bloque',
+            status: 'empty', title: schedule?.readOnly ? 'Sin clases esta semana' : 'Sin clases registradas', timeText: schedule?.readOnly ? 'Consulta el mes en Horario' : 'Importa o añade un bloque',
             subnote: '', pillShort: 'Sin horario', progressPct: 0, remainingMin: 0, startsInMin: 0
           };
         }
 
-        const todayList = getClassesForDay(schedule, refCtx.dayKey);
+        const todayList = getClassesForDay(schedule, refCtx.dayKey, refCtx.dateISO);
         for (const cls of todayList) {
           const startMin = parseHHMMToMinutes(cls.start);
           const endMin = parseHHMMToMinutes(cls.end);
@@ -2822,7 +2822,7 @@
         let nextDayPreview = '';
         for (let offset = 1; offset <= 7; offset++) {
           const nextKey = DAY_KEYS[(currentIdx + offset) % 7];
-          const nextDayClasses = getClassesForDay(schedule, nextKey);
+          const nextDayClasses = getClassesForDay(schedule, nextKey, schedule?.nextDate?.(refCtx.dateISO, offset));
           if (nextDayClasses.length > 0) {
             const first = nextDayClasses[0];
             nextDayPreview = `Próx: ${nextKey} ${first.start} · ${first.name}`;
@@ -2837,7 +2837,7 @@
       }
 
       function computeFreeGapsToday(schedule, refCtx, minGapMinutes = 30) {
-        const list = getClassesForDay(schedule, refCtx.dayKey);
+        const list = getClassesForDay(schedule, refCtx.dayKey, refCtx.dateISO);
         const dayEndMin = 22 * 60;
         const cursorStart = Math.max(7 * 60, refCtx.minutesOfDay);
 
@@ -2872,10 +2872,11 @@
         return gaps;
       }
 
-      function detectScheduleConflicts(schedule) {
+      function detectScheduleConflicts(schedule, refCtx) {
         const conflicts = [];
-        DAY_KEYS.forEach(dayKey => {
-          const list = getClassesForDay(schedule, dayKey);
+        const monday = schedule?.nextDate && refCtx ? schedule.nextDate(refCtx.dateISO, -DAY_KEYS.indexOf(refCtx.dayKey)) : undefined;
+        DAY_KEYS.forEach((dayKey, index) => {
+          const list = getClassesForDay(schedule, dayKey, monday ? schedule.nextDate(monday, index) : undefined);
           for (let i = 0; i < list.length; i++) {
             const s1 = parseHHMMToMinutes(list[i].start);
             const e1 = parseHHMMToMinutes(list[i].end);
@@ -3052,7 +3053,7 @@
         const nextTask = getNextPriorityDeadlineTask(tasks);
         const classStatus = computeNextClassStatus(snapshot.schedule, refCtx);
         const gaps = computeFreeGapsToday(snapshot.schedule, refCtx, 25);
-        const conflicts = detectScheduleConflicts(snapshot.schedule);
+        const conflicts = detectScheduleConflicts(snapshot.schedule, refCtx);
         const curr = snapshot.curriculum || computeCurriculumState(DEFAULT_CURRICULUM, {});
         const focusInfo = snapshot.focus || { dailyStudiedMinutes: 0, dailyGoalMinutes: 60 };
         const offlinePrefix = snapshot.isOffline ? '[Modo local] ' : '';
@@ -3493,8 +3494,12 @@
       return true;
     }
 
+    function visibleSchedule() {
+      return window.LyraPreview?.schedule() ?? appState.schedule;
+    }
+
     function getCurrentReferenceTime() {
-      return LyraCore.time.getReferenceContext(new Date(), appState.simulatedClock, appState.simulatedDayKey);
+      return window.LyraPreview?.referenceTime() ?? LyraCore.time.getReferenceContext(new Date(), appState.simulatedClock, appState.simulatedDayKey);
     }
 
     // =========================================================================
@@ -3587,7 +3592,7 @@
     function applyStateVisualBadges(stateName) {
       const meta = stateMetadata[stateName] || stateMetadata.idle;
       const caption = appState.isPettingCat ? 'Ronroneando feliz...' : (appState.customStatusOverride || meta.label);
-      const classStatus = LyraCore.schedule.computeNextClassStatus(appState.schedule, getCurrentReferenceTime());
+      const classStatus = LyraCore.schedule.computeNextClassStatus(visibleSchedule(), getCurrentReferenceTime());
       const isBreakPhase = appState.focusPhase === 'break_mid';
       const pillText = appState.isSessionLocked
         ? 'Sesión bloqueada'
@@ -4203,7 +4208,7 @@
       stepV2Physics(dt);
       renderActiveCatCanvas();
 
-      if (window.LyraDesktop?.canRest() && animMachine.lockUntil === 0) {
+      if ((window.LyraDesktop?.canRest() || window.LyraPreview?.canRest()) && animMachine.lockUntil === 0) {
         pauseRenderLoopInDeepSleep();
         return;
       }
@@ -4443,7 +4448,7 @@
 
     function setNotchLevel(newLevel) {
       const prevLevel = appState.notchLevel;
-      if (newLevel === 1 && (window.lyraNativeHost || !appState.showCatComments)) newLevel = 0;
+      if (newLevel === 1 && (window.lyraNativeHost || window.LyraPreview || !appState.showCatComments)) newLevel = 0;
       appState.notchLevel = newLevel;
       const notch = document.getElementById('lyraNotch');
       const v0 = document.getElementById('viewLevel0');
@@ -4453,6 +4458,7 @@
       notch.classList.remove('level-0', 'level-1', 'level-2');
       notch.classList.add(`level-${newLevel}`);
       notch.setAttribute('aria-expanded', newLevel === 2 ? 'true' : 'false');
+      window.LyraPreview?.level(newLevel);
 
       [v0, v1, v2].forEach(el => el.classList.add('hidden'));
       if (!appState.isDraggingOverWindow && !appState.isDraggingOverNotch) {
@@ -4673,7 +4679,7 @@
         btnFocusNext.classList.add('hidden');
       }
 
-      const classStatus = LyraCore.schedule.computeNextClassStatus(appState.schedule, ref);
+      const classStatus = LyraCore.schedule.computeNextClassStatus(visibleSchedule(), ref);
       const classTitle = document.getElementById('hoyNextClassName');
       classTitle.textContent = classStatus.title;
       classTitle.title = classStatus.title;
@@ -4699,8 +4705,8 @@
       const btnGapFocus = document.getElementById('btnHoyStartGapFocus');
       if (pulseContent) {
         pulseContent.replaceChildren();
-        const gaps = LyraCore.schedule.computeFreeGapsToday(appState.schedule, ref, 30);
-        const todayClasses = LyraCore.schedule.getClassesForDay(appState.schedule, ref.dayKey);
+        const gaps = LyraCore.schedule.computeFreeGapsToday(visibleSchedule(), ref, 30);
+        const todayClasses = LyraCore.schedule.getClassesForDay(visibleSchedule(), ref.dayKey, ref.dateISO);
         pulseContent.appendChild(createEl('span', 'chip-mono', `${todayClasses.length} clase(s) hoy`));
         if (gaps.length > 0) {
           pulseContent.appendChild(createEl('span', 'chip-mono', `Hueco libre: ${gaps[0].start}–${gaps[0].end} (${gaps[0].minutes}m)`));
@@ -4852,8 +4858,9 @@
 
     function renderScheduleContent() {
       const container = document.getElementById('scheduleContent');
+      const schedule = visibleSchedule();
       const fileBadge = document.getElementById('activeScheduleFileBadge');
-      if (fileBadge) fileBadge.textContent = appState.schedule.sourceLabel || 'Horario Base ESAN';
+      if (fileBadge) fileBadge.textContent = schedule.sourceLabel || 'Horario Base ESAN';
       if (!container) return;
       container.replaceChildren();
 
@@ -4862,7 +4869,8 @@
       renderScheduleDayPicker();
 
       const ref = getCurrentReferenceTime();
-      const conflicts = LyraCore.schedule.detectScheduleConflicts(appState.schedule);
+      const conflicts = LyraCore.schedule.detectScheduleConflicts(schedule, ref);
+      const dateFor = day => schedule.nextDate?.(ref.dateISO, DAY_KEYS.indexOf(day) - DAY_KEYS.indexOf(ref.dayKey));
 
       if (conflicts.length > 0 && appState.scheduleView !== 'month') {
         const warn = createEl('div', 'schedule-banner err', `⚠️ Conflicto de horario: ${conflicts.length} traslape(s) detectado(s) (ej. ${conflicts[0].dayKey}: ${conflicts[0].a.name} y ${conflicts[0].b.name})`);
@@ -4873,8 +4881,8 @@
       if (appState.scheduleView === 'day') {
         const dayKey = appState.selectedScheduleDay || ref.dayKey;
         const isToday = dayKey === ref.dayKey;
-        const list = LyraCore.schedule.getClassesForDay(appState.schedule, dayKey);
-        const gaps = isToday ? LyraCore.schedule.computeFreeGapsToday(appState.schedule, ref, 30) : [];
+        const list = LyraCore.schedule.getClassesForDay(schedule, dayKey, dateFor(dayKey));
+        const gaps = isToday ? LyraCore.schedule.computeFreeGapsToday(visibleSchedule(), ref, 30) : [];
 
         if (list.length === 0) {
           const empty = createEl('div', '', `No hay clases programadas para ${DAY_FULL_NAMES[dayKey]}.`);
@@ -4890,9 +4898,11 @@
           const isOngoing = isToday && sMin !== null && eMin !== null && ref.minutesOfDay >= sMin && ref.minutesOfDay < eMin;
 
           const card = createEl('div', isOngoing ? 'day-class-card is-ongoing' : 'day-class-card');
-          card.style.cursor = 'pointer';
-          card.title = 'Clic para editar o eliminar bloque';
-          card.addEventListener('click', () => openManualClassForm(cls, dayKey, idx));
+          if (!schedule.readOnly) {
+            card.style.cursor = 'pointer';
+            card.title = 'Clic para editar o eliminar bloque';
+            card.addEventListener('click', () => openManualClassForm(cls, dayKey, idx));
+          }
 
           const left = createEl('div');
           left.style.cssText = 'display:flex;align-items:center;gap:11px;min-width:0;';
@@ -4933,10 +4943,10 @@
 
         const grid = createEl('div', 'week-grid');
         DAY_KEYS.forEach(dayKey => {
-          const blocks = LyraCore.schedule.getClassesForDay(appState.schedule, dayKey);
+          const blocks = LyraCore.schedule.getClassesForDay(schedule, dayKey, dateFor(dayKey));
           const col = createEl('div', dayKey === ref.dayKey ? 'week-day-col is-today' : 'week-day-col');
           const head = createEl('div', 'week-day-head');
-          head.append(createEl('span', '', dayKey), createEl('span', 'font-mono-tech', String(blocks.length)));
+          head.append(createEl('span', '', dateFor(dayKey) ? dayKey + ' ' + dateFor(dayKey).slice(8) : dayKey), createEl('span', '', String(blocks.length)));
           col.appendChild(head);
 
           if (blocks.length === 0) {
@@ -4946,10 +4956,12 @@
           } else {
             blocks.forEach((b, idx) => {
               const isConf = conflictKeys.has(`${dayKey}|${b.code}|${b.start}`);
-              const pill = createEl('button', isConf ? 'week-block-pill conflict' : 'week-block-pill');
-              pill.type = 'button';
-              pill.title = `${b.name} (${b.start}–${b.end}) · Clic para editar`;
-              pill.addEventListener('click', () => openManualClassForm(b, dayKey, idx));
+              const pill = createEl(schedule.readOnly ? 'div' : 'button', isConf ? 'week-block-pill conflict' : 'week-block-pill');
+              pill.title = `${b.name} (${b.start}–${b.end})`;
+              if (!schedule.readOnly) {
+                pill.type = 'button';
+                pill.addEventListener('click', () => openManualClassForm(b, dayKey, idx));
+              }
               const bName = createEl('div', '', b.name);
               bName.style.cssText = 'font-size:10.5px;font-weight:500;color:var(--text-secondary);line-height:1.28;';
               const bTime = createEl('div', 'font-mono-tech', `${b.start}–${b.end}`);
@@ -4962,7 +4974,7 @@
         });
         container.appendChild(grid);
       } else {
-        const cal = LyraCore.time.buildMonthCalendarMatrix(appState.calendarYear, appState.calendarMonth, appState.schedule, appState.tasks, new Date());
+        const cal = LyraCore.time.buildMonthCalendarMatrix(appState.calendarYear, appState.calendarMonth, schedule, appState.tasks, new Date(ref.year, ref.monthIndex, ref.dayOfMonth));
         document.getElementById('scheduleMonthLabel').textContent = cal.monthLabel;
 
         const wrap = createEl('div');
@@ -5003,7 +5015,7 @@
         const selCell = cal.cells.find(c => c.dateISO === appState.selectedCalendarDateISO) || cal.cells.find(c => c.isToday) || cal.cells.find(c => c.isCurrentMonth);
         if (selCell) {
           const detail = createEl('div', 'form-box');
-          const dayBlocks = LyraCore.schedule.getClassesForDay(appState.schedule, selCell.weekdayKey);
+          const dayBlocks = LyraCore.schedule.getClassesForDay(schedule, selCell.weekdayKey, selCell.dateISO);
           const lbl = createEl('div', 'font-mono-tech', `${selCell.dateISO} (${DAY_FULL_NAMES[selCell.weekdayKey]}) · ${dayBlocks.length} clase(s) · ${selCell.tasksDue.length} entrega(s)`);
           lbl.style.cssText = 'font-size:10.5px;color:#bae6fd;';
           detail.appendChild(lbl);
@@ -5018,6 +5030,7 @@
 
     // ---- Malla Curricular Interactiva ----
     function renderCurriculum() {
+      if (window.LyraPreview?.renderCurriculum()) return;
       const plan = appState.importedCurriculum;
       const demo = document.getElementById('demoCurriculum');
       const imported = document.getElementById('importedLyraCurriculum');
@@ -5639,6 +5652,7 @@
       if (tabName === 'asistente') renderChatHistory();
       syncNotchSizeClasses();
       window.LyraDesktop?.sectionChanged(tabName);
+      window.LyraPreview?.section(tabName);
       if (animMachine.lockUntil === 0) requestCatState(resolveDefaultRestingState());
     }
 
@@ -5717,6 +5731,7 @@
         const simName = appState.simulatedDragFileName;
         appState.simulatedDragFileName = null; appState.windowDragDepth = 0; appState.notchDragDepth = 0;
         setDragDropOverlayActive(false, false);
+        if (visibleSchedule().readOnly) return;
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
           const f = e.dataTransfer.files[0];
           processImportedScheduleFile(f.name, f, null);
@@ -5853,7 +5868,7 @@
 
       notch.addEventListener('mouseenter', () => {
         if (appState.hoverLeaveTimer) { clearTimeout(appState.hoverLeaveTimer); appState.hoverLeaveTimer = null; }
-        if (window.lyraNativeHost) return;
+        if (window.lyraNativeHost || window.LyraPreview) return;
         if (!appState.showCatComments && appState.notchLevel === 0 && !appState.isDraggingOverWindow) { notch.classList.add('peek'); return; }
         if (appState.notchLevel === 0 && !appState.isDraggingOverWindow && !appState.hoverEnterTimer) {
           appState.hoverEnterTimer = setTimeout(() => {
@@ -5864,7 +5879,7 @@
       });
 
       notch.addEventListener('mouseleave', () => {
-        if (window.lyraNativeHost) return;
+        if (window.lyraNativeHost || window.LyraPreview) return;
         notch.classList.remove('peek');
         if (appState.hoverEnterTimer) { clearTimeout(appState.hoverEnterTimer); appState.hoverEnterTimer = null; }
         if (appState.isPinned || appState.isInputFocused || appState.isDraggingOverWindow || !appState.autoCollapse) return;
@@ -6425,7 +6440,7 @@
               isOffline: appState.isOffline,
               refCtx: getCurrentReferenceTime(),
               tasks: appState.tasks,
-              schedule: appState.schedule,
+              schedule: visibleSchedule(),
               importedCurriculum: Boolean(appState.importedCurriculum),
               curriculum: LyraCore.curriculum.computeCurriculumState(DEFAULT_CURRICULUM, appState.curriculumStatuses),
               focus: { dailyStudiedMinutes: appState.dailyStudiedMinutes, dailyGoalMinutes: appState.dailyGoalMinutes }
@@ -6670,6 +6685,7 @@
 
     window.onload = function () {
       window.LyraDesktop?.init();
+      window.LyraPreview?.init();
       refreshViewportCache();
       buildCompactTabStrip();
       bindAllEvents();

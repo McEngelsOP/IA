@@ -1,0 +1,143 @@
+html.lyra-preview {
+  --bg-void: #080808;
+  --bg-notch: #080808;
+  --bg-surface: #0e0e10;
+  --bg-card: #101013;
+  --bg-card-hover: #18181c;
+  --border-subtle: #242427;
+  --text-muted: #aaa9af;
+  --text-dim: #929198;
+}
+
+.lyra-preview .win11-wallpaper {
+  background: radial-gradient(ellipse at 47% 5%, #303329 0%, transparent 55%),
+    radial-gradient(ellipse at 82% 88%, #2d2922 0%, transparent 70%), #111311;
+}
+
+.lyra-preview :is(.bloom-petal, .win11-desktop, .win11-taskbar) { display: none; }
+
+.lyra-preview .lyra-notch {
+  --preview-width: min(178px, 100vw);
+  --preview-height: 33px;
+  --preview-open-ease: cubic-bezier(.23, 1, .37, 1);
+  --preview-close-ease: cubic-bezier(.4, 0, .26, 1);
+  border: 1px solid #232325;
+  border-top: 0;
+  color: var(--text-primary);
+  transition: width 310ms var(--preview-close-ease), height 310ms var(--preview-close-ease),
+    border-radius 290ms var(--preview-close-ease), box-shadow 270ms ease;
+  box-shadow: 0 11px 28px #0007;
+}
+
+.lyra-preview .lyra-notch::after { display: none; }
+
+.lyra-preview .lyra-notch.level-0 {
+  width: var(--preview-width);
+  height: var(--preview-height);
+  border-radius: 0 0 14px 14px;
+}
+
+.lyra-preview[data-preview-shape="bar"] .lyra-notch.level-0:not(.preview-peek) {
+  --preview-width: 108px;
+  --preview-height: 8px;
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 4px 14px #0008;
+}
+
+.lyra-preview .lyra-notch.level-2 {
+  width: min(var(--l2-w), calc(100vw - 10px));
+  height: min(var(--l2-h), calc(100dvh - 7px));
+  border-radius: 0 0 20px 20px;
+  transition-timing-function: var(--preview-open-ease);
+  transition-duration: 410ms, 410ms, 340ms, 280ms;
+  box-shadow: 0 22px 56px #0009;
+}
+
+.lyra-preview .view-level-0 {
+  inset: 0 auto auto 50%;
+  width: 176px;
+  height: 32px;
+  transform: translateX(-50%);
+  justify-content: center;
+  padding: 0 12px;
+  gap: 7px;
+  transition: opacity 190ms ease, visibility 0s;
+}
+
+.lyra-preview :is(.view-level-0, .view-level-2).hidden {
+  display: flex !important;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 145ms ease, transform 240ms ease, visibility 0s linear 160ms;
+}
+
+.lyra-preview .view-level-2 {
+  transition: opacity 240ms ease 55ms, transform 350ms var(--preview-open-ease);
+  width: min(var(--l2-w), calc(100vw - 10px));
+  height: min(var(--l2-h), calc(100dvh - 7px));
+}
+
+.lyra-preview .view-level-2.hidden { transform: translate(-50%, -8px); }
+.lyra-preview[data-preview-shape="bar"] .level-0:not(.preview-peek) .view-level-0 > :not(svg) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.lyra-preview .cat-mini-slot { width: 22px; height: 22px; flex: 0 0 auto; }
+.lyra-preview .pill-label-text { font-size: 11px; font-weight: 650; }
+.lyra-preview .notch-sidebar { background: #0a0a0a; }
+.lyra-preview .level2-topbar { background: #0a0a0a; }
+.lyra-preview .notch-main { background: #080808; }
+.lyra-preview .hoy-grid .lyra-card { background: #101012; }
+.lyra-preview .hoy-pulse-strip { background: #101012; }
+
+.preview-bars { display: inline-flex; align-items: center; gap: 2px; color: #83c7a6; }
+.preview-bars i { width: 2px; height: 6px; background: currentColor; border-radius: 2px; transform-origin: center; }
+.preview-bars i:nth-child(2) { height: 10px; opacity: .85; }
+.preview-bars i:nth-child(3) { height: 7px; opacity: .6; }
+.preview-peek .preview-bars i { animation: preview-bars 430ms cubic-bezier(.25, .78, .46, 1) both; }
+.preview-peek .preview-bars i:nth-child(2) { animation-delay: 35ms; }
+.preview-peek .preview-bars i:nth-child(3) { animation-delay: 70ms; }
+@keyframes preview-bars { from { transform: scaleY(.3); opacity: .1; } }
+
+.preview-account { padding: 11px 13px; border: 1px solid #242427; border-radius: 12px; background: #101012; }
+.preview-account h2 { font-size: 13px; margin: 0 0 7px; }
+.preview-account form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.preview-account .preview-account-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1/-1; align-items: center; }
+.preview-account .lyra-input { min-width: 0; font-size: 12px; }
+.preview-account-status { font-size: 11px; color: var(--text-muted); margin: 0 0 8px; overflow-wrap: anywhere; }
+.preview-picker { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-muted); }
+
+.preview-plan { display: grid; gap: 8px; min-width: 0; }
+.preview-graph-scroll { max-width: 100%; max-height: min(310px, 45dvh); overflow: auto; overscroll-behavior: contain; border: 1px solid #242427; border-radius: 12px; background: #0d0d0f; }
+.preview-graph-stage { position: relative; direction: ltr; }
+.preview-graph-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.preview-graph-stage path { stroke: #46464c; stroke-width: 1.3; fill: none; }
+.preview-graph-stage path.selected { stroke: #91cfb2; stroke-width: 2; }
+.preview-cycle-label { position: absolute; top: 14px; font-size: 10px; color: var(--text-muted); }
+.preview-course { position: absolute; width: 142px; height: 58px; padding: 6px 8px; border: 1px solid #303034; border-radius: 8px; background: #161618; text-align: left; }
+.preview-course strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10.5px; line-height: 1.2; }
+.preview-course small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 9px; }
+.preview-course[data-state="Aprobado"], .preview-course[data-state="Convalidado"] { border-color: #456652; }
+.preview-course[data-state="En curso"] { border-color: #596a9a; }
+.preview-course[aria-pressed="true"] { border-color: #91cfb2; background: #1a2921; }
+.preview-graph-inspector { margin: 0; font-size: 11px; color: var(--text-muted); }
+.lyra-preview .malla-card { overflow-x: auto; }
+.lyra-preview [hidden] { display: none !important; }
+
+@media (max-width: 500px) {
+  .preview-account form { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyra-preview .lyra-notch, .lyra-preview .view-level-0, .lyra-preview .view-level-2, .preview-bars i {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.lyra-preview body.reduced-motion .preview-bars i { animation: none !important; }
+
+.lyra-preview .preview-portal-edit { display: none; }
+.lyra-preview[data-account-schedule="true"] .preview-portal-edit { display: inline-flex; }
+.lyra-preview[data-account-schedule="true"] :is(#btnToggleAddClassForm, #btnExportCsvSchedule, #btnTriggerExcelPicker) { display: none !important; }

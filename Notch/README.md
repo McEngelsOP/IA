@@ -35,6 +35,22 @@ makensis -DPUBLISH_DIR=dist/windows -DSETUP_FILE=Lyra-Notch-Windows-x64-Setup.ex
 
 Las pruebas Chromium simulan el puente nativo. Para validar hardware y consumo real, ejecuta los pasos de [prueba en Windows](docs/windows-validation.md).
 
+## Vista previa web
+
+Esta versión recupera la interfaz negra del prototipo. La barra superior abre el panel al pasar el cursor y lo cierra al salir, salvo que esté anclado. En Malla se puede cambiar entre Grafo y Tradicional.
+
+```sh
+node --use-env-proxy scripts/configure-desktop-account.mjs
+node web/serve.mjs
+```
+
+El servidor utiliza el puerto 3000 por defecto. La cuenta es opcional para probar la interfaz con los datos de ejemplo. Al conectar la cuenta con correo o código universitario y contraseña, el navegador consulta la malla, el avance y las clases del calendario de Lyra. La malla y el horario de la cuenta son de solo lectura en el prototipo. Usa **Editar en Lyra** para cambiar el horario. La vista se actualiza al regresar a la pestaña si han pasado al menos 15 segundos desde la última consulta o al pulsar **Actualizar**. La sesión de la vista previa se conserva en memoria mientras la pestaña esté abierta.
+
+```sh
+node --test tests/preview_logic.test.mjs
+python tests/preview_browser.py
+```
+
 ## Prototipo HTML
 
 `lyra_campus_windows_11_v3.html` se puede abrir por separado en Chromium o Edge. El HTML funciona localmente y conserva la importación de mallas en Markdown. Después de cambiar el parser del portal, sincroniza su copia con `node scripts/sync-curriculum-parser.mjs`.
