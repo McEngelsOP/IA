@@ -21,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MOCK = """
 const underlyingFetch = window.fetch;
 window.lyraRequests = [];
-window.fetch = async (input, config) => {
+window.fetch = async function (input, config) {
+  'use strict';
+  if (this !== window) throw new TypeError('Illegal invocation');
   const url = new URL(input, location.href);
   const respond = rows => new Response(JSON.stringify(rows));
   if (url.pathname === '/account-config') return respond({url:'https://fixture.supabase.co',key:'sb_publishable_fixture'});
@@ -29,7 +31,7 @@ window.fetch = async (input, config) => {
     key:'ia', institutionId:'esan', version:'source-fixture', nombre:'Ingeniería de prueba',
     cursos:[{id:'a',n:'Cálculo vinculado',code:'CAL',c:1,cr:4},{id:'b',n:'Álgebra vinculada',c:2,cr:4,r:['a']}]
   });
-  if (url.hostname !== 'fixture.supabase.co') return underlyingFetch(input, config);
+  if (url.hostname !== 'fixture.supabase.co') return underlyingFetch.call(window, input, config);
   lyraRequests.push({path:url.pathname,query:url.search,authenticated:Boolean(config?.headers?.Authorization)});
   if (url.pathname === '/functions/v1/auth-by-code') return respond({ok:true,session:{access_token:'mock-session'}});
   if (url.pathname === '/auth/v1/user') return respond({id:'mock-user',email:'alumna@example.test'});

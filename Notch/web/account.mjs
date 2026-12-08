@@ -50,7 +50,7 @@ export class LyraAccount {
   #config;
   #fetch;
 
-  constructor(config, fetcher = fetch) {
+  constructor(config, fetcher = (input, options) => globalThis.fetch(input, options)) {
     this.#config = host.test(config?.url) && keyPattern.test(config?.key) ? config : null;
     this.#fetch = fetcher;
   }
