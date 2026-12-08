@@ -23,7 +23,7 @@ const underlyingFetch = window.fetch;
 window.lyraRequests = [];
 window.fetch = async function (input, config) {
   'use strict';
-  if (this !== window) throw new TypeError('Illegal invocation');
+  if (this != null && this !== window) throw new TypeError('Illegal invocation');
   const url = new URL(input, location.href);
   const respond = rows => new Response(JSON.stringify(rows));
   if (url.pathname === '/account-config') return respond({url:'https://fixture.supabase.co',key:'sb_publishable_fixture'});
@@ -111,6 +111,7 @@ def run():
             assert element('#curriculumGraph').is_displayed()
 
             script("switchTab('ajustes');")
+            wait.until(lambda _d: element('[aria-label="Correo o código universitario"]').is_displayed())
             element('[aria-label="Correo o código universitario"]').send_keys('01234567')
             element('.preview-account input[type="password"]').send_keys('demo-password')
             element('.preview-account button[type="submit"]').click()
