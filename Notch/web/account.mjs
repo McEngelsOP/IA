@@ -104,6 +104,21 @@ export class LyraAccount {
     this.#token = this.#user = undefined;
   }
 
+  async assistant(kind, payload) {
+    if (!this.#token) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
+    const path = kind === 'chat' ? 'study-advisor' : 'personal-ai';
+    const response = await this.#fetch(this.#config.url + '/functions/v1/' + path, {
+      method: 'POST', headers: { apikey: this.#config.key, Authorization: 'Bearer ' + this.#token,
+        'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), credentials: 'omit', redirect: 'error', cache: 'no-store',
+      signal: AbortSignal.timeout(kind === 'chat' ? 62000 : 15000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error('Tu sesión venció. Vuelve a conectar tu cuenta.');
+    if (!response.ok) throw new Error(data.message || 'El servicio de IA no pudo completar la consulta.');
+    return data;
+  }
+
   async rows(table, select, filter, signal, paginated = false) {
     const all = [];
     const batch = 500;

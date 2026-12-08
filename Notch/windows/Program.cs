@@ -29,6 +29,7 @@ internal sealed class NotchWindow : Form
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(15, 19, 25) };
     private readonly WindowsControls controls = new();
     private readonly VoiceCommands voice = new();
+    private readonly LocalAssistant localAssistant = new();
     private readonly LyraAccount account = new();
     private readonly string dataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LyraCampus", "Notch");
     private int panelWidth;
@@ -74,6 +75,7 @@ internal sealed class NotchWindow : Form
             voice.Dispose();
             controls.Dispose();
             account.Dispose();
+            localAssistant.Dispose();
         };
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
     }
@@ -124,8 +126,9 @@ internal sealed class NotchWindow : Form
                 args.Handled = true;
             };
             core.WebMessageReceived += OnMessage;
+            string assistantScript = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "app", "assistant.js"));
             string desktopScript = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "app", "desktop.js"));
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.lyraNativeHost = true;\n" + desktopScript);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.lyraNativeHost = true;\n" + assistantScript + "\n" + desktopScript);
             startupTimeout.Start();
             core.Navigate(Origin + "index.html");
         }
@@ -207,6 +210,19 @@ internal sealed class NotchWindow : Form
                     break;
                 case "voice":
                     result = voice.Configure(input.GetProperty("mode").GetString() ?? "off");
+                    break;
+                case "assistant-local-status":
+                    result = await localAssistant.Status();
+                    break;
+                case "assistant-local-pull":
+                    result = await localAssistant.StartDownload();
+                    break;
+                case "assistant-local-chat":
+                    result = await localAssistant.Chat(input);
+                    break;
+                case "assistant-settings":
+                case "assistant-chat":
+                    result = await account.Assistant(name == "assistant-chat", input);
                     break;
                 case "account-info":
                     result = await account.Info();

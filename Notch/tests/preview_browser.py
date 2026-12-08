@@ -40,6 +40,14 @@ window.fetch = async function (input, config) {
   if (url.hostname !== 'fixture.supabase.co') return underlyingFetch.call(window, input, config);
   lyraRequests.push({path:url.pathname,query:url.search,authenticated:Boolean(config?.headers?.Authorization)});
   if (url.pathname === '/functions/v1/auth-by-code') return respond({ok:true,session:{access_token:'mock-session'}});
+  if (url.pathname === '/functions/v1/personal-ai') {
+    const request = JSON.parse(config.body);
+    if (request.action === 'mode') window.fixtureMode = request.mode;
+    return respond({mode:window.fixtureMode || 'system',keys:[{provider:'groq',enabled:true}],access:{sharedEligible:true}});
+  }
+  if (url.pathname === '/functions/v1/study-advisor') return respond({
+    answer:'Tu clase sincronizada es a las 08:00.', usage:{source:window.fixtureMode || 'system'}
+  });
   if (url.pathname === '/auth/v1/user') return respond({id:'mock-user',email:'alumna@example.test'});
   if (url.pathname === '/rest/v1/profiles') return respond([{id:'mock-user',institution_id:'esan',carrera:'ia',curriculum_version:'source-fixture'}]);
   if (url.pathname === '/rest/v1/progress') return respond([{done:['a']}]);
@@ -176,9 +184,21 @@ def run():
             assert 'Clase sincronizada' in element('#scheduleContent').text
             assert script("return lyraRequests.filter(r=>r.path.startsWith('/rest/v1/')).every(r=>r.authenticated && r.query.includes('eq.mock-user'))")
 
+            script("switchTab('asistente');")
+            selector = element('[aria-label="Modo del asistente"]')
+            for mode in ('system', 'personal'):
+                script("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('change'))", selector, mode)
+                driver.find_element(By.XPATH, '//button[text()="Activar en mi cuenta"]').click()
+                wait.until(lambda _d: 'Modo activado' in element('.assistant-controls [role="status"]').text)
+                element('#assistantInput').send_keys('¿Cuándo tengo clase?')
+                element('#assistantForm button[type="submit"]').click()
+                wait.until(lambda _d: 'Tu clase sincronizada' in element('#chatMessages').text)
+            assert script("return lyraRequests.filter(r=>r.path.endsWith('/study-advisor')).length===2 && lyraRequests.filter(r=>r.path.endsWith('/study-advisor')).every(r=>r.authenticated)")
             script("switchTab('ajustes');")
             element('[data-settings="account"]').click()
             driver.find_element(By.XPATH, '//button[text()="Desconectar"]').click()
+            script("switchTab('asistente');")
+            assert 'Tu clase sincronizada' not in element('#chatMessages').text
             assert script("return document.documentElement.dataset.accountSchedule === 'false'")
             assert not script("return JSON.stringify(localStorage).includes('mock-session')")
             failures = [event for event in driver.get_log('browser') if event['level'] == 'SEVERE']

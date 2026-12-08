@@ -7,6 +7,7 @@ const app = new URL('../', import.meta.url);
 const config = await readFile(new URL('windows/account.json', app), 'utf8').then(JSON.parse).catch(() => null);
 const staticFiles = new Map([
   ['/preview.css', [new URL('preview.css', import.meta.url), 'text/css; charset=utf-8']],
+  ['/assistant.js', [new URL('assistant.js', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/preview.mjs', [new URL('preview.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/tools.mjs', [new URL('tools.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/account.mjs', [new URL('account.mjs', import.meta.url), 'text/javascript; charset=utf-8']],

@@ -12,6 +12,7 @@ namespace Lyra.Notch;
 internal sealed partial class LyraAccount : IDisposable
 {
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(12) };
+    private readonly HttpClient assistantHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(62) };
     private readonly string tokenPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LyraCampus", "Notch", "session.dat");
     private readonly SemaphoreSlim mutex = new(1);
     private readonly Uri? endpoint;
@@ -77,6 +78,40 @@ internal sealed partial class LyraAccount : IDisposable
             return new { configured = true, email, remembered = remember };
         }
         finally { mutex.Release(); }
+    }
+
+    public async Task<JsonElement> Assistant(bool chat, JsonElement input)
+    {
+        string? action = Text(input, "action");
+        if (!chat && action is not ("list" or "save" or "mode"))
+            throw new InvalidOperationException("Ajuste de IA no disponible.");
+        object body = chat
+            ? new { question = Text(input, "question"), chatId = Text(input, "chatId"), history = input.GetProperty("history"), previousQuestions = input.GetProperty("previousQuestions") }
+            : new { action, provider = Text(input, "provider"), key = Text(input, "key"), mode = Text(input, "mode") };
+
+        HttpRequestMessage request;
+        await mutex.WaitAsync();
+        try
+        {
+            await EnsureSession();
+            var path = chat ? "functions/v1/study-advisor" : "functions/v1/personal-ai";
+            request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint!, path));
+            request.Headers.Add("apikey", publishableKey);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            request.Content = JsonContent.Create(body);
+        }
+        finally { mutex.Release(); }
+        using (request)
+        using (var response = await assistantHttp.SendAsync(request))
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+                throw new InvalidOperationException("Tu sesión venció. Vuelve a conectar tu cuenta.");
+            using var result = await response.Content.ReadFromJsonAsync<JsonDocument>();
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(result is null ? "El servicio de IA no está disponible." :
+                    Text(result.RootElement, "message") ?? "El servicio de IA no pudo completar la consulta.");
+            return result!.RootElement.Clone();
+        }
     }
 
     public async Task<object> Curriculum()
@@ -234,7 +269,11 @@ internal sealed partial class LyraAccount : IDisposable
         File.Delete(tokenPath);
     }
 
-    public void Dispose() => http.Dispose();
+    public void Dispose()
+    {
+        http.Dispose();
+        assistantHttp.Dispose();
+    }
     private static string? Text(JsonElement value, string key) =>
         value.TryGetProperty(key, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
     private static decimal Number(JsonElement value, string key) =>

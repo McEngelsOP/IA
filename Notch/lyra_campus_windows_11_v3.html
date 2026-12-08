@@ -467,6 +467,13 @@
       transition: all 0.2s;
     }
 
+    .assistant-controls { display: grid; gap: 6px; }
+    .assistant-controls .form-row { flex-wrap: wrap; }
+    .assistant-controls select { flex: 1; }
+    .assistant-controls .assistant-key { margin-top: 6px; }
+    .assistant-controls p:empty { display: none; }
+    .chat-bubble-ai { white-space: pre-wrap; overflow-wrap: anywhere; }
+
     /* Barra de opciones con scroll por rueda o touchpad. */
     .sidebar-nav-wrap {
       position: relative;
@@ -1994,7 +2001,7 @@
               <div class="panel-header-row">
                 <div>
                   <h1 class="panel-title">Asistente IA</h1>
-                  <p class="panel-subtitle">Study Advisor · Análisis local de entregas, huecos futuros, malla y Focus</p>
+                  <p class="panel-subtitle">Consulta tus entregas, horario, malla y sesiones Focus</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <span id="advisorModeBadge" class="chip-mono">Asistente local</span>
@@ -5198,7 +5205,8 @@
       const box = document.getElementById('chatMessages');
       if (!box) return;
       box.replaceChildren();
-      appState.chatHistory.forEach(msg => appendChatMessageNode(box, msg.role, msg.text, msg.actions || []));
+      const messages = window.LyraAssistant?.messages() ?? appState.chatHistory;
+      messages.forEach(msg => appendChatMessageNode(box, msg.role, msg.text, msg.actions || []));
       box.scrollTop = box.scrollHeight;
     }
 
@@ -6429,7 +6437,7 @@
 
       const sendAdvisorPrompt = (promptText) => {
         const clean = (promptText || '').trim();
-        if (!clean) return;
+        if (!clean || window.LyraAssistant?.send(clean)) return;
         appState.chatHistory.push({ role: 'user', text: clean });
         assistantInput.value = '';
         renderChatHistory();
@@ -6461,6 +6469,7 @@
         if (btn && btn.dataset.prompt) sendAdvisorPrompt(btn.dataset.prompt);
       });
       document.getElementById('btnClearChat').addEventListener('click', () => {
+        if (window.LyraAssistant?.clear()) return;
         appState.chatHistory = [{ role: 'ai', text: 'Conversación reiniciada. ¿En qué bloque académico te ayudo ahora?', actions: [] }];
         persistAppState(); renderChatHistory();
       });

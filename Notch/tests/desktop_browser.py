@@ -67,7 +67,7 @@ def run():
         try:
             with webdriver.Chrome(options=make_options()) as driver:
                 driver.set_window_size(1280, 840)
-                script = (ROOT / 'windows' / 'desktop.js').read_text()
+                script = (ROOT / 'web' / 'assistant.js').read_text() + '\n' + (ROOT / 'windows' / 'desktop.js').read_text()
                 driver.execute_cdp_cmd('Page.addScriptToEvaluateOnNewDocument', {'source': MOCK + script})
                 driver.get(f'http://127.0.0.1:{server.server_address[1]}/index.html')
                 wait = WebDriverWait(driver, 5)

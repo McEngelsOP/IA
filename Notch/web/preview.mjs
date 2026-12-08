@@ -1,3 +1,4 @@
+import './assistant.js';
 import { LyraAccount } from './account.mjs';
 import { graphCourses, listCourses } from './curriculum.mjs';
 import { createToolPanel, tools, toolIcon, widgetPreferences } from './tools.mjs';
@@ -219,6 +220,7 @@ async function syncAccount({ identifier, password } = {}) {
     if (controller.signal.aborted) return;
     if (error.status === 401 && account.connected) {
       account.logout();
+      window.LyraAssistant?.resetCloud();
       snapshot = undefined;
       refreshViews(true);
       displayAccount('Tu sesión caducó. Vuelve a conectar tu cuenta.');
@@ -269,6 +271,7 @@ function accountControls() {
     loginPending = false;
     refs.submit.disabled = false;
     account.logout();
+    window.LyraAssistant?.resetCloud();
     snapshot = undefined;
     displayAccount();
     refreshViews(true);
@@ -431,6 +434,12 @@ function init() {
   shortcut.prepend(toolIcon(tools[4][2]));
   document.querySelector('.level2-top-controls').prepend(shortcut);
   arrangeSettings(document.getElementById('tab-ajustes'));
+  window.LyraAssistant = window.initLyraAssistant({
+    call: (kind, payload) => {
+      if (!account?.connected) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
+      return account.assistant(kind, payload);
+    }
+  });
   if (preferences.rememberTab) switchTab(preferences.lastTab);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && account?.connected && !loginPending && Date.now() - lastRead >= 15000)

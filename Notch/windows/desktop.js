@@ -43,7 +43,7 @@
   }
 
   const commands = Object.freeze({
-    'abre hoy': ['tab', 'hoy'], 'abre mi horario': ['tab', 'horario'], 'abre tareas': ['tab', 'tareas'],
+    'abre el asistente': ['tab', 'asistente'], 'abre hoy': ['tab', 'hoy'], 'abre mi horario': ['tab', 'horario'], 'abre tareas': ['tab', 'tareas'],
     'abre la malla': ['tab', 'malla'], 'abre ajustes': ['tab', 'ajustes'], 'abre controles': ['tab', 'controles'],
     'inicia focus': ['focus', 'start'], 'reanuda focus': ['focus', 'start'], 'pausa focus': ['focus', 'pause'],
     'pausa la musica': ['media', 'pause'], 'reanuda la musica': ['media', 'play'], 'siguiente cancion': ['media', 'next'],
@@ -90,13 +90,13 @@
   let planRequest = 0;
   let actionMessageUntil = 0;
 
-  function invoke(name, args = {}) {
+  function invoke(name, args = {}, timeoutMs = 24000) {
     return new Promise((resolve, reject) => {
       const id = ++serial;
       const timeout = setTimeout(() => {
         pending.delete(id);
         reject(new Error('Windows no respondió a tiempo.'));
-      }, 24000);
+      }, timeoutMs);
       pending.set(id, { resolve, reject, timeout });
       bridge.postMessage({ id, command: name, args });
     });
@@ -490,6 +490,7 @@
   }
 
   function displayAccount(info) {
+    if (connectedAccount && !info?.email) window.LyraAssistant?.resetCloud();
     configuredAccount = Boolean(info?.configured);
     rememberedAccount = Boolean(info?.remembered);
     connectedAccount = Boolean(info?.email);
@@ -727,6 +728,26 @@
     for (const id of ['btnImportLyraCurriculum', 'btnRestoreDemoCurriculum']) document.getElementById(id).classList.add('native-source-control');
 
     insertSettings();
+    window.LyraAssistant = window.initLyraAssistant({
+      call: (kind, payload) => {
+        if (!connectedAccount) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
+        return invoke('assistant-' + kind, payload, 65000);
+      },
+      local: (kind, payload) => {
+        if (kind !== 'chat') return invoke('assistant-local-' + kind);
+        const context = JSON.stringify({
+          tareasPendientes: appState.tasks.filter(task => !task.done).slice(0, 10)
+            .map(({ title, deadline }) => ({ title, deadline })),
+          focusMinutos: appState.dailyStudiedMinutes
+        }).slice(0, 4000);
+        return invoke('assistant-local-chat', { ...payload, context }, 115000);
+      },
+      voice: async () => {
+        if (voiceActive) return configureVoice(prefs.voice === 'wake' ? 'wake' : 'off');
+        await configureVoice('push');
+        return 'Escuchando un comando en Windows…';
+      }
+    });
     ready = true;
     moduleChange();
     // Layout is sent by the normal sizing path after the web controls have been bound.

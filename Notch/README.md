@@ -56,3 +56,11 @@ python tests/preview_browser.py
 ## Prototipo HTML
 
 `lyra_campus_windows_11_v3.html` se puede abrir por separado en Chromium o Edge. El HTML funciona localmente y conserva la importación de mallas en Markdown. Después de cambiar el parser del portal, sincroniza su copia con `node scripts/sync-curriculum-parser.mjs`.
+
+### Asistente y voz
+
+- **Asistente básico** mantiene las recomendaciones de Lyra sin proveedor externo.
+- **Modelo local** requiere Ollama ejecutándose en Windows. Desde Asistente → Modelo local, usa **Descargar modelo** y consulta el estado. Qwen 2.5 1.5B se descarga al equipo y se usa a través de `127.0.0.1:11434`. Lyra envía al modelo la conversación, hasta diez títulos y fechas de tareas pendientes y los minutos de Focus. El modelo se conserva cargado durante un minuto después de cada respuesta.
+- **Mi clave API** admite Gemini, Groq y OpenRouter mediante Mi IA del portal. Conecta tu cuenta y guarda una clave para activar el modo personal. Si ya tienes una clave, usa **Activar en mi cuenta**. La clave se envía al servicio de cuenta existente y se administra desde Mi IA, sin guardarla en el almacenamiento del navegador.
+- **Servicio de Lyra** utiliza el acceso y las cuotas que ya tenga la cuenta en el portal. **Activar en mi cuenta** cambia también el modo del portal. Los planes de pago y el cobro siguen pendientes.
+- **Hablar** inicia un comando. En la web depende del reconocimiento de voz del navegador y sus permisos. En Windows usa el reconocedor español instalado. Ajustes → Módulos → Voz en español → **«Lyra» y un comando** activa la escucha continua de Windows. Ejemplos: «Lyra, abre el asistente», «Lyra, abre mi horario» y «Lyra, inicia Focus». La voz ejecuta comandos definidos y no llama al modelo.

@@ -6,7 +6,7 @@ internal sealed class VoiceCommands : IDisposable
 {
     private static readonly string[] Phrases =
     [
-        "abre hoy", "abre mi horario", "abre tareas", "abre la malla", "abre ajustes", "abre controles",
+        "abre el asistente", "abre hoy", "abre mi horario", "abre tareas", "abre la malla", "abre ajustes", "abre controles",
         "inicia focus", "pausa focus", "reanuda focus", "pausa la música", "reanuda la música", "siguiente canción",
         "sube el volumen", "baja el volumen", "silencia el volumen", "sube el brillo", "baja el brillo"
     ];
