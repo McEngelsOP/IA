@@ -140,9 +140,10 @@ def run():
                     const row = rect(toggle);
                     const tools = rect(extra);
                     const controls = rect(document.querySelector('.level2-top-controls'));
+                    const header = rect(document.querySelector('.level2-topbar'));
                     return {
-                        primary: primary.map(button => rect(button).left),
-                        height: rect(document.querySelector('.level2-topbar')).height,
+                        primary: primary.map(button => Math.round(rect(button).left - header.left)),
+                        height: header.height,
                         inline: tools.left >= row.right && tools.right <= controls.left &&
                             [...extra.children].every(button => Math.abs(rect(button).top - row.top) < 1),
                         toolWidth: tools.width,
