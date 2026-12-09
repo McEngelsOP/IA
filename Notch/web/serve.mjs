@@ -16,7 +16,12 @@ const staticFiles = new Map([
   ['/calendar-model.mjs', [new URL('src/core/calendar/calendarModel.js', root), 'text/javascript; charset=utf-8']],
   ['/curriculum-markdown.mjs', [new URL('src/features/institutions/curriculumMarkdown.js', root), 'text/javascript; charset=utf-8']]
 ]);
+for (const file of ['core.js', 'home.js', 'focus.js', 'preview.mjs', 'tools.mjs', 'assistant.js', 'curriculum.mjs', 'mascot.mjs', 'mascot.css']) {
+  const type = file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8';
+  staticFiles.set('/v8/' + file, [new URL('v8/' + file, import.meta.url), type]);
+}
 const catalogRoot = new URL('data/catalogs/esan/releases/', root);
+const v8 = await readFile(new URL('v8/index.html', import.meta.url), 'utf8');
 const html = (await readFile(new URL('lyra_campus_windows_11_v3.html', app), 'utf8'))
   .replace('</head>', '<link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/tools.css"></head>')
   .replace('</body>', '<script type="module" src="/preview.mjs"></script></body>');
@@ -41,6 +46,7 @@ createServer(async (req, res) => {
   if (!['GET', 'HEAD'].includes(req.method)) return answer(req, res, 405, 'text/plain', 'Método no disponible');
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
+    if (['/v8', '/v8/', '/v8/index.html'].includes(path)) return answer(req, res, 200, 'text/html; charset=utf-8', v8);
     if (path === '/' || path === '/index.html') return answer(req, res, 200, 'text/html; charset=utf-8', html);
     if (path === '/account-config') return answer(req, res, 200, json, JSON.stringify(supabaseOrigin ? { url: supabaseOrigin, key: config.key } : null));
     if (path === '/favicon.ico') return answer(req, res, 204, 'text/plain', '');
