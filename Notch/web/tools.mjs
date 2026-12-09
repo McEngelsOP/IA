@@ -797,7 +797,9 @@ export function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGET
   });
   toggle.setAttribute('aria-controls', extra.id);
   main.append(toggle);
-  const settings = iconButton('Ajustes', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3m0 14v3m10-10h-3M5 12H2m17-7-2 2M7 17l-2 2m14 0-2-2M7 7 5 5', () => window.switchTab('ajustes'));
+  const settings = iconButton('Ajustes',
+    'M10 3h4l.6 2.1 1.8 1 2.1-.6 2 3.5-1.5 1.6v2.8l1.5 1.6-2 3.5-2.1-.6-1.8 1L14 21h-4l-.6-2.1-1.8-1-2.1.6-2-3.5L5 13.4v-2.8L3.5 9l2-3.5 2.1.6 1.8-1L10 3Zm5 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+    () => window.switchTab('ajustes'));
   settings.dataset.section = 'ajustes';
   strip.append(main, extra);
   left.prepend(strip);
