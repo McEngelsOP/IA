@@ -316,6 +316,7 @@
     queueMicrotask(renderMode);
     return {
       executeVoice,
+      stopVoice: () => { if (listening) stopListening(); },
       messages: () => mode === 'basic' ? null : chat().messages,
       clear() {
         if (mode === 'basic') return false;

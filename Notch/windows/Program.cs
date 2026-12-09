@@ -44,6 +44,7 @@ internal sealed class NotchWindow : Form
     private bool hotkeyActive;
     private bool keepAbove = true;
     private bool layoutReady;
+    private bool clipboardWatching;
     private CoreWebView2Environment? environment;
     private readonly System.Windows.Forms.Timer startupTimeout = new() { Interval = 20000 };
 
@@ -72,6 +73,7 @@ internal sealed class NotchWindow : Form
         {
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             startupTimeout.Dispose();
+            if (clipboardWatching && IsHandleCreated) ClipboardHistory.Watch(Handle, false);
             voice.Dispose();
             controls.Dispose();
             account.Dispose();
@@ -117,7 +119,14 @@ internal sealed class NotchWindow : Form
                 if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.Host == "l-esan.vercel.app")
                     Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
             };
-            core.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
+            core.PermissionRequested += (_, args) =>
+            {
+                args.SavesInProfile = false;
+                args.State = args.PermissionKind == CoreWebView2PermissionKind.Microphone &&
+                    args.IsUserInitiated && Uri.TryCreate(args.Uri, UriKind.Absolute, out var origin) &&
+                    origin.GetLeftPart(UriPartial.Authority) + "/" == Origin
+                    ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+            };
             core.DownloadStarting += (_, args) =>
             {
                 using var save = new SaveFileDialog { FileName = Path.GetFileName(args.ResultFilePath), Title = "Guardar archivo de Lyra" };
@@ -204,6 +213,27 @@ internal sealed class NotchWindow : Form
                     Process.Start(new ProcessStartInfo(utility) { UseShellExecute = true });
                     result = null;
                     break;
+                case "notification-settings":
+                    Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true });
+                    result = null;
+                    break;
+                case "clipboard-watch":
+                    bool watch = input.GetProperty("enabled").GetBoolean();
+                    if (watch != clipboardWatching && !ClipboardHistory.Watch(Handle, watch))
+                        throw new InvalidOperationException("No se pudo cambiar el historial del portapapeles.");
+                    clipboardWatching = watch;
+                    result = watch ? ClipboardHistory.Read() : null;
+                    break;
+                case "clipboard-write":
+                    ClipboardHistory.Write(input.TryGetProperty("text", out var text) ? text.GetString() : null,
+                        input.TryGetProperty("png", out var png) ? png.GetString() : null);
+                    result = null;
+                    break;
+                case "optimize-memory":
+                    view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                    GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
+                    result = null;
+                    break;
                 case "stats":
                     var pids = environment?.GetProcessInfos().Select(process => process.ProcessId).ToArray() ?? [];
                     result = controls.Stats(pids);
@@ -258,7 +288,7 @@ internal sealed class NotchWindow : Form
     private void coreReply(int id, object? result, string? error) =>
         view.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, result, error }, Json));
 
-    private void Send(string name, string value) =>
+    private void Send(string name, object value) =>
         view.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { evt = name, value }, Json));
 
     private void ApplyBounds()
@@ -321,6 +351,11 @@ internal sealed class NotchWindow : Form
         {
             Send("hotkey", "");
             return;
+        }
+        if (m.Msg == ClipboardHistory.UpdateMessage && clipboardWatching)
+        {
+            var item = ClipboardHistory.Read();
+            if (item is not null) Send("clipboard-update", item);
         }
         base.WndProc(ref m);
     }

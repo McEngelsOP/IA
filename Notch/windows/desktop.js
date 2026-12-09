@@ -5,12 +5,12 @@
     shape: 'pill', dock: 'top', monitor: '', inset: 0, offset: 0, width: 156,
     opening: 'click', rememberTab: false, lastTab: 'hoy', autoFocusAlert: true,
     alwaysOnTop: true, segments: true, hotkey: true, accent: '#90e8c4', performance: 'balanced',
-    media: true, volume: true, brightness: true, stats: true, tools: false, voice: 'off'
+    media: true, volume: true, brightness: true, stats: true, tools: false, clipboard: true, weather: true, capture: true, plan: 'graph', voice: 'off'
   });
   const validators = {
     shape: ['pill', 'strip'], dock: ['top', 'bottom'], opening: ['click', 'hover'],
-    performance: ['eco', 'balanced'], voice: ['off', 'push', 'wake'],
-    lastTab: ['hoy', 'tareas', 'focus', 'horario', 'malla', 'asistente', 'controles', 'ajustes']
+    plan: ['graph', 'list'], performance: ['eco', 'balanced'], voice: ['off', 'push', 'wake'],
+    lastTab: ['hoy', 'tareas', 'focus', 'horario', 'malla', 'asistente', 'controles', 'herramientas', 'ajustes']
   };
   const numbers = { inset: [0, 24], offset: [-600, 600], width: [132, 230] };
 
@@ -89,6 +89,11 @@
   let planState = '';
   let planRequest = 0;
   let actionMessageUntil = 0;
+  let toolbar;
+  let clipboardReceiver;
+  let curriculumViews;
+  let moduleWidgets;
+  let mediaTimer;
 
   function invoke(name, args = {}, timeoutMs = 24000) {
     return new Promise((resolve, reject) => {
@@ -105,6 +110,7 @@
   bridge.addEventListener('message', event => {
     const data = event.data;
     if (data.evt === 'hotkey') toggle();
+    if (data.evt === 'clipboard-update') clipboardReceiver?.(data.value);
     if (data.evt === 'voice-command') void guarded(() => runCommand(data.value, true));
     if (data.evt === 'voice-stopped') {
       voiceActive = false;
@@ -177,6 +183,8 @@
       } else {
         stopPolling();
       }
+      toolbar?.level(openPanel);
+      if (!openPanel) clearInterval(mediaTimer);
       if (openPanel) sectionChanged(appState.activeTab);
     }
     focusUpdate();
@@ -192,6 +200,7 @@
   }
 
   function open(tab) {
+    if (tab === 'controles' && toolbar) tab = 'herramientas';
     if (appState.notchLevel !== 2) setNotchLevel(2);
     switchTab(tab);
   }
@@ -212,7 +221,7 @@
   }
 
   function phaseAlert(label) {
-    if (!ready) return;
+    if (!ready || toolbar?.isQuiet()) return;
     phaseHoldUntil = Date.now() + 16000;
     refs.phase.textContent = label;
     refs.phase.hidden = false;
@@ -256,7 +265,8 @@
     refs.toolsCard.hidden = !prefs.tools;
     refs.noControls.hidden = prefs.media || prefs.volume || prefs.brightness || prefs.stats || prefs.tools;
     stopPolling();
-    if (openPanel && appState.activeTab === 'controles') beginPolling();
+    if (toolbar) toolbar.configure(moduleWidgets());
+    else if (openPanel && appState.activeTab === 'controles') beginPolling();
   }
 
   function updateMedia(data) {
@@ -417,7 +427,7 @@
         throw new Error('Alt+L ya está en uso en Windows.');
       }
       save({ [key]: next });
-      if (['media', 'volume', 'brightness', 'stats', 'tools', 'performance'].includes(key)) moduleChange();
+      if (['media', 'volume', 'brightness', 'stats', 'clipboard', 'weather', 'capture', 'tools', 'performance'].includes(key)) moduleChange();
       if (key === 'performance') wakeRenderLoop();
       layout(appState.notchLevel, dims);
     }));
@@ -531,6 +541,31 @@
   function showConnectedCurriculum() {
     if (!ready || !refs.accountPlan) return false;
     refs.accountPlan.hidden = !connectedAccount;
+    const chooser = document.querySelector('#tab-malla [aria-label="Vista de la malla"]');
+    for (const control of chooser?.children || []) {
+      const selected = control.dataset.planMode === prefs.plan;
+      control.classList.toggle('active', selected);
+      control.setAttribute('aria-pressed', String(selected));
+    }
+    if (!connectedAccount && curriculumViews && (prefs.plan === 'list' || appState.importedCurriculum)) {
+      const defaults = LyraCore.constants.DEFAULT_CURRICULUM;
+      const names = new Map(defaults.map(item => [item.code, item.name]));
+      const nodes = LyraCore.curriculum.computeCurriculumState(defaults, appState.curriculumStatuses).nodes;
+      const imports = appState.importedCurriculum?.rows;
+      const codes = new Map(imports?.filter(row => row.code).map(row => [row.code.trim().toLocaleLowerCase('es'), row.code]));
+      const courses = imports?.map((row, index) => ({
+        ...row, id: row.code || String(index), cycle: Number(row.cycle),
+        prereqs: (row.requirements || '').split(/[,;]+/).map(text => codes.get(text.trim().toLocaleLowerCase('es'))).filter(Boolean)
+      })) || nodes.map(course => ({
+        ...course, id: course.code, requirements: course.prereqs.map(id => names.get(id) || id).join(', '),
+        state: course.effectiveStatus === 'approved' ? 'Aprobado' : ''
+      }));
+      refs.accountPlan.hidden = false;
+      document.getElementById('demoCurriculum').classList.add('hidden');
+      document.getElementById('importedLyraCurriculum').classList.add('hidden');
+      curriculumViews[prefs.plan === 'graph' ? 'graphCourses' : 'listCourses'](refs.accountPlan, courses);
+      return true;
+    }
     if (!connectedAccount) {
       document.querySelectorAll('#tab-malla .native-source-control').forEach(el => el.hidden = false);
       return false;
@@ -545,6 +580,16 @@
     if (planState) refs.accountPlan.append(node('p', 'malla-source-note', planState));
     if (connectedPlan) {
       refs.accountPlan.append(node('h2', 'panel-title', connectedPlan.name || 'Mi carrera'));
+      if (curriculumViews) {
+        const graph = node('div', 'preview-plan');
+        const courses = connectedPlan.courses.map((course, index) => ({
+          ...course, id: course.id || course.code || String(index), prereqs: course.prereqs || [],
+          state: course.approved ? 'Aprobado' : ''
+        }));
+        curriculumViews[prefs.plan === 'graph' ? 'graphCourses' : 'listCourses'](graph, courses);
+        refs.accountPlan.append(graph);
+        return true;
+      }
       const groups = new Map();
       for (const course of connectedPlan.courses) {
         if (!groups.has(course.cycle)) groups.set(course.cycle, []);
@@ -639,7 +684,9 @@
     option(modules.content, 'volume', 'Volumen');
     option(modules.content, 'brightness', 'Brillo');
     option(modules.content, 'stats', 'Estadísticas de consumo');
-    option(modules.content, 'tools', 'Accesos y recortes de Windows');
+    option(modules.content, 'clipboard', 'Portapapeles');
+    option(modules.content, 'weather', 'Clima');
+    option(modules.content, 'capture', 'Captura y grabación');
     option(modules.content, 'autoFocusAlert', 'Abrir Focus al cambiar de fase');
     option(modules.content, 'performance', 'Frecuencia de actualización visual', [['balanced', 'Equilibrada'], ['eco', 'Reducida']]);
     option(modules.content, 'voice', 'Voz en español', [['off', 'Desactivada'], ['push', 'Pulsar para hablar'], ['wake', '«Lyra» y un comando']]);
@@ -658,7 +705,7 @@
     const voiceNote = node('p', 'malla-source-note');
     voiceNote.setAttribute('role', 'status');
     refs.voiceStatus = voiceNote;
-    modules.content.append(commandForm, voiceNote);
+    modules.content.append(commandForm, voiceNote, button('Abrir asistente', () => open('asistente')));
     root.querySelector('.panel-header-row').after(accountSettings(), look.details, modules.details);
   }
 
@@ -666,9 +713,65 @@
     if (!ready) return;
     if (prefs.rememberTab && prefs.lastTab !== tab) save({ lastTab: tab });
     stopPolling();
-    if (tab === 'controles') beginPolling();
+    toolbar?.section(tab);
+    if (!toolbar && tab === 'controles') beginPolling();
     if (tab === 'malla' && connectedAccount && !connectedPlan && !planState) void loadPlan();
     wakeRenderLoop();
+  }
+
+  async function mountTopNavigation() {
+    const [ui, curriculum] = await Promise.all([import('./tools.js'), import('./curriculum.js')]);
+    curriculumViews = curriculum;
+    const shared = node('link');
+    shared.rel = 'stylesheet'; shared.href = 'tools.css';
+    document.head.append(shared);
+    moduleWidgets = () => ({
+      quick: true, media: prefs.media, clipboard: prefs.clipboard, weather: prefs.weather, stats: prefs.stats, capture: prefs.capture
+    });
+    toolbar = ui.mountNotchToolbar({
+      widgets: moduleWidgets(),
+      onShutdown: () => void guarded(() => invoke('close')),
+      native: {
+        invoke(name, args) {
+          if (['volume', 'brightness'].includes(name) && !prefs[name])
+            return Promise.reject(new Error('Activa este control en Ajustes.'));
+          return invoke(name, args);
+        },
+        clipboard(receive) { clipboardReceiver = receive; },
+        media: () => ({
+          element: refs.mediaCard,
+          enter() {
+            clearInterval(mediaTimer);
+            const refresh = () => void guarded(async () => updateMedia(await invoke('media')), refs.mediaText);
+            refresh();
+            if (prefs.performance !== 'eco') mediaTimer = setInterval(refresh, 2600);
+          },
+          leave() { clearInterval(mediaTimer); }
+        }),
+        optimize: async () => {
+          save({ performance: 'eco' });
+          clearInterval(mediaTimer);
+          await invoke('optimize-memory');
+        }
+      }
+    });
+    window.LyraQuickSettings = toolbar;
+    document.querySelector('.desktop-window-close')?.remove();
+    const chooser = node('div', 'segmented-group');
+    chooser.setAttribute('aria-label', 'Vista de la malla');
+    for (const [id, label] of [['graph', 'Grafo'], ['list', 'Tradicional']]) {
+      const control = button(label, () => {
+        save({ plan: id });
+        switchTab('malla');
+      }, 'seg-btn');
+      control.dataset.planMode = id;
+      chooser.append(control);
+    }
+    document.querySelector('#tab-malla .panel-header-row').after(chooser);
+    document.getElementById('tab-controles')?.remove();
+    if (appState.activeTab === 'controles') switchTab('herramientas');
+    else switchTab(appState.activeTab);
+    syncNotchSizeClasses();
   }
 
   function init() {
@@ -734,6 +837,7 @@
     for (const id of ['btnImportLyraCurriculum', 'btnRestoreDemoCurriculum']) document.getElementById(id).classList.add('native-source-control');
 
     insertSettings();
+    if (window.lyraNativeHost && location.hostname === 'lyra.local') void guarded(mountTopNavigation);
     window.LyraAssistant = window.initLyraAssistant({
       call: (kind, payload) => {
         if (!connectedAccount) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');

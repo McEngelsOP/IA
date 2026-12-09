@@ -132,7 +132,15 @@ def run():
             assert element('#curriculumGraph').is_displayed()
 
             element('[aria-label="Abrir herramientas"]').click()
-            assert 'Reproductor' in element('#tab-herramientas').text
+            assert 'Configuración' in element('#tab-herramientas').text
+            assert element('[data-section="tareas"]').is_displayed()
+            assert element('#notchExtras').is_displayed()
+            element('[data-section="hoy"]').click()
+            assert not element('#notchExtras').is_displayed()
+            assert 'Siguiente hueco libre' in element('#hoyTimelineStrip').text
+            element('[aria-label="Abrir herramientas"]').click()
+            assert element('[data-tool="quick"]').get_attribute('aria-pressed') == 'true'
+            element('[data-tool="media"]').click()
             with TemporaryDirectory() as folder:
                 sound = Path(folder) / 'tono-de-prueba.wav'
                 with wave.open(str(sound), 'wb') as audio:
@@ -148,16 +156,23 @@ def run():
             element('#tab-herramientas textarea').send_keys('apunte privado del curso')
             driver.find_element(By.XPATH, '//button[text()="Guardar texto"]').click()
             assert 'apunte privado del curso' in element('.preview-clip').text
+            script('''
+              const transfer = new DataTransfer();
+              transfer.items.add(new File(['test'], 'test.png', {type:'image/png'}));
+              document.querySelector('#tab-herramientas textarea').dispatchEvent(
+                new ClipboardEvent('paste', {clipboardData: transfer}));
+            ''')
+            assert element('.preview-clip img').get_attribute('src').startswith('blob:')
             element('#tab-herramientas input[type="search"]').send_keys('oculto')
             assert 'Sin coincidencias' in element('#tab-herramientas').text
             element('[data-tool="weather"]').click()
             driver.find_element(By.XPATH, '//button[text()="Consultar"]').click()
             wait.until(lambda _d: '24°' in element('.preview-weather-now').text)
             element('[data-tool="stats"]').click()
-            wait.until(lambda _d: 'Memoria JS' in element('.preview-stat-grid').text)
+            wait.until(lambda _d: 'Memoria' in element('.preview-stat-grid').text)
             element('[data-tool="capture"]').click()
             script("navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException('Canceled', 'NotAllowedError'));")
-            driver.find_element(By.XPATH, '//button[text()="Capturar imagen"]').click()
+            element('.notch-capture-actions button').click()
             wait.until(lambda _d: 'se canceló' in element('#tab-herramientas').text)
             script("switchTab('ajustes');")
             element('[data-settings="widgets"]').click()

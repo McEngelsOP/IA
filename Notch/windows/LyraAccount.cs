@@ -141,6 +141,9 @@ internal sealed partial class LyraAccount : IDisposable
             {
                 var list = rows.EnumerateArray().Select(row => new
                 {
+                    id = Text(row, "id") ?? "",
+                    prereqs = row.TryGetProperty("r", out var reqs) && reqs.ValueKind == JsonValueKind.Array
+                        ? reqs.EnumerateArray().Select(item => item.GetString()).Where(item => item is not null).ToArray() : [],
                     code = Text(row, "code") ?? "",
                     name = Text(row, "n") ?? "",
                     credits = row.GetProperty("cr").GetDecimal(),
@@ -152,6 +155,7 @@ internal sealed partial class LyraAccount : IDisposable
             }
             var customCourses = plan.GetProperty("rows").EnumerateArray().Select((row, index) => new
             {
+                id = $"u-{custom}-{index + 1}",
                 code = Text(row, "code") ?? "", name = Text(row, "name") ?? "", credits = Number(row, "credits"),
                 cycle = (int)Number(row, "cycle"), requirements = Text(row, "requirements") ?? "",
                 approved = approved.Contains($"u-{custom}-{index + 1}")

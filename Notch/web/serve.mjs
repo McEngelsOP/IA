@@ -6,6 +6,7 @@ const root = new URL('../../', import.meta.url);
 const app = new URL('../', import.meta.url);
 const config = await readFile(new URL('windows/account.json', app), 'utf8').then(JSON.parse).catch(() => null);
 const staticFiles = new Map([
+  ['/tools.css', [new URL('tools.css', import.meta.url), 'text/css; charset=utf-8']],
   ['/preview.css', [new URL('preview.css', import.meta.url), 'text/css; charset=utf-8']],
   ['/assistant.js', [new URL('assistant.js', import.meta.url), 'text/javascript; charset=utf-8']],
   ['/preview.mjs', [new URL('preview.mjs', import.meta.url), 'text/javascript; charset=utf-8']],
@@ -17,7 +18,7 @@ const staticFiles = new Map([
 ]);
 const catalogRoot = new URL('data/catalogs/esan/releases/', root);
 const html = (await readFile(new URL('lyra_campus_windows_11_v3.html', app), 'utf8'))
-  .replace('</head>', '<link rel="stylesheet" href="/preview.css"></head>')
+  .replace('</head>', '<link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/tools.css"></head>')
   .replace('</body>', '<script type="module" src="/preview.mjs"></script></body>');
 
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]

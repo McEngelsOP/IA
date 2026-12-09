@@ -1,7 +1,7 @@
 import './assistant.js';
 import { LyraAccount } from './account.mjs';
 import { graphCourses, listCourses } from './curriculum.mjs';
-import { createToolPanel, tools, toolIcon, widgetPreferences } from './tools.mjs';
+import { mountNotchToolbar, tools, toolIcon, widgetPreferences } from './tools.mjs';
 
 const labels = {
   noAccount: 'Conecta tu cuenta para ver tu malla y el horario del portal.',
@@ -180,7 +180,6 @@ function displayAccount(message) {
   refs.authForm.hidden = !accountConfigured || connected;
   refs.reload.hidden = !connected;
   refs.disconnect.hidden = !connected;
-  refs.accountButton.textContent = connected ? 'Mi cuenta' : 'Conectar cuenta';
 }
 
 function refreshViews(initial) {
@@ -323,7 +322,8 @@ function arrangeSettings(root) {
   const connection = create('div', 'preview-settings-pane');
   general.append(title, option('opening', 'Abrir el panel', [['hover', 'Al pasar el cursor'], ['click', 'Clic o teclado']]),
     option('rememberTab', 'Al abrir', [['false', 'Sección actual'], ['true', 'Recordar última sección']]),
-    take('#autoCollapseToggleBtn', '.settings-toggle-card'), take('#focusSoundSettingBtn', '.settings-toggle-card'));
+    take('#autoCollapseToggleBtn', '.settings-toggle-card'), take('#focusSoundSettingBtn', '.settings-toggle-card'),
+    button('Abrir asistente', () => switchTab('asistente')));
   appearance.append(create('h2', 'panel-title', 'Apariencia'),
     option('shape', 'Vista cerrada', [['bar', 'Barra fina'], ['pill', 'Píldora']]),
     option('clock', 'Contenido de la píldora', [['activity', 'Actividad de Lyra'], ['time', 'Hora'], ['date-time', 'Fecha y hora']]),
@@ -347,7 +347,8 @@ function arrangeSettings(root) {
     widgetPane.append(row);
   }
   privacy.append(create('h2', 'panel-title', 'Privacidad y datos'),
-    take('#inactivityTimeoutSelect', '.settings-toggle-card'), backup, lab);
+    take('#inactivityTimeoutSelect', '.settings-toggle-card'),
+    button('Bloquear sesión', () => document.getElementById('btnQuickLock').click()), backup, lab);
   connection.append(accountControls());
   originalGrid?.remove();
   const wrapper = create('div', 'preview-settings-layout');
@@ -404,12 +405,6 @@ function init() {
   refs.modes = viewPicker();
   refs.localInputs[0].parentElement.prepend(refs.modes);
   refs.imported.after(refs.plan);
-  refs.accountButton = button('Conectar cuenta', () => {
-    if (appState.notchLevel !== 2) setNotchLevel(2);
-    switchTab('ajustes');
-    refs.settings('account');
-  }, 'btn-pill-control');
-  document.querySelector('.level2-top-controls').prepend(refs.accountButton);
   const edit = create('a', 'portal-link preview-portal-edit', 'Editar en Lyra');
   edit.href = 'https://l-esan.vercel.app/mi-semestre';
   edit.target = '_blank';
@@ -417,22 +412,8 @@ function init() {
   const reloadSchedule = button('Actualizar', () => void syncAccount(), 'btn-ghost-chip preview-portal-edit');
   document.getElementById('btnToggleAddClassForm').before(edit, reloadSchedule);
 
-  refs.tools = createToolPanel();
-  refs.tools.configure(preferences.widgets);
-  document.querySelector('.notch-main').append(refs.tools.panel);
-  const nav = document.getElementById('sidebarNav');
-  const toolsNav = create('button', 'nav-btn');
-  toolsNav.type = 'button';
-  toolsNav.dataset.tab = 'herramientas';
-  toolsNav.setAttribute('aria-label', 'Herramientas');
-  const toolsLabel = create('span', 'nav-btn-left');
-  toolsLabel.append(toolIcon(tools[4][2]), create('span', 'nav-label', 'Herramientas'));
-  toolsNav.append(toolsLabel);
-  nav.insertBefore(toolsNav, nav.querySelector('[data-tab="ajustes"]'));
-  const shortcut = button('Herramientas', () => switchTab('herramientas'), 'btn-pill-control preview-tools-shortcut');
-  shortcut.setAttribute('aria-label', 'Abrir herramientas');
-  shortcut.prepend(toolIcon(tools[4][2]));
-  document.querySelector('.level2-top-controls').prepend(shortcut);
+  refs.tools = mountNotchToolbar({ widgets: preferences.widgets });
+  window.LyraQuickSettings = refs.tools;
   arrangeSettings(document.getElementById('tab-ajustes'));
   window.LyraAssistant = window.initLyraAssistant({
     call: (kind, payload) => {
@@ -471,7 +452,7 @@ function updateClock(now) {
 window.LyraPreview = {
   updateClock, init, renderCurriculum, referenceTime, schedule: () => snapshot?.schedule,
   section(tab) {
-    if (tab === 'herramientas') refs?.tools.enter();
+    refs?.tools.section(tab);
     if (!refs || !preferences.rememberTab || !tabs.includes(tab)) return;
     preferences.lastTab = tab;
     store();
@@ -479,7 +460,8 @@ window.LyraPreview = {
   level(level) {
     if (!refs) return;
     refs.layer.inert = level !== 2;
+    refs.tools.level(level === 2);
     if (level === 2) refs.notch.classList.remove('preview-peek');
   },
-  canRest: () => !hovered && appState.notchLevel === 0 && !appState.isDraggingOverWindow
+  canRest: () => refs?.tools.isEco() || !hovered && appState.notchLevel === 0 && !appState.isDraggingOverWindow
 };

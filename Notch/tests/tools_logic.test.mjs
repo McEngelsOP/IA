@@ -5,7 +5,8 @@ import { addClip, widgetPreferences, DEFAULT_WIDGETS } from '../web/tools.mjs';
 test('preferencias de módulos conservan estados válidos y no confían en datos almacenados inválidos', () => {
   const widgets = widgetPreferences({ media: false, devices: true, capture: 'off', unknown: true });
   assert.equal(widgets.media, false);
-  assert.equal(widgets.devices, true);
+  assert.equal(Object.hasOwn(widgets, 'devices'), false);
+  assert.equal(widgets.quick, true);
   assert.equal(widgets.capture, DEFAULT_WIDGETS.capture);
   assert.equal(Object.hasOwn(widgets, 'unknown'), false);
   assert.deepEqual(widgetPreferences(null), DEFAULT_WIDGETS);

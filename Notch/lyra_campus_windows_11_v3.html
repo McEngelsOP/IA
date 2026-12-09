@@ -3513,7 +3513,7 @@
     // 4. AUDIO SINTETIZADO 100% OFFLINE (CAMPANA SUAVE PARA FOCUS)
     // =========================================================================
     function playFocusChime(kind = 'phase') {
-      if (!appState.focusSoundEnabled) return;
+      if (!appState.focusSoundEnabled || window.LyraQuickSettings?.isQuiet()) return;
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
@@ -4336,7 +4336,7 @@
       return notchDimensions(preset, {
         wide: appState.wideNow,
         dynamic: appState.dynamicSize,
-        sidebarWidth: mode === 'full' ? 228 : appState.catPx + 30,
+        sidebarWidth: document.documentElement.classList.contains('notch-top-navigation') ? 228 : mode === 'full' ? 228 : appState.catPx + 30,
         fitHeight
       });
     }
@@ -4349,6 +4349,7 @@
         return parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       };
       const contentHeight = panel.getBoundingClientRect().height + padding(main) + topbar.offsetHeight;
+      if (document.documentElement.classList.contains('notch-top-navigation')) return contentHeight + 2;
       const drawer = document.getElementById('sidebarOptionsDrawer');
       const toggle = document.getElementById('toggleOptionsBarBtn');
       const navHeight = appState.resolvedSidebarMode === 'cat' ? 0 :
@@ -4714,9 +4715,10 @@
         pulseContent.replaceChildren();
         const gaps = LyraCore.schedule.computeFreeGapsToday(visibleSchedule(), ref, 30);
         const todayClasses = LyraCore.schedule.getClassesForDay(visibleSchedule(), ref.dayKey, ref.dateISO);
-        pulseContent.appendChild(createEl('span', 'chip-mono', `${todayClasses.length} clase(s) hoy`));
+        const ownCard = pulseContent.parentElement.classList.contains('notch-gap-card');
+        if (!ownCard) pulseContent.appendChild(createEl('span', 'chip-mono', `${todayClasses.length} clase(s) hoy`));
         if (gaps.length > 0) {
-          pulseContent.appendChild(createEl('span', 'chip-mono', `Hueco libre: ${gaps[0].start}–${gaps[0].end} (${gaps[0].minutes}m)`));
+          pulseContent.appendChild(createEl('span', 'chip-mono', `${ownCard ? '' : 'Hueco libre: '}${gaps[0].start}–${gaps[0].end} (${gaps[0].minutes}m)`));
           btnGapFocus.classList.remove('hidden');
         } else {
           pulseContent.appendChild(createEl('span', 'chip-mono', 'Sin huecos libres restantes hoy'));
@@ -5037,7 +5039,7 @@
 
     // ---- Malla Curricular Interactiva ----
     function renderCurriculum() {
-      if (window.LyraPreview?.renderCurriculum()) return;
+      if (window.LyraPreview?.renderCurriculum() || window.LyraDesktop?.showConnectedCurriculum()) return;
       const plan = appState.importedCurriculum;
       const demo = document.getElementById('demoCurriculum');
       const imported = document.getElementById('importedLyraCurriculum');
@@ -5242,6 +5244,7 @@
     // 8. MOD FOCUS PERSONALIZABLE + VINCULACIÓN CON TAREAS
     // =========================================================================
     function setFocusProactiveAlert(message, isSuper = false) {
+      if (window.LyraQuickSettings?.isQuiet()) return;
       appState.focusAlertCalloutText = message;
       appState.focusAlertCalloutSuper = isSuper;
       const box = document.getElementById('focusProactiveAlertBox');
@@ -5443,15 +5446,15 @@
         appState.focusAlertSentForPhase = true;
         if (appState.focusPhase === 'study_part1') {
           setFocusProactiveAlert(`¡Se acerca tu descanso de mitad! (${formatTime(rem)})`, false);
-          showNotchFeedback('El descanso de mitad empieza pronto', false, { title: 'Prepárate', icon: '☕' });
+          if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback('El descanso de mitad empieza pronto', false, { title: 'Prepárate', icon: '☕' });
           requestCatState('urgent', { lockMs: 2200, forceOverrideSleep: true, customCaption: '¡Ya casi toca descanso! ☕', nextAfterLock: 'focus' });
         } else if (appState.focusPhase === 'break_mid') {
           setFocusProactiveAlert(`¡El descanso termina pronto! Vuelve el estudio en ${formatTime(rem)}`, false);
-          showNotchFeedback('Ya casi reinicia la 2ª mitad', false, { title: 'Prepárate', icon: '📖' });
+          if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback('Ya casi reinicia la 2ª mitad', false, { title: 'Prepárate', icon: '📖' });
           requestCatState('urgent', { lockMs: 2100, forceOverrideSleep: true, customCaption: '¡Vuelve el estudio pronto!', nextAfterLock: 'coffee' });
         } else {
           setFocusProactiveAlert(`¡Recta final! Ya casi completas tus ${appState.focusStudyMinutes} min`, false);
-          showNotchFeedback('Último esfuerzo, ya casi terminas', false, { title: 'Recta final', icon: '🔥' });
+          if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback('Último esfuerzo, ya casi terminas', false, { title: 'Recta final', icon: '🔥' });
           requestCatState('urgent', { lockMs: 2300, forceOverrideSleep: true, customCaption: '¡Recta final! 🔥', nextAfterLock: 'focus' });
         }
       }
@@ -5467,7 +5470,7 @@
         appState.focusPhaseRemainingSeconds = plan.breakSec;
         playFocusChime('phase');
         setFocusProactiveAlert(`☕ Mitad alcanzada · Disfruta ${appState.focusBreakMinutes} min de descanso`, false);
-        showNotchFeedback(`Descanso libre de ${appState.focusBreakMinutes} min`, false, { title: 'Mitad alcanzada', icon: '☕' });
+        if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback(`Descanso libre de ${appState.focusBreakMinutes} min`, false, { title: 'Mitad alcanzada', icon: '☕' });
         requestCatState('coffee', { forceOverrideSleep: true, customCaption: 'Mitad alcanzada · Descanso ☕' });
         window.LyraDesktop?.phaseAlert('Hora de descansar');
         updatePomodoroDisplay();
@@ -5479,7 +5482,7 @@
         appState.focusPhaseRemainingSeconds = plan.part2Sec;
         playFocusChime('phase');
         setFocusProactiveAlert(`💪 ¡Descanso terminado! Comienza la 2ª mitad (${formatTime(plan.part2Sec)})`, false);
-        showNotchFeedback('Empieza la 2ª mitad de estudio', false, { title: 'Vuelta al estudio', icon: '💪' });
+        if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback('Empieza la 2ª mitad de estudio', false, { title: 'Vuelta al estudio', icon: '💪' });
         requestCatState('urgent', { lockMs: 1900, forceOverrideSleep: true, customCaption: '¡Empieza 2ª mitad!', nextAfterLock: 'focus' });
         window.LyraDesktop?.phaseAlert('Hora de continuar');
         updatePomodoroDisplay();
@@ -5518,11 +5521,11 @@
 
       if (isOver25) {
         setFocusProactiveAlert(`🎉 ¡OBJETIVO +25 MIN CUMPLIDO! (${studiedNow}m) · Cat_v2 está saltando de emoción`, true);
-        showNotchFeedback(`${studiedNow} min acumulados hoy`, false, { title: '¡Meta +25 min lograda!', icon: '🎉', ...doneAction });
+        if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback(`${studiedNow} min acumulados hoy`, false, { title: '¡Meta +25 min lograda!', icon: '🎉', ...doneAction });
         requestCatState('celebrate', { lockMs: 4200, forceOverrideSleep: true, superCelebrate: true, customCaption: `¡META +25 MIN LOGRADA! (${studiedNow}m) 🎉`, nextAfterLock: resolveDefaultRestingState() });
       } else {
         setFocusProactiveAlert(`✨ ¡Sesión de ${studiedNow} min completada!`, false);
-        showNotchFeedback(`${studiedNow} min completados`, false, { title: 'Bloque completado', icon: '✨', ...doneAction });
+        if (!window.LyraQuickSettings?.isQuiet()) showNotchFeedback(`${studiedNow} min completados`, false, { title: 'Bloque completado', icon: '✨', ...doneAction });
         requestCatState('celebrate', { lockMs: 2200, forceOverrideSleep: true, superCelebrate: false, customCaption: `¡Bloque de ${studiedNow}m completado! ✨`, nextAfterLock: resolveDefaultRestingState() });
       }
       updatePomodoroDisplay();
@@ -5656,7 +5659,7 @@
       if (tabName === 'tareas') renderTasks();
       if (tabName === 'horario') renderScheduleContent();
       if (tabName === 'focus') { syncCourseDropdowns(); updatePomodoroDisplay(); }
-      if (tabName === 'malla' && !window.LyraDesktop?.showConnectedCurriculum()) renderCurriculum();
+      if (tabName === 'malla') renderCurriculum();
       if (tabName === 'asistente') renderChatHistory();
       syncNotchSizeClasses();
       window.LyraDesktop?.sectionChanged(tabName);

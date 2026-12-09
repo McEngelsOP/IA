@@ -14,7 +14,8 @@ internal sealed class WindowsControls : IDisposable
     private TimeSpan lastProcessTime;
     private long lastSample;
     private bool lastSampleValid;
-    private long lastNetworkBytes;
+    private long lastReadBytes;
+    private long lastSentBytes;
 
     private async Task<GlobalSystemMediaTransportControlsSession?> Session() =>
         (media ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync()).GetCurrentSession();
@@ -162,31 +163,38 @@ internal sealed class WindowsControls : IDisposable
                 ownCpu = Math.Round(Math.Clamp((processTime - lastProcessTime).TotalSeconds * 100 / (elapsed * Environment.ProcessorCount), 0, 100), 1);
         }
         lastProcessTime = processTime;
-        long networkBytes = NetworkInterface.GetAllNetworkInterfaces()
-            .Where(adapter => adapter.OperationalStatus == OperationalStatus.Up && adapter.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-            .Sum(adapter =>
+        long received = 0, sent = 0;
+        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces()
+            .Where(item => item.OperationalStatus == OperationalStatus.Up && item.NetworkInterfaceType != NetworkInterfaceType.Loopback))
+        {
+            try
             {
-                try
-                {
-                    var stats = adapter.GetIPStatistics();
-                    return stats.BytesReceived + stats.BytesSent;
-                }
-                catch (NetworkInformationException) { return 0L; }
-            });
+                var stats = adapter.GetIPStatistics();
+                received += stats.BytesReceived;
+                sent += stats.BytesSent;
+            }
+            catch (NetworkInformationException) { }
+        }
         double seconds = lastSample == 0 ? 0 : Stopwatch.GetElapsedTime(lastSample, timestamp).TotalSeconds;
-        double? networkKb = null;
-        if (seconds > 0 && networkBytes >= lastNetworkBytes && lastNetworkBytes > 0)
-            networkKb = Math.Round((networkBytes - lastNetworkBytes) / (seconds * 1024), 1);
-        lastNetworkBytes = networkBytes;
+        double? NetworkRate(long current, long previous) =>
+            seconds > 0 && current >= previous ? Math.Round((current - previous) / (seconds * 1024), 1) : null;
+        var downloadKb = NetworkRate(received, lastReadBytes);
+        var uploadKb = NetworkRate(sent, lastSentBytes);
+        lastReadBytes = received;
+        lastSentBytes = sent;
         lastSample = timestamp;
         lastSampleValid = true;
 
-        int? diskFreeGb = null;
+        int? diskFreeGb = null, diskTotalGb = null;
         try
         {
             var root = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
             if (root is not null)
-                diskFreeGb = (int)Math.Round(new DriveInfo(root).AvailableFreeSpace / (mb * 1024));
+            {
+                var disk = new DriveInfo(root);
+                diskFreeGb = (int)Math.Round(disk.AvailableFreeSpace / (mb * 1024));
+                diskTotalGb = (int)Math.Round(disk.TotalSize / (mb * 1024));
+            }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -195,7 +203,8 @@ internal sealed class WindowsControls : IDisposable
         bool hasBattery = status.BatteryChargeStatus is not BatteryChargeStatus.NoSystemBattery and not BatteryChargeStatus.Unknown;
         return new
         {
-            cpu, ownCpu, networkKb, diskFreeGb,
+            cpu, ownCpu, networkKb = downloadKb + uploadKb, downloadKb, uploadKb, diskFreeGb, diskTotalGb,
+            uptimeSeconds = Environment.TickCount64 / 1000,
             workingSetMb = (int)Math.Round(working / mb),
             privateMb = (int)Math.Round(privateBytes / mb),
             ramUsedMb = memoryRead ? (int?)Math.Round((mem.TotalPhysical - mem.AvailablePhysical) / mb) : null,
