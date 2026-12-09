@@ -58,29 +58,24 @@
 .v8-course-chain { display: grid; gap: 5px; }
 .v8-course-links { display: flex; flex-wrap: wrap; gap: 5px; }
 .v8-course-links small { color: var(--text-dim); margin-inline-start: 5px; }
-.preview-course[data-related] { border-color: #7aa58c; }
+.preview-course[data-related] { background: var(--bg-card-hover); }
 .v8-notes .panel-subtitle { display: block; }
 .v8-notes .panel-header-row input { max-width: 165px; }
 .v8-notes {
-  --note-focus: #8b8f98;
+  --note-rule: #666;
   --note-paper: #f4f1eb;
 }
 .notch-light .v8-notes {
-  --note-focus: #555b66;
+  --note-rule: #888;
   --note-paper: #262326;
 }
-.v8-note-editor :is(input, textarea) { box-shadow: none; }
-#tab-notas :focus-visible {
-  outline: 2px solid var(--note-focus);
-  outline-offset: 2px;
-}
-#tab-notas :is(input, textarea):focus {
-  border-color: var(--note-focus);
+#tab-notas :where(.v8-note-editor, .v8-note, input, textarea, button) {
+  border: 0;
   box-shadow: none;
 }
-#tab-notas :is(input, textarea):focus-visible {
-  outline: 1px solid var(--note-focus);
-  outline-offset: -1px;
+#tab-notas :is(input, textarea) {
+  border-bottom: 1px solid var(--note-rule);
+  border-radius: 0;
 }
 .v8-note-editor { gap: 10px; }
 .v8-note { align-content: start; }

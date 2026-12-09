@@ -60,14 +60,6 @@
       cursor: pointer;
     }
 
-    button:focus-visible,
-    [role="button"]:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 2px solid var(--accent-sky);
-      outline-offset: 2px;
-    }
-
     .font-mono-tech { font-family: var(--font-mono); }
     .hidden { display: none !important; }
 
@@ -320,7 +312,7 @@
       padding: 2px 6px; border-radius: 5px; flex-shrink: 0;
     }
     .badge-net-offline { background: rgba(63, 63, 70, 0.65); color: #a1a1aa; border: 1px solid rgba(255, 255, 255, 0.1); }
-    .badge-urgent-l1 { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.35); }
+    .badge-urgent-l1 { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid transparent; }
 
     .level1-summary {
       margin: 2px 0 0; font-size: 11px; color: var(--text-muted);
@@ -349,7 +341,6 @@
     .btn-icon-soft:hover { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
     .btn-icon-soft.active-lime {
       background: rgba(163, 230, 53, 0.18);
-      border-color: rgba(163, 230, 53, 0.45);
       color: #d9f99d;
     }
     .level1-open-hint {
@@ -365,7 +356,7 @@
     }
     .drag-dropzone-box {
       width: 100%; height: 52px; border-radius: 16px;
-      border: 1px dashed rgba(163, 230, 53, 0.78);
+      border: 1px dashed var(--border-mid);
       background: rgba(56, 189, 248, 0.08);
       padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
@@ -433,7 +424,7 @@
       position: absolute; bottom: 2px; right: 2px;
       padding: 1px 6px; border-radius: 9999px;
       background: rgba(129, 140, 248, 0.18);
-      border: 1px solid rgba(129, 140, 248, 0.35);
+      border: 1px solid transparent;
       font-family: var(--font-mono); font-size: 9px; color: #c7d2fe;
       pointer-events: none;
     }
@@ -441,7 +432,7 @@
       position: absolute; top: 0; right: 0;
       padding: 1px 5px; border-radius: 9999px;
       background: rgba(251, 113, 133, 0.18);
-      border: 1px solid rgba(251, 113, 133, 0.35);
+      border: 1px solid transparent;
       font-family: var(--font-mono); font-size: 8.5px; color: #fecdd3;
       pointer-events: none; opacity: 0; transform: translateY(3px);
       transition: opacity 0.2s, transform 0.2s;
@@ -764,12 +755,12 @@
       font-family: var(--font-mono); font-size: 9px; padding: 2px 6px;
       border-radius: 5px; border: 1px solid transparent; flex-shrink: 0;
     }
-    .prio-alta { background: rgba(244, 63, 94, 0.15); color: #fda4af; border-color: rgba(251, 113, 133, 0.28); }
-    .prio-media { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(251, 191, 36, 0.28); }
-    .prio-baja { background: rgba(14, 165, 233, 0.15); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.28); }
-    .due-overdue { background: rgba(244, 63, 94, 0.18); color: #fda4af; border-color: rgba(251, 113, 133, 0.35); }
-    .due-today { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(251, 191, 36, 0.35); }
-    .due-upcoming { background: rgba(52, 211, 153, 0.12); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.25); }
+    .prio-alta { background: rgba(244, 63, 94, 0.15); color: #fda4af; }
+    .prio-media { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+    .prio-baja { background: rgba(14, 165, 233, 0.15); color: #7dd3fc; }
+    .due-overdue { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+    .due-today { background: rgba(251, 191, 36, 0.15); color: #fde68a; }
+    .due-upcoming { background: rgba(52, 211, 153, 0.12); color: #6ee7b7; }
 
     /* Formularios, Inputs y Botones */
     .form-box {
@@ -855,7 +846,7 @@
       color: var(--text-muted); font-size: 10.5px;
     }
     .btn-task-mini:hover { background: rgba(255,255,255,0.12); color: #fff; }
-    .btn-task-mini.del:hover { color: var(--accent-rose); border-color: rgba(251,113,133,0.4); }
+    .btn-task-mini.del:hover { color: var(--accent-rose); }
 
     /* Segment Controls */
     .segmented-group {
@@ -889,7 +880,6 @@
     }
     .focus-preset-chip:hover { border-color: rgba(255, 255, 255, 0.25); color: #ffffff; }
     .focus-preset-chip.active { background: #f8fafc; color: #09090b; border-color: #f8fafc; font-weight: 700; }
-    .focus-preset-chip.super-goal { border-color: rgba(163, 230, 53, 0.35); }
     .focus-min-input {
       width: 56px; padding: 4px 6px; border-radius: 8px;
       background: var(--bg-notch); border: 1px solid rgba(255, 255, 255, 0.14);
@@ -930,8 +920,8 @@
       font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
       display: inline-flex; align-items: center; gap: 6px;
     }
-    .focus-phase-pill.study { background: rgba(163, 230, 53, 0.14); border: 1px solid rgba(163, 230, 53, 0.34); color: #d9f99d; }
-    .focus-phase-pill.coffee { background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.36); color: #fde68a; }
+    .focus-phase-pill.study { background: rgba(163, 230, 53, 0.14); border: 1px solid transparent; color: #d9f99d; }
+    .focus-phase-pill.coffee { background: rgba(251, 191, 36, 0.15); border: 1px solid transparent; color: #fde68a; }
     .pomodoro-digits {
       font-family: var(--font-mono); font-size: 38px; font-weight: 700;
       line-height: 1; letter-spacing: 0.04em; color: var(--text-primary);
@@ -942,7 +932,7 @@
       font-size: 11px; font-weight: 500; color: #f8fafc;
       display: flex; align-items: center; justify-content: center; gap: 7px;
     }
-    .focus-alert-callout.super { background: rgba(163, 230, 53, 0.16); border-color: rgba(163, 230, 53, 0.45); color: #ecfccb; }
+    .focus-alert-callout.super { background: rgba(163, 230, 53, 0.16); color: #ecfccb; }
 
     .daily-goal-bar-wrap {
       display: flex; align-items: center; gap: 7px;
@@ -957,7 +947,7 @@
     /* HORARIO */
     .btn-import-excel {
       padding: 5px 10px; border-radius: 10px;
-      background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.32);
+      background: rgba(16, 185, 129, 0.15); border: 1px solid transparent;
       color: #a7f3d0; font-size: 11px; font-weight: 500;
       display: inline-flex; align-items: center; gap: 5px;
     }
@@ -966,8 +956,8 @@
       padding: 7px 11px; border-radius: 11px; font-size: 11px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .schedule-banner.ok { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.28); color: #a7f3d0; }
-    .schedule-banner.err { background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(251, 113, 133, 0.35); color: #fecdd3; }
+    .schedule-banner.ok { background: rgba(16, 185, 129, 0.12); border: 1px solid transparent; color: #a7f3d0; }
+    .schedule-banner.err { background: rgba(244, 63, 94, 0.14); border: 1px solid transparent; color: #fecdd3; }
     .schedule-scroll { flex: 1 1 auto; min-height: 80px; overflow-x: hidden; overflow-y: auto; padding-right: 2px; }
     .day-class-card {
       padding: 10px 12px; border-radius: 13px;
@@ -975,10 +965,10 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-bottom: 7px;
     }
-    .day-class-card.is-ongoing { border-color: rgba(163, 230, 53, 0.45); background: rgba(163, 230, 53, 0.06); }
+    .day-class-card.is-ongoing {  background: rgba(163, 230, 53, 0.06); }
     .day-gap-card {
       padding: 8px 12px; border-radius: 12px;
-      border: 1px dashed rgba(56, 189, 248, 0.35);
+      border: 1px dashed var(--border-mid);
       background: rgba(56, 189, 248, 0.05);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       margin-bottom: 7px; font-size: 11px; color: #bae6fd;
@@ -989,7 +979,6 @@
       border: 1px solid var(--border-subtle);
       display: flex; flex-direction: column; gap: 5px; min-width: 0;
     }
-    .week-day-col.is-today { border-color: rgba(52, 211, 153, 0.42); }
     .week-day-head {
       font-size: 10.5px; font-weight: 700; color: var(--text-primary);
       border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding-bottom: 4px;
@@ -1001,8 +990,7 @@
       background: var(--bg-notch); border: 1px solid rgba(255, 255, 255, 0.08);
       cursor: pointer; text-align: left; width: 100%;
     }
-    .week-block-pill:hover { border-color: rgba(56, 189, 248, 0.4); }
-    .week-block-pill.conflict { border-color: rgba(251, 113, 133, 0.65); background: rgba(244, 63, 94, 0.12); }
+    .week-block-pill.conflict {  background: rgba(244, 63, 94, 0.12); }
 
     .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
     .month-cell {
@@ -1013,7 +1001,6 @@
     }
     .month-cell.out { opacity: 0.3; cursor: default; }
     .month-cell.today { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.4); }
-    .month-cell.selected { border-color: var(--accent-sky); box-shadow: inset 0 0 0 1px rgba(56,189,248,0.4); }
 
     /* MALLA CURRICULAR */
     .malla-progress-track {
@@ -1061,7 +1048,7 @@
     .chat-actions-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .btn-add-suggestion {
       padding: 4px 9px; border-radius: 8px;
-      background: rgba(163, 230, 53, 0.15); border: 1px solid rgba(163, 230, 53, 0.35);
+      background: rgba(163, 230, 53, 0.15); border: 1px solid transparent;
       color: #d9f99d; font-size: 10.5px; font-weight: 500;
     }
     .btn-add-suggestion:hover { background: rgba(163, 230, 53, 0.25); }
@@ -1107,7 +1094,7 @@
     .qa-lab-box {
       border-radius: 14px;
       background: rgba(18, 20, 28, 0.72);
-      border: 1px dashed rgba(129, 140, 248, 0.35);
+      border: 1px dashed var(--border-mid);
       overflow: hidden;
     }
     .qa-lab-trigger {
@@ -1199,18 +1186,17 @@
       width: min(440px, calc(100% - var(--sidebar-px, 0px) - 24px));
       height: auto; min-height: 52px; padding: 9px 13px; border-radius: 14px;
       background: rgba(17, 21, 32, 0.98);
-      border: 1px solid rgba(52, 211, 153, 0.42);
+      border: 1px solid transparent;
       box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.92);
     }
     .lyra-notch.level-2 .view-notice.is-visible #noticeActionBtn { pointer-events: auto; }
-    .lyra-notch.level-2 .view-notice.err { border-color: rgba(251, 113, 133, 0.52); }
     .notice-icon {
       width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px;
       display: flex; align-items: center; justify-content: center;
       font-size: 15px; font-weight: 700;
-      background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.32); color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.14); border: 1px solid transparent; color: #6ee7b7;
     }
-    .view-notice.err .notice-icon { background: rgba(244, 63, 94, 0.14); border-color: rgba(251, 113, 133, 0.38); color: #fda4af; }
+    .view-notice.err .notice-icon { background: rgba(244, 63, 94, 0.14); color: #fda4af; }
     .notice-body { min-width: 0; flex: 1; }
     .notice-title { font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .notice-text { margin-top: 1px; font-size: 11px; line-height: 1.3; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1343,9 +1329,9 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
     }
     .helper-pill-btn { padding: 3px 10px; border-radius: 9999px; font-size: 10px; font-weight: 500; border: 1px solid transparent; }
-    .helper-pill-btn.emerald { background: rgba(16, 185, 129, 0.2); border-color: rgba(52, 211, 153, 0.35); color: #a7f3d0; }
-    .helper-pill-btn.rose { background: rgba(244, 63, 94, 0.2); border-color: rgba(251, 113, 133, 0.35); color: #fecdd3; }
-    .helper-pill-btn.sky { background: rgba(14, 165, 233, 0.2); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+    .helper-pill-btn.emerald { background: rgba(16, 185, 129, 0.2); color: #a7f3d0; }
+    .helper-pill-btn.rose { background: rgba(244, 63, 94, 0.2); color: #fecdd3; }
+    .helper-pill-btn.sky { background: rgba(14, 165, 233, 0.2); color: #bae6fd; }
 
     .win11-taskbar {
       height: 48px; width: 100%; padding: 0 16px;
@@ -1393,7 +1379,7 @@
 .task-toggle-area{gap:10px!important}
 .task-text{min-width:0;flex:1}
 .task-sub{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.nt-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;flex-shrink:0;color:#09090b;transition:background .15s,transform .15s}
+.nt-check{width:18px;height:18px;border-radius:50%;border:2px solid var(--border-mid);display:grid;place-items:center;flex-shrink:0;color:#09090b;transition:background .15s,transform .15s}
 .task-toggle-area:hover .nt-check{background:color-mix(in srgb,var(--c) 22%,transparent);transform:scale(1.08)}
 .nt-check.on{background:var(--c);border-color:var(--c)}
 .task-right{position:relative;display:flex;align-items:center;min-width:44px;justify-content:flex-end}
@@ -1628,7 +1614,6 @@ html.lyra-preview {
   max-width: min(290px, calc(100vw - 24px));
 }
 .preview-voice-dock button { min-height: 40px; background: #141417; color: #f5f5f6; }
-.preview-voice-dock button[aria-pressed="true"] { border-color: #83c7a6; }
 .preview-voice-dock p {
   margin: 0;
   padding: 7px 10px;
@@ -1649,9 +1634,7 @@ html.lyra-preview {
 .preview-course { position: absolute; width: 142px; height: 58px; padding: 6px 8px; border: 1px solid #303034; border-radius: 8px; background: #161618; text-align: left; }
 .preview-course strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10.5px; line-height: 1.2; }
 .preview-course small { display: block; margin-top: 3px; color: var(--text-muted); font-size: 9px; }
-.preview-course[data-state="Aprobado"], .preview-course[data-state="Convalidado"] { border-color: #456652; }
-.preview-course[data-state="En curso"] { border-color: #596a9a; }
-.preview-course[aria-pressed="true"] { border-color: #91cfb2; background: #1a2921; }
+.preview-course[aria-pressed="true"] { background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-card)); }
 .preview-graph-inspector { margin: 0; font-size: 11px; color: var(--text-muted); }
 .preview-tool-card {
   min-width: 0; padding: 14px; border: 1px solid #252528; border-radius: 14px; background: #0e0e10;
@@ -1781,10 +1764,9 @@ html.lyra-preview {
 @media (prefers-reduced-motion: reduce) {
   .notch-icon-button, .notch-icon-label, .notch-icon-label > span, .notch-icon-label > span::after { transition: none; }
 }
-.notch-icon-button:focus-visible { outline: 2px solid #83c7a6; outline-offset: -3px; }
 .notch-tool-toggles, .notch-tool-sliders { display: grid; gap: 8px; }
 .notch-tool-toggles { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
-.notch-tool-toggles [aria-pressed="true"] { color: #b1f4d1; border-color: #477561; }
+.notch-tool-toggles [aria-pressed="true"] { color: #b1f4d1; }
 .notch-tool-sliders .preview-tool-field {
   grid-template-columns: 70px minmax(0, 1fr) 45px; align-items: center; padding: 10px;
   border: 1px solid var(--border-subtle); border-radius: 10px;
@@ -1801,7 +1783,7 @@ html.lyra-preview {
 .notch-crop-stage { display: grid; gap: 7px; }
 .notch-crop-surface { position: relative; width: fit-content; max-width: 100%; touch-action: none; cursor: crosshair; }
 .notch-crop-surface canvas { display: block; max-width: 100%; max-height: 230px; }
-.notch-crop-outline { position: absolute; border: 1px solid #aaf6d2; box-shadow: 0 0 0 1px #101414; pointer-events: none; }
+.notch-crop-outline { position: absolute; border: 1px solid #eee; box-shadow: 0 0 0 1px #101414; pointer-events: none; }
 .notch-eco :is(.preview-bars i, .desktop-pill-segments i) { animation: none !important; }
 html.notch-light {
   --bg-void: #ebedf0; --bg-notch: #f7f8fa; --bg-surface: #f0f2f5;
@@ -1888,7 +1870,6 @@ html.notch-light :is(.btn-secondary, .btn-ghost-chip, .lyra-input, .lyra-select,
   position: relative; height: 44px; overflow: hidden; isolation: isolate;
   border: 1px solid var(--border-subtle); border-radius: 14px; background: var(--bg-notch);
 }
-.nt-bar:focus-within { outline: 2px solid var(--accent-sky); outline-offset: 2px; }
 .nt-dim { position: absolute; inset: 0; z-index: 70; background: #000; opacity: 0; pointer-events: none; transition: opacity .1s; }
 .nt-bar:has(input:disabled) { opacity: .5; }
 .nt-bar-fill {
@@ -1963,7 +1944,7 @@ html.notch-light :is(.btn-secondary, .btn-ghost-chip, .lyra-input, .lyra-select,
 .nt-badge { padding: 1px 8px; border-radius: 999px; background: var(--bg-card-hover); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .nt-bt-actions { display: flex; align-items: center; gap: 8px; }
 .nt-round { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border-subtle); border-radius: 50%; background: var(--bg-card-hover); color: var(--text-primary); }
-.nt-round.blue { color: #60a5fa; background: rgba(59,130,246,.14); border-color: rgba(59,130,246,.35); }
+.nt-round.blue { color: #60a5fa; background: rgba(59,130,246,.14); }
 .nt-round:disabled { opacity: .45; cursor: default; }
 .nt-round.spin svg { animation: nt-spin 1s linear infinite; }
 @keyframes nt-spin { to { transform: rotate(360deg); } }
@@ -2056,14 +2037,23 @@ html.notch-light :is(.btn-secondary, .btn-ghost-chip, .lyra-input, .lyra-select,
 html.notch-light .nt-btn:hover:not(:disabled) { background: #dfe3e8; }
 html.notch-light .nt-city option { background: #fff; color: #15191e; }
 </style>
-<style id="sin-contornos">
-/* Sin contornos de color al hacer clic, enfocar o seleccionar */
-*:focus-visible { outline: 2px solid var(--accent-sky, #a3c8da); outline-offset: -2px; }
-::selection { background: rgba(255,255,255,.18); }
-.month-cell.selected { border-color: rgba(255,255,255,.4) !important; box-shadow: none !important; background: rgba(255,255,255,.08); }
-.week-block-pill:hover, .btn-task-mini.del:hover { border-color: rgba(255,255,255,.22) !important; }
-.preview-course[aria-pressed="true"] { border-color: rgba(255,255,255,.22) !important; background: rgba(255,255,255,.08) !important; }
-.preview-voice-dock button[aria-pressed="true"], .notch-tool-toggles [aria-pressed="true"] { border-color: rgba(255,255,255,.22) !important; }
+<style>
+/* El foco de teclado se distingue por el fondo o el subrayado. */
+* { -webkit-tap-highlight-color: transparent; }
+*:focus-visible { outline: none; }
+:where(button, [role="button"], [role="tab"], a, summary):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:where(button, [role="button"], [role="tab"], input, textarea, select, summary, [tabindex]):focus-visible {
+  background-image: linear-gradient(var(--keyboard-focus-fill), var(--keyboard-focus-fill));
+}
+:root { --keyboard-focus-fill: rgb(255 255 255 / 17%); }
+:root.notch-light { --keyboard-focus-fill: rgb(0 0 0 / 15%); }
+.nt-bar:has(input:focus-visible) { filter: brightness(1.25); }
+::selection { background: rgba(128,128,128,.28); }
+.month-cell.selected { background: var(--bg-card-hover); font-weight: 700; }
+.week-block-pill:hover { background: var(--bg-card-hover); }
 /* Pantallas táctiles: editar y eliminar siempre visibles */
 @media (hover: none) {
   .task-row-actions { position: static !important; transform: none !important; opacity: 1 !important; pointer-events: auto !important; background: none !important; }
@@ -2101,7 +2091,6 @@ html.notch-light .nt-city option { background: #fff; color: #15191e; }
 .ai-chips .chip-prompt-btn { white-space: nowrap; padding: 5px 11px; }
 .ai-composer { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 5px 5px 5px 16px; border-radius: 999px;
   background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
-.ai-composer:focus-within { border-color: rgba(var(--ai-glow), .55); }
 .ai-composer input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text-primary); font-size: 12.5px; }
 .ai-icon-btn, .ai-send { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; color: var(--text-muted); }
 .ai-icon-btn:hover { color: var(--text-primary); background: rgba(255,255,255,.08); }
@@ -2120,7 +2109,7 @@ html.notch-light .ai-icon-btn:hover { background: #eceef2; }
 #tab-asistente .ai-icon-btn { border: 0; }
 #tab-asistente .ai-head .panel-subtitle { display: block !important; }
 html.notch-light #tab-asistente .chip-prompt-btn { background: #f1f3f6; border-color: var(--border-subtle); color: var(--text-secondary); }
-html.notch-light #tab-asistente .btn-add-suggestion { background: #ecfccb; border-color: #84cc16; color: #365314; }
+html.notch-light #tab-asistente .btn-add-suggestion { background: #ecfccb; color: #365314; }
 #tab-asistente.show-history > :is(.chat-history-box, .ai-chips, .ai-composer, .assistant-controls, p.malla-source-note) { display: none; }
 .ai-history { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .ai-history[hidden] { display: none; }
@@ -2174,7 +2163,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
               </p>
             </div>
           </div>
-          <div style="width:32px;height:32px;border-radius:10px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.4);display:flex;align-items:center;justify-content:center;color:#6ee7b7;flex-shrink:0;">
+          <div style="width:32px;height:32px;border-radius:10px;background:rgba(16,185,129,0.2);border:1px solid transparent;display:flex;align-items:center;justify-content:center;color:#6ee7b7;flex-shrink:0;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
             </svg>
@@ -2183,7 +2172,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
       </div>
 
       <!-- BANNER SUPERIOR DRAG & DROP EN NIVEL 2 -->
-      <div id="level2DropBanner" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:70;width:92%;padding:8px 14px;border-radius:14px;border:1px dashed rgba(163,230,53,0.8);background:rgba(13,17,26,0.97);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;">
+      <div id="level2DropBanner" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:70;width:92%;padding:8px 14px;border-radius:14px;border: 1px dashed var(--border-mid);background:rgba(13,17,26,0.97);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;">
         <span style="font-size:12px;font-weight:500;color:#f8fafc;">Suelta aquí tu horario (.xlsx / .csv) para importar bloques</span>
         <span class="chip-mono" style="color:#7dd3fc;">DROP XLSX / CSV</span>
       </div>
@@ -2204,7 +2193,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
       <div id="viewLevel0" class="view-level-0">
         <svg id="focusBorderSvg" viewBox="0 0 204 36" preserveAspectRatio="none" class="focus-border-svg hidden">
           <path d="M 1 0 L 1 18 A 18 18 0 0 0 19 35 L 185 35 A 18 18 0 0 0 203 18 L 203 0" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
-          <path id="focusBorderProgressPath" d="M 1 0 L 1 18 A 18 18 0 0 0 19 35 L 185 35 A 18 18 0 0 0 203 18 L 203 0" fill="none" stroke="#a3e635" stroke-width="2.2" stroke-linecap="round" />
+          <path id="focusBorderProgressPath" d="M 1 0 L 1 18 A 18 18 0 0 0 19 35 L 185 35 A 18 18 0 0 0 203 18 L 203 0" fill="none" stroke="#b5b5b5" stroke-width="2.2" stroke-linecap="round" />
         </svg>
         <div class="pill-left-group">
           <div id="catCanvasMiniSlot" class="cat-mini-slot" title="Interactuar con Cat_v2"></div>
@@ -2242,7 +2231,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
 
         <!-- Pantalla de bloqueo por privacidad / inactividad -->
         <div id="sessionLockedOverlay" class="session-locked-overlay hidden">
-          <div style="width:44px;height:44px;border-radius:14px;background:rgba(99,102,241,0.16);border:1px solid rgba(129,140,248,0.32);display:flex;align-items:center;justify-content:center;color:#a5b4fc;">
+          <div style="width:44px;height:44px;border-radius:14px;background:rgba(99,102,241,0.16);border:1px solid transparent;display:flex;align-items:center;justify-content:center;color:#a5b4fc;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
@@ -2415,7 +2404,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
                     <div id="hoyNextTaskTitle" class="hoy-card-title">Entregar informe de Redes Neuronales</div>
                     <div id="hoyNextTaskDeadline" class="hoy-card-meta">Hoy · 18:00</div>
                     <div class="hoy-card-action">
-                      <button type="button" id="btnHoyFocusNextTask" class="btn-task-mini" style="color:#d9f99d;border-color:rgba(163,230,53,0.35);">🎯 Focar tarea</button>
+                      <button type="button" id="btnHoyFocusNextTask" class="btn-task-mini" style="color:#d9f99d;">🎯 Focar tarea</button>
                     </div>
                   </div>
                 </div>
@@ -2501,7 +2490,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
                 <div style="display:flex;align-items:center;gap:8px;">
                   <h1 class="panel-title">Mod Focus</h1>
                   <span id="focusSuperGoalHint" class="chip-mono hide-compact" style="color:#d9f99d;">+25m = Cat_v2 euforia ✨</span>
-                  <span id="focusSpeedActiveChip" class="chip-mono hidden" style="color:#fde68a;border-color:rgba(251,191,36,0.4);">⚡ 30x QA</span>
+                  <span id="focusSpeedActiveChip" class="chip-mono hidden" style="color:#fde68a;">⚡ 30x QA</span>
                 </div>
 
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -2953,7 +2942,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
                   <div class="form-row" style="justify-content:space-between;">
                     <div style="display:flex;flex-wrap:wrap;gap:6px;">
                       <button type="button" id="btnSim25m" class="chip-prompt-btn font-mono-tech">Aviso 25m</button>
-                      <button type="button" id="btnSim30m" class="chip-prompt-btn font-mono-tech" style="color:#fecdd3;border-color:rgba(251,113,133,0.35);">Bloqueo 30m</button>
+                      <button type="button" id="btnSim30m" class="chip-prompt-btn font-mono-tech" style="color:#fecdd3;">Bloqueo 30m</button>
                       <button type="button" id="btnToggleDesktopHelper" class="chip-prompt-btn font-mono-tech">Barra escritorio</button>
                     </div>
                   </div>
@@ -2972,7 +2961,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
   <main id="win11DesktopArea" class="win11-desktop">
     <div class="desktop-icons-grid">
       <div class="desktop-file-item" data-desktop-action="noop">
-        <div class="desktop-icon-box" style="background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;">
+        <div class="desktop-icon-box" style="background:rgba(14,165,233,0.2);border:1px solid transparent;color:#7dd3fc;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
         </div>
         <span class="desktop-icon-label">Este equipo</span>
@@ -3003,7 +2992,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
       </div>
 
       <div id="desktopValidScheduleFile" draggable="true" data-sim-file="Horario_ESAN_2026_2.csv" data-desktop-action="open-horario" title="Arrastra Horario_ESAN_2026_2.csv hacia el Notch" class="desktop-file-item draggable">
-        <div class="desktop-icon-box" style="background:rgba(16,185,129,0.25);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;">
+        <div class="desktop-icon-box" style="background:rgba(16,185,129,0.25);border:1px solid transparent;color:#6ee7b7;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
           <span class="font-mono-tech" style="font-size:8px;font-weight:700;margin-top:2px;">XLSX/CSV</span>
         </div>
@@ -3011,7 +3000,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
       </div>
 
       <div id="desktopInvalidFile" draggable="true" data-sim-file="Apuntes_Sin_Horario.pdf" data-desktop-action="noop" title="Arrastra al Notch para probar rechazo de archivo inválido" class="desktop-file-item draggable">
-        <div class="desktop-icon-box" style="background:rgba(244,63,94,0.22);border:1px solid rgba(251,113,133,0.4);color:#fda4af;">
+        <div class="desktop-icon-box" style="background:rgba(244,63,94,0.22);border:1px solid transparent;color:#fda4af;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
           <span class="font-mono-tech" style="font-size:8px;font-weight:700;margin-top:2px;">PDF</span>
         </div>
@@ -3087,7 +3076,7 @@ html.notch-light .ai-history-row:hover { background: #f1f3f6; }
         <span style="width:12px;height:2px;border-radius:9999px;background:#f8fafc;position:absolute;bottom:3px;"></span>
       </button>
 
-      <button type="button" id="taskbarFocusChip" class="chip-mono hidden" style="color:#d9f99d;border-color:rgba(163,230,53,0.4);cursor:pointer;">Focus 15:00</button>
+      <button type="button" id="taskbarFocusChip" class="chip-mono hidden" style="color:#d9f99d;cursor:pointer;">Focus 15:00</button>
     </div>
 
     <div style="display:flex;align-items:center;gap:8px;text-align:right;">

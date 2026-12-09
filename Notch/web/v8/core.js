@@ -3205,7 +3205,6 @@
       const svg = document.getElementById('focusBorderSvg');
       const path = document.getElementById('focusBorderProgressPath');
       if (!svg || !path) return;
-      const isBreak = appState.focusPhase === 'break_mid';
       const isActive = appState.pomodoroRunning || appState.focusPhaseRemainingSeconds < appState.focusPhaseTotalSeconds;
       if (!isActive) { svg.classList.add('hidden'); return; }
       svg.classList.remove('hidden');
@@ -3213,7 +3212,6 @@
       const ratio = appState.focusPhaseTotalSeconds > 0 ? Math.max(0, Math.min(1, appState.focusPhaseRemainingSeconds / appState.focusPhaseTotalSeconds)) : 0;
       path.style.strokeDasharray = `${len}`;
       path.style.strokeDashoffset = `${len * (1 - ratio)}`;
-      path.style.stroke = isBreak ? '#fbbf24' : '#a3e635';
     }
 
     function updatePomodoroDisplay() {
