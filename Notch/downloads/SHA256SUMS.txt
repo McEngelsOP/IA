@@ -1,1 +1,1 @@
-0c99c4bdc1bb3a4ce44cc20633157d3d88466c67c77c5ad9e4830bc31dc440cd  Lyra-Notch-Windows-x64-Setup.exe
+45df83ca3761746298b0bd5ce8d2bcef1b54ab5a57760a01f00da0203a10c3b6  Lyra-Notch-Windows-x64-Setup.exe
