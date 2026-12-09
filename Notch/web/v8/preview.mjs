@@ -1,7 +1,9 @@
 import './assistant.js';
 import { LyraAccount } from '/account.mjs';
-import { graphCourses, listCourses } from './curriculum.mjs';
+import { graphCourses, listCourses, listAvailable } from './curriculum.mjs';
 import { mountNotchToolbar, tools, toolIcon, widgetPreferences } from './tools.mjs';
+import { addDays, occurs } from '/calendar-model.mjs';
+import { mountNotes } from './notes.mjs';
 import { mountMascot, signalConnection } from './mascot.mjs';
 
 const labels = {
@@ -10,7 +12,7 @@ const labels = {
 };
 const storageKey = 'lyra_notch_standalone_preview_v1';
 const preferences = { shape: 'pill', attitude: 'adaptive', hoverMode: 'cat', hoverIn: '90', hoverOut: '300', plan: 'graph', rememberTab: false, lastTab: 'hoy', clock: 'activity', clockFormat: '24', widgets: widgetPreferences() };
-const tabs = ['hoy', 'tareas', 'focus', 'horario', 'malla', 'asistente', 'herramientas', 'ajustes'];
+const tabs = ['hoy', 'tareas', 'focus', 'horario', 'malla', 'notas', 'asistente', 'herramientas', 'ajustes'];
 let refs;
 let account;
 let snapshot;
@@ -54,7 +56,7 @@ function loadPreferences() {
     if (['summary', 'cat', 'panel', 'click'].includes(mode)) preferences.hoverMode = mode;
     if (['0', '90', '250', '500'].includes(saved.hoverIn)) preferences.hoverIn = saved.hoverIn;
     if (['150', '300', '700', '1500'].includes(saved.hoverOut)) preferences.hoverOut = saved.hoverOut;
-    if (['graph', 'list'].includes(saved.plan)) preferences.plan = saved.plan;
+    if (['graph', 'list', 'available'].includes(saved.plan)) preferences.plan = saved.plan;
     preferences.rememberTab = saved.rememberTab === true;
     if (tabs.includes(saved.lastTab)) preferences.lastTab = saved.lastTab;
     if (['activity', 'time', 'date-time'].includes(saved.clock)) preferences.clock = saved.clock;
@@ -98,7 +100,7 @@ function leave(event) {
     }
     if (appState.isPinned || appState.isInputFocused || isTaskBusy() || appState.commandPaletteOpen || loginPending ||
         refs.authForm.contains(document.activeElement) ||
-        document.activeElement?.matches('#tab-herramientas textarea, #tab-herramientas input[type="search"]') ||
+        document.activeElement?.matches('#tab-herramientas textarea, #tab-herramientas input[type="search"], #tab-notas input, #tab-notas textarea') ||
         !appState.autoCollapse) return;
     setNotchLevel(0);
     refs.notch.classList.remove('preview-peek');
@@ -109,7 +111,7 @@ function viewPicker() {
   const modes = create('div', 'segmented-group');
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Vista de la malla');
-  for (const [mode, text] of [['graph', 'Grafo'], ['list', 'Tradicional']]) {
+  for (const [mode, text] of [['graph', 'Grafo'], ['list', 'Tradicional'], ['available', 'Puedo llevar']]) {
     const control = button(text, () => {
       preferences.plan = mode;
       store();
@@ -129,6 +131,7 @@ function demoCourses() {
   return nodes.map(course => ({
     id: course.code, code: course.code, name: course.name, credits: course.credits, cycle: course.cycle,
     requirements: course.prereqs.map(code => names.get(code)).filter(Boolean).join(', '),
+    prerequisitesKnown: true,
     prereqs: course.prereqs,
     state: ({ approved: 'Aprobado', in_progress: 'En curso', available: 'Disponible', locked: 'Pendiente' })[course.effectiveStatus]
   }));
@@ -138,6 +141,7 @@ function localCourses(plan) {
   const ids = new Map(plan.rows.filter(item => item.code).map(item => [item.code.trim().toLocaleLowerCase('es'), item.code]));
   return plan.rows.map((item, index) => ({
     ...item, id: item.code || 'local-' + index, cycle: Number(item.cycle), credits: Number(item.credits),
+    prerequisitesKnown: !item.requirements || /^(ninguno|sin requisitos|no aplica)$/i.test(item.requirements) || item.requirements.split(/[,;]+/).every(value => ids.has(value.trim().toLocaleLowerCase('es'))),
     prereqs: (item.requirements || '').split(/[,;]+/).map(text => ids.get(text.trim().toLocaleLowerCase('es'))).filter(Boolean)
   }));
 }
@@ -151,14 +155,9 @@ function renderCurriculum() {
   }
   const authenticated = Boolean(snapshot);
   const local = appState.importedCurriculum;
-  for (const button of refs.localInputs) button.hidden = authenticated;
-  refs.restoreModel.classList.toggle('hidden', authenticated || !local);
-  refs.plan.hidden = !authenticated && !local && preferences.plan === 'graph';
-  if (refs.plan.hidden) {
-    refs.plan.replaceChildren();
-    return false;
-  }
-
+  for (const button of refs.localInputs) button.hidden = true;
+  refs.restoreModel.classList.add('hidden');
+  refs.connectCurriculum.hidden = authenticated || account?.connected === true;
   refs.demo.classList.add('hidden');
   refs.imported.classList.add('hidden');
   if (authenticated && !snapshot.catalog) {
@@ -171,6 +170,7 @@ function renderCurriculum() {
   refs.mallaSubtitle.textContent = authenticated ? name : local ? 'Malla local · ' + name : 'Plan de ejemplo · ' + name;
   refs.progress.textContent = `${courses.length} cursos · ${courses.reduce((n, item) => n + item.credits, 0).toLocaleString('es-PE')} cr`;
   if (!courses.length) refs.plan.replaceChildren(create('p', 'malla-source-note', 'Este plan no tiene cursos disponibles.'));
+  else if (preferences.plan === 'available') listAvailable(refs.plan, courses);
   else if (preferences.plan === 'list') listCourses(refs.plan, courses);
   else graphCourses(refs.plan, courses);
   return true;
@@ -189,12 +189,13 @@ function displayAccount(message) {
   refs.accountStatus.textContent = message || (connected ?
     (account.email ? 'Conectado · ' + account.email : 'Cuenta conectada') : labels.noAccount);
   refs.authForm.hidden = !accountConfigured || connected;
-  refs.reload.hidden = !connected;
-  refs.disconnect.hidden = !connected;
+  refs.reload.hidden = !(connected || account?.remembered);
+  refs.disconnect.hidden = !(connected || account?.remembered);
 }
 
 function refreshViews(initial) {
   document.documentElement.dataset.accountSchedule = String(Boolean(snapshot));
+  renderPortalData();
   if (snapshot) document.getElementById('manualAddClassBox').classList.add('hidden');
   if (initial) {
     const ref = getCurrentReferenceTime();
@@ -209,6 +210,42 @@ function refreshViews(initial) {
   syncNotchSizeClasses();
 }
 
+function renderPortalData() {
+  const render = (panel, heading, entries) => {
+    panel.replaceChildren();
+    panel.hidden = !entries.length;
+    if (!entries.length) return;
+    const list = create('ul');
+    for (const item of entries) list.append(create('li', '', item));
+    panel.append(create('h2', '', heading), list);
+  };
+  const today = getCurrentReferenceTime().dateISO;
+  const tasks = (snapshot?.tasks || []).filter(task => !task.completed)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const upcoming = Array.from({ length: 30 }, (_, index) => addDays(today, index));
+  const events = (snapshot?.events || []).filter(event => event.event_type !== 'clase')
+    .map(event => ({ date: upcoming.find(date => occurs(event, date)), title: event.title }))
+    .filter(event => event.date).sort((a, b) => a.date.localeCompare(b.date));
+  render(refs.portalTasks, 'Tareas pendientes en Mi semestre', tasks.slice(0, 12).map(task => `${task.due_date} · ${task.title}`));
+  render(refs.portalEvents, 'Próximos eventos de Mi semestre', events.slice(0, 12).map(event => `${event.date || event.start_date} · ${event.title}`));
+  const profile = snapshot?.profile;
+  refs.portalSummary.textContent = profile
+    ? [profile.university_name, snapshot.catalog?.nombre || profile.carrera, (snapshot.tasks === null ? 'Tareas no disponibles' : `${tasks.length} tareas pendientes`), `${snapshot.events.length} eventos del calendario`].filter(Boolean).join(' · ')
+    : '';
+}
+
+function forgetAccount({ revoke = false, preserve = false, message } = {}) {
+  request?.abort();
+  request = undefined;
+  loginPending = false;
+  refs.submit.disabled = refs.reload.disabled = false;
+  account?.logout(revoke, preserve);
+  window.LyraAssistant?.resetCloud();
+  snapshot = undefined;
+  displayAccount(message);
+  refreshViews(true);
+}
+
 async function syncAccount({ identifier, password } = {}) {
   request?.abort();
   const controller = new AbortController();
@@ -220,6 +257,8 @@ async function syncAccount({ identifier, password } = {}) {
   displayAccount(labels.syncing);
   try {
     if (identifier) await account.login(identifier, password, controller.signal);
+    else if (!account.connected && !await account.restore()) { displayAccount(); return; }
+    if (controller.signal.aborted) return;
     const data = await account.load(controller.signal);
     if (controller.signal.aborted) return;
     const initial = !snapshot;
@@ -230,13 +269,8 @@ async function syncAccount({ identifier, password } = {}) {
   } catch (error) {
     if (controller.signal.aborted) return;
     signalConnection(false, 'No se pudo sincronizar la cuenta de Lyra');
-    if (error.status === 401 && account.connected) {
-      account.logout();
-      window.LyraAssistant?.resetCloud();
-      snapshot = undefined;
-      refreshViews(true);
-      displayAccount('Tu sesión caducó. Vuelve a conectar tu cuenta.');
-    } else displayAccount(error.message);
+    if (error.status === 401 && !identifier) forgetAccount({ message: 'La sesión caducó o fue revocada. Vuelve a iniciar sesión.' });
+    else displayAccount(error.message);
   } finally {
     if (request === controller) {
       loginPending = false;
@@ -276,18 +310,9 @@ function accountControls() {
     password.value = '';
     void syncAccount({ identifier: identifier.value, password: secret });
   });
-  refs.reload = button('Actualizar malla y horario', () => void syncAccount());
-  refs.disconnect = button('Desconectar', () => {
-    request?.abort();
-    request = undefined;
-    loginPending = false;
-    refs.submit.disabled = false;
-    account.logout();
-    window.LyraAssistant?.resetCloud();
-    snapshot = undefined;
-    displayAccount();
-    refreshViews(true);
-  });
+  refs.reload = button('Actualizar datos', () => void syncAccount());
+  refs.disconnect = button('Cerrar sesión', () => forgetAccount({ revoke: true }));
+  refs.portalSummary = create('p', 'preview-account-status');
   refs.reload.hidden = refs.disconnect.hidden = true;
   const links = create('div', 'form-row');
   const portal = create('a', 'portal-link', 'Abrir el portal de Lyra');
@@ -295,7 +320,7 @@ function accountControls() {
   portal.target = '_blank';
   portal.rel = 'noopener noreferrer';
   links.append(refs.reload, refs.disconnect, portal);
-  card.append(refs.accountStatus, refs.authForm, links);
+  card.append(refs.accountStatus, refs.portalSummary, refs.authForm, links);
   return card;
 }
 
@@ -423,7 +448,11 @@ function init() {
   });
   refs.layer.inert = true;
   refs.modes = viewPicker();
-  refs.localInputs[0].parentElement.prepend(refs.modes);
+  refs.connectCurriculum = button('Conectar mi malla de Lyra', () => {
+    switchTab('ajustes');
+    refs.settings('account');
+  });
+  refs.localInputs[0].parentElement.prepend(refs.modes, refs.connectCurriculum);
   refs.imported.after(refs.plan);
   const edit = create('a', 'portal-link preview-portal-edit', 'Editar en Lyra');
   edit.href = 'https://l-esan.vercel.app/mi-semestre';
@@ -436,29 +465,42 @@ function init() {
   mountMascot();
   window.LyraQuickSettings = refs.tools;
   arrangeSettings(document.getElementById('tab-ajustes'));
+  mountNotes();
+  refs.portalTasks = create('section', 'v8-portal-data');
+  refs.portalEvents = create('section', 'v8-portal-data');
+  refs.portalTasks.hidden = refs.portalEvents.hidden = true;
+  document.getElementById('tab-tareas').append(refs.portalTasks);
+  document.getElementById('tab-horario').append(refs.portalEvents);
   window.LyraAssistant = window.initLyraAssistant({
-    call: async (kind, payload) => {
+    call: async (kind, payload, signal) => {
       if (!account?.connected) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
       try {
-        const data = await account.assistant(kind, payload);
+        const data = await account.assistant(kind, payload, signal);
         signalConnection(true, 'Servicio de Lyra disponible');
         return data;
       } catch (error) {
-        signalConnection(false, 'No se pudo consultar el servicio de Lyra');
+        if (!signal?.aborted) signalConnection(false, 'No se pudo consultar el servicio de Lyra');
         throw error;
       }
     }
   });
   if (preferences.rememberTab) switchTab(preferences.lastTab);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && account?.connected && !loginPending && Date.now() - lastRead >= 15000)
+    if (!document.hidden && (account?.connected || account?.remembered) && !loginPending && Date.now() - lastRead >= 15000)
       void syncAccount();
   });
 
   fetch('/account-config', { cache: 'no-store' }).then(response => response.json()).then(config => {
-    account = new LyraAccount(config);
+    let storage;
+    try { storage = localStorage; } catch { /* This tab can still use an in-memory session. */ }
+    account = new LyraAccount(config, undefined, storage);
     accountConfigured = account.available;
     displayAccount(accountConfigured ? undefined : 'La conexión de cuentas no está configurada en esta vista previa.');
+    if (accountConfigured && account.remembered) void syncAccount();
+    window.addEventListener('storage', event => {
+      if (event.key !== LyraAccount.sessionKey || (event.newValue && account.matchesRemembered)) return;
+      forgetAccount({ preserve: Boolean(event.newValue), message: 'La sesión cambió en otra pestaña.' });
+    });
   }).catch(() => displayAccount('No se pudo activar la conexión a Lyra.'));
 
 }

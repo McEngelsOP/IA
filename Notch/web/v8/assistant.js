@@ -9,7 +9,7 @@
     return settings.mode === 'system' && settings.access.sharedEligible ? 'system' : 'personal';
   }
 
-  async function cloudReply(call, mode, payload) {
+  async function cloudReply(call, mode, payload, routing = false) {
     const settings = await call('settings', { action: 'list' });
     if (mode === 'system' && !settings.access?.sharedEligible) {
       throw new Error('El servicio compartido aún no está disponible para esta cuenta.');
@@ -20,6 +20,8 @@
     }
     const result = await call('chat', payload);
     if (result.usage?.source !== mode) throw new Error('El modo de Mi IA cambió durante la consulta. Revisa tu cuenta.');
+    if (routing && result.draft?.kind === 'task' && typeof result.draft.title === 'string')
+      return 'TAREA: ' + result.draft.title.trim().slice(0, 160);
     return result.answer;
   }
 
@@ -28,7 +30,7 @@
       .replace(/[^a-z\s]/g, '').trim().replace(/^(?:hola\s+)?(?:lyra|lira)\s+/, '').replace(/\s+/g, ' ');
     const commands = {
       'abre el asistente': 'asistente', 'abre hoy': 'hoy', 'abre mi horario': 'horario',
-      'abre tareas': 'tareas', 'abre la malla': 'malla', 'abre ajustes': 'ajustes',
+      'abre tareas': 'tareas', 'abre notas': 'notas', 'abre notas rapidas': 'notas', 'abre la malla': 'malla', 'abre ajustes': 'ajustes',
       'inicia focus': 'start', 'reanuda focus': 'start', 'pausa focus': 'pause'
     };
     return Object.hasOwn(commands, phrase) ? commands[phrase] : null;
@@ -42,9 +44,15 @@
     if (!request) return wake ? { kind: 'wake' } : null;
     const command = voiceCommand(request);
     if (command) return { kind: 'command', value: command };
-    const task = /^(?:a[ñn]ade|a[ñn]adir|agrega|agregar|crea|crear|anota|registra|apunta|quiero a[ñn]adir|quiero agregar)\s+(?:(?:(?:una|la)\s+)?tarea(?:\s+(?:llamada|para|de)(?=\s|$))?)(?=$|[\s,:.])[,.:\s]*/i.exec(request);
-    if (task) return { kind: 'task', value: request.slice(task[0].length).trim().slice(0, 240) };
-    return { kind: 'question', value: request.slice(0, 1200) };
+    const actionable = request.replace(/^¿?\s*(?:(?:por favor[,:]?|puedes|podr[ií]as)\s+){0,2}/i, '');
+    const task = /^(?:a[ñn]ade|a[ñn]adir|agrega|agregar|crea|crear|anota|registra|apunta|quiero a[ñn]adir|quiero agregar)\s+(?:(?:(?:una|la)\s+)?tarea(?:\s+(?:llamada|para|de)(?=\s|$))?)(?=$|[\s,:.])[,.:\s]*/i.exec(actionable);
+    if (task) return { kind: 'task', value: actionable.slice(task[0].length).trim().replace(/[?]+$/, '').trim().slice(0, 240) };
+    const imperative = /^(?:recu[ée]rdame|anota|apunta|ag[eé]ndame|registra)\s+(.+)$/i.exec(request);
+    if (imperative && !/[¿?]/.test(request) && !/^(cu[aá]ndo|qu[eé]|d[oó]nde|c[oó]mo)(?=\s|$)/i.test(imperative[1])) return { kind: 'task', value: imperative[1].slice(0, 240) };
+    if (/[¿?]/.test(request) || /^(?:qu[eé]|cu[aá]l(?:es)?|cu[aá]ndo|c[oó]mo|d[oó]nde|cu[aá]nt[oa]s?|por qu[eé]|dime|expl[ií]came|ay[uú]dame a entender)(?=\s|$)/i.test(request)) {
+      return { kind: 'question', value: request.slice(0, 1200) };
+    }
+    return { kind: 'ambiguous', value: request.slice(0, 500) };
   }
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -113,6 +121,11 @@
     let listening = false;
     let restart;
     let wakeUntil = 0;
+    let wakeTimer;
+    let routeAttempt = 0;
+    let rapidEnds = 0;
+    let lastResult;
+    let lastHeardAt = 0;
     let globalVoice;
     let voiceStatus;
     const announce = message => {
@@ -201,16 +214,64 @@
       }
       draw();
     }
+    async function classifyVoice(phrase) {
+      const attempt = ++routeAttempt;
+      const selected = mode;
+      if (selected !== 'system' && selected !== 'personal') {
+        showVoiceChoices(phrase, '¿Quieres guardar una tarea o hacer una pregunta?');
+        return;
+      }
+      announce('Identificando el comando…');
+      let answer;
+      try {
+        const signal = AbortSignal.timeout(15000);
+        answer = await cloudReply((kind, payload) => call(kind, payload, signal), selected, {
+          question: 'Clasifica este dictado para la interfaz. Responde únicamente PREGUNTA, ACLARAR o TAREA: seguido por el título. No contestes el dictado. Si pide registrar un pendiente elige TAREA; si pide información o ayuda elige PREGUNTA. Si no es seguro elige ACLARAR. Dictado: ' + JSON.stringify(phrase),
+          chatId: crypto.randomUUID(), previousQuestions: 0, history: [], responseStyle: 'brief'
+        }, true);
+      } catch { /* A manual choice remains available if the model cannot classify. */ }
+      if (routeAttempt !== attempt || appState.isSessionLocked || selected !== mode || document.hidden) return;
+      const result = /^(PREGUNTA|ACLARAR|TAREA:\s*(.{1,160}))\s*$/i.exec(String(answer || '').trim());
+      if (!result || /^ACLARAR/i.test(result[1])) {
+        showVoiceChoices(phrase, 'Confirma qué hacer con el dictado.');
+      } else if (result[2]) performVoice({ kind: 'task', value: result[2] });
+      else performVoice({ kind: 'question', value: phrase });
+    }
+
+    const choices = make('div', '', 'v8-voice-choices');
+    choices.hidden = true;
+    function showVoiceChoices(phrase, message) {
+      announce(message);
+      choices.replaceChildren(...[['Tarea', 'task'], ['Pregunta', 'question']].map(([label, kind]) =>
+        click(label, () => {
+          choices.hidden = true;
+          performVoice({ kind, value: phrase.slice(0, kind === 'task' ? 240 : 1200) });
+        })
+      ), click('Cancelar', () => { choices.hidden = true; announce('Dictado descartado.'); }));
+      choices.hidden = false;
+    }
+
     function executeVoice(text, requireWake = true) {
       if (appState.isSessionLocked) return false;
       const intent = voiceIntent(text, requireWake);
       if (!intent) return false;
+      routeAttempt++;
+      choices.hidden = true;
+      clearTimeout(wakeTimer);
       if (intent.kind === 'wake') {
-        wakeUntil = Date.now() + 7000;
+        wakeUntil = Date.now() + 9000;
         announce('Te escucho. Di la tarea o la pregunta.');
+        wakeTimer = setTimeout(() => { wakeUntil = 0; announce('Di «Lyra» para empezar otro comando.'); }, 9000);
         return true;
       }
       wakeUntil = 0;
+      if (intent.kind === 'ambiguous') { void classifyVoice(intent.value); return true; }
+      performVoice(intent);
+      return true;
+    }
+
+    function performVoice(intent) {
+      if (appState.isSessionLocked) return;
       if (intent.kind === 'task') {
         const field = document.getElementById('newTaskInput');
         if (field.value.trim() && field.value.trim() !== intent.value) {
@@ -239,7 +300,7 @@
       }
       if (busy || (input.value.trim() && input.value.trim() !== intent.value)) {
         announce('Termina la consulta en curso antes de hacer otra pregunta.');
-        return true;
+        return;
       }
       setNotchLevel(2);
       switchTab('asistente');
@@ -258,6 +319,9 @@
 
     function stopListening(message = 'Micrófono apagado.') {
       listening = false;
+      routeAttempt++;
+      choices.hidden = true;
+      clearTimeout(wakeTimer);
       wakeUntil = 0;
       clearTimeout(restart);
       const session = recognition;
@@ -270,25 +334,41 @@
     function listen() {
       if (!listening || document.hidden) return;
       const session = new Recognition();
+      const started = Date.now();
       recognition = session;
       session.lang = 'es-PE';
       session.continuous = true;
       session.interimResults = false;
       session.onresult = event => {
         if (recognition !== session || document.hidden) return;
+        rapidEnds = 0;
         for (let index = event.resultIndex; index < event.results.length; index++) {
           const result = event.results[index];
-          if (result.isFinal) executeVoice(result[0].transcript, Date.now() >= wakeUntil);
+          if (!result.isFinal || !result[0]?.transcript) continue;
+          const text = result[0].transcript.trim();
+          const now = Date.now();
+          if (lastResult === text.toLowerCase() && now - lastHeardAt < 1800) continue;
+          if (executeVoice(text, now >= wakeUntil)) { lastResult = text.toLowerCase(); lastHeardAt = now; }
         }
       };
       session.onerror = event => {
-        if (recognition === session && !['no-speech', 'aborted'].includes(event.error))
-          stopListening('No se pudo usar el micrófono. Revisa el permiso y vuelve a activar la voz.');
+        if (recognition !== session || ['no-speech', 'aborted'].includes(event.error)) return;
+        const messages = {
+          'not-allowed': 'El navegador bloqueó el micrófono. Habilítalo en los permisos del sitio.',
+          'service-not-allowed': 'El navegador bloqueó el servicio de voz. Usa el comando escrito.',
+          'audio-capture': 'No se encontró un micrófono disponible.',
+          network: 'El servicio de reconocimiento perdió la conexión. Puedes escribir el comando.',
+          'language-not-supported': 'El navegador no admite el reconocimiento en español.'
+        };
+        stopListening(messages[event.error] || 'Se interrumpió la voz. Puedes activarla de nuevo o escribir el comando.');
       };
       session.onend = () => {
         if (recognition !== session) return;
         recognition = undefined;
-        if (listening && !document.hidden) restart = setTimeout(listen, 350);
+        if (Date.now() - started < 900) rapidEnds++;
+        else rapidEnds = 0;
+        if (rapidEnds >= 4) { stopListening('El navegador no mantiene la escucha. Usa el comando escrito o vuelve a activar la voz.'); return; }
+        if (listening && !document.hidden) restart = setTimeout(listen, 350 * (rapidEnds + 1));
       };
       try { session.start(); }
       catch { stopListening('No se pudo iniciar el reconocimiento de voz.'); }
@@ -296,6 +376,8 @@
 
     function startListening() {
       listening = true;
+      rapidEnds = 0;
+      lastResult = undefined;
       updateVoiceButtons();
       announce('Voz activa. Di «Lyra» y tu tarea o pregunta.');
       listen();
@@ -310,15 +392,36 @@
       microphone.title = globalVoice.title;
       voiceStatus = make('p', Recognition ? '' : 'Voz no disponible en este navegador.');
       voiceStatus.setAttribute('role', 'status');
-      dock.append(voiceStatus, globalVoice);
+      const fallback = make('details', '', 'v8-voice-fallback');
+      fallback.append(make('summary', 'Escribir comando'));
+      const typed = make('form', '', 'form-row');
+      const text = make('input', '', 'lyra-input');
+      text.placeholder = 'Lyra, recuérdame repasar';
+      text.setAttribute('aria-label', 'Comando escrito');
+      text.required = true;
+      text.maxLength = 1200;
+      const run = make('button', 'Enviar', 'btn-secondary');
+      run.type = 'submit';
+      typed.append(text, run);
+      typed.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!executeVoice(text.value, false)) return;
+        text.value = '';
+        fallback.open = false;
+      });
+      fallback.append(typed);
+      dock.append(voiceStatus, choices, fallback, globalVoice);
       document.body.append(dock);
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && listening) stopListening('Activa la voz al volver a Lyra.');
+        else if (document.hidden) { routeAttempt++; choices.hidden = true; }
       });
     }
 
     select.addEventListener('change', () => {
       mode = select.value;
+      routeAttempt++;
+      choices.hidden = true;
       endAiThinking();
       try { localStorage.setItem('lyra_notch_standalone_assistant_mode', mode); } catch { /* Use the current selection. */ }
       renderMode();
@@ -348,6 +451,8 @@
         return true;
       },
       resetCloud() {
+        routeAttempt++;
+        choices.hidden = true;
         appState.chatThreads = appState.chatThreads.filter(t => !isAccountThread(t));
         showChatHistoryList(false);
         chats.delete('personal');

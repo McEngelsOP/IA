@@ -36,6 +36,10 @@ export function groupCourses(catalog, progress, statuses) {
     const prereqs = (course.r ?? []).map(String).map(value => ids.has(value) ? value : codes.get(value)).filter(Boolean);
     const status = statusMap.get(id);
     return {
+      requiredCredits: Number(course.rc) || 0,
+      prerequisitesKnown: course.prerequisitesKnown !== false && !course.requirementNote &&
+        (course.r ?? []).every(value => ids.has(String(value)) || codes.has(String(value))),
+      requirementNote: course.requirementNote || '',
       id, code: course.code || '', name: course.n, cycle: Number(course.c) || 0, credits: Number(course.cr) || 0,
       prereqs, requirements: course.requirementNote || prereqs.map(value => name.get(value)).filter(Boolean).join(', '),
       state: done.has(id) ? (status === 'convalidado' ? 'Convalidado' : 'Aprobado') :
@@ -49,15 +53,93 @@ export class LyraAccount {
   #user;
   #config;
   #fetch;
+  #storage;
+  #refreshToken;
+  #expiresAt = 0;
+  #generation = 0;
+  #refreshing;
+  static sessionKey = 'lyra_notch_v8_refresh_v1';
 
-  constructor(config, fetcher = (input, options) => globalThis.fetch(input, options)) {
+  constructor(config, fetcher = (input, options) => globalThis.fetch(input, options), storage = null) {
     this.#config = host.test(config?.url) && keyPattern.test(config?.key) ? config : null;
     this.#fetch = fetcher;
+    this.#storage = storage;
   }
 
   get available() { return Boolean(this.#config); }
   get connected() { return Boolean(this.#user); }
   get email() { return this.#user?.email; }
+  get remembered() { return Boolean(this.#readSession()?.token); }
+  get matchesRemembered() { return !this.#user || this.#readSession()?.userId === this.#user.id; }
+  #readSession() {
+    try { return JSON.parse(this.#storage?.getItem(LyraAccount.sessionKey) || 'null'); } catch { return null; }
+  }
+  #writeSession(token) {
+    try {
+      if (token) this.#storage?.setItem(LyraAccount.sessionKey, JSON.stringify({ token, userId: this.#user?.id ?? this.#readSession()?.userId }));
+      else this.#storage?.removeItem(LyraAccount.sessionKey);
+    } catch { /* The current tab can still keep its session in memory. */ }
+  }
+  #accept(session) {
+    this.#token = session.access_token;
+    this.#expiresAt = Date.now() + (Number(session.expires_in) || 3600) * 1000;
+    this.#refreshToken = session.refresh_token || this.#refreshToken;
+    this.#writeSession(this.#refreshToken);
+  }
+  async restore() {
+    if (!this.remembered) return false;
+    const generation = this.#generation;
+    await this.#accessToken();
+    if (generation !== this.#generation) return false;
+    const user = await this.request('/auth/v1/user', { token: this.#token });
+    if (generation !== this.#generation || !this.remembered) return false;
+    if (!user?.id || this.#readSession()?.userId !== user.id) throw new Error('No se pudo recuperar la cuenta de Lyra.');
+    this.#user = user;
+    return true;
+  }
+  async #accessToken(force = false) {
+    if (!force && this.#token && Date.now() + 60000 < this.#expiresAt) return this.#token;
+    if (this.#refreshing) return this.#refreshing;
+    const generation = this.#generation;
+    const renew = async () => {
+      if (generation !== this.#generation) throw new Error('La sesión se cerró.');
+      const stored = this.#readSession();
+      if (stored && this.#user && stored.userId !== this.#user.id) throw new Error('La cuenta cambió en otra pestaña.');
+      const refresh = stored?.token || this.#refreshToken;
+      if (!refresh) {
+        const error = new Error('Conecta tu cuenta de Lyra.');
+        error.status = 401;
+        throw error;
+      }
+      try {
+        const result = await this.request('/auth/v1/token?grant_type=refresh_token', { data: { refresh_token: refresh } });
+        if (generation !== this.#generation || (stored && this.#readSession()?.token !== refresh))
+          throw new Error('La sesión cambió en otra pestaña.');
+        if (!result.access_token || !result.refresh_token) throw new Error('Lyra no devolvió una sesión renovada.');
+        this.#accept(result);
+        return this.#token;
+      } catch (error) {
+        if ([400, 401, 403].includes(error.status) && generation === this.#generation) {
+          this.logout(false);
+          error.status = 401;
+          error.message = 'La sesión fue revocada o venció. Inicia sesión de nuevo.';
+        }
+        throw error;
+      }
+    };
+    const locks = globalThis.navigator?.locks;
+    this.#refreshing = locks && this.#storage ? locks.request(LyraAccount.sessionKey, renew) : renew();
+    try { return await this.#refreshing; }
+    finally { this.#refreshing = undefined; }
+  }
+  async #authorized(run) {
+    const token = await this.#accessToken();
+    try { return await run(token); }
+    catch (error) {
+      if (error.status !== 401 || !(this.#refreshToken || this.remembered)) throw error;
+      return run(this.#token === token ? await this.#accessToken(true) : this.#token);
+    }
+  }
 
   async request(path, { data, token, signal, optional = false } = {}) {
     if (!this.#config) throw new Error('La conexión a Lyra no está disponible en esta vista previa.');
@@ -79,6 +161,7 @@ export class LyraAccount {
   }
 
   async login(identifier, password, signal) {
+    const generation = this.#generation;
     const login = identifier.trim();
     const code = /^\d{8}$/.test(login);
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login);
@@ -95,37 +178,54 @@ export class LyraAccount {
     const token = code ? response.session?.access_token : response.access_token;
     if (!token || response.ok === false) throw new Error('Revisa tus datos de acceso y que tu correo esté confirmado en Lyra.');
     const user = await this.request('/auth/v1/user', { token, signal });
-    if (!user?.id || signal?.aborted) throw new Error('La sesión de Lyra no está disponible.');
-    this.#token = token;
+    if (!user?.id || signal?.aborted || generation !== this.#generation) throw new Error('La sesión de Lyra no está disponible.');
     this.#user = user;
+    this.#accept(code ? response.session : response);
   }
 
-  logout() {
-    this.#token = this.#user = undefined;
+  logout(revoke = true, preserveStored = false) {
+    const token = this.#token;
+    this.#generation++;
+    this.#token = this.#user = this.#refreshToken = undefined;
+    this.#expiresAt = 0;
+    if (!preserveStored) this.#writeSession(null);
+    if (revoke && token && this.#storage) {
+      void this.request('/auth/v1/logout?scope=local', { data: {}, token }).catch(() => {});
+    }
   }
 
-  async assistant(kind, payload) {
-    if (!this.#token) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
+  async assistant(kind, payload, signal) {
+    if (!this.connected) throw new Error('Conecta tu cuenta desde Ajustes → Cuenta.');
+    return this.#authorized(token => this.#assistantRequest(kind, payload, token, signal));
+  }
+
+  async #assistantRequest(kind, payload, token, signal) {
+    const timeout = AbortSignal.timeout(kind === 'chat' ? 62000 : 15000);
     const path = kind === 'chat' ? 'study-advisor' : 'personal-ai';
     const response = await this.#fetch(this.#config.url + '/functions/v1/' + path, {
-      method: 'POST', headers: { apikey: this.#config.key, Authorization: 'Bearer ' + this.#token,
+      method: 'POST', headers: { apikey: this.#config.key, Authorization: 'Bearer ' + token,
         'Content-Type': 'application/json' },
       body: JSON.stringify(payload), credentials: 'omit', redirect: 'error', cache: 'no-store',
-      signal: AbortSignal.timeout(kind === 'chat' ? 62000 : 15000)
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout
     });
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401) throw new Error('Tu sesión venció. Vuelve a conectar tu cuenta.');
+    if (response.status === 401) {
+      const error = new Error('Tu sesión venció. Vuelve a conectar tu cuenta.');
+      error.status = 401;
+      throw error;
+    }
     if (!response.ok) throw new Error(data.message || 'El servicio de IA no pudo completar la consulta.');
     return data;
   }
 
-  async rows(table, select, filter, signal, paginated = false) {
+  async rows(table, select, filter, signal, paginated = false, optional = false) {
     const all = [];
     const batch = 500;
     for (let offset = 0; ; offset += batch) {
       const query = new URLSearchParams({ select, ...filter, limit: String(paginated ? batch : 1) });
       if (paginated) { query.set('order', table === 'course_status' ? 'course_id.asc' : 'id.asc'); query.set('offset', String(offset)); }
-      const rows = await this.request('/rest/v1/' + table + '?' + query, { token: this.#token, signal });
+      const rows = await this.#authorized(token => this.request('/rest/v1/' + table + '?' + query, { token, signal, optional }));
+      if (rows === null && optional) return all;
       if (!Array.isArray(rows)) throw new Error('Lyra devolvió datos incompletos.');
       all.push(...rows);
       if (!paginated || rows.length < batch) return all;
@@ -136,15 +236,17 @@ export class LyraAccount {
     if (!this.#user) throw new Error('Conecta tu cuenta de Lyra.');
     const self = 'eq.' + this.#user.id;
     const select = 'title,date,start_date,end_date,event_type,start_time,end_time,location,repeat_rule,repeat_until,course_id';
-    const [profiles, progress, statuses, events] = await Promise.all([
+    const [profiles, progress, statuses, events, tasks] = await Promise.all([
       this.rows('profiles', 'id,institution_id,university_name,carrera,curriculum_version,custom_curriculum_id', { id: self }, signal),
       this.rows('progress', 'done', { student_id: self }, signal),
       this.rows('course_status', 'course_id,status', { student_id: self }, signal, true),
-      this.rows('calendar_events', select, { student_id: self }, signal, true)
+      this.rows('calendar_events', select, { student_id: self }, signal, true),
+      this.#storage ? this.rows('calendar_tasks', 'id,title,due_date,completed', { student_id: self }, signal, true, true)
+        .catch(error => { if (signal?.aborted || error.status === 401) throw error; return null; }) : []
     ]);
     const profile = profiles[0];
     const catalog = profile ? await this.catalog(profile, signal) : null;
-    return { catalog, courses: catalog ? groupCourses(catalog, progress[0], statuses) : [], schedule: scheduleFromEvents(events, catalog) };
+    return { profile, catalog, courses: catalog ? groupCourses(catalog, progress[0], statuses) : [], schedule: scheduleFromEvents(events, catalog), events, tasks };
   }
 
   async catalog(profile, signal) {

@@ -16,7 +16,7 @@ const staticFiles = new Map([
   ['/calendar-model.mjs', [new URL('src/core/calendar/calendarModel.js', root), 'text/javascript; charset=utf-8']],
   ['/curriculum-markdown.mjs', [new URL('src/features/institutions/curriculumMarkdown.js', root), 'text/javascript; charset=utf-8']]
 ]);
-for (const file of ['core.js', 'home.js', 'focus.js', 'preview.mjs', 'tools.mjs', 'assistant.js', 'curriculum.mjs', 'mascot.mjs', 'mascot.css']) {
+for (const file of ['core.js', 'home.js', 'focus.js', 'preview.mjs', 'tools.mjs', 'assistant.js', 'curriculum.mjs', 'mascot.mjs', 'mascot.css', 'notes.mjs']) {
   const type = file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8';
   staticFiles.set('/v8/' + file, [new URL('v8/' + file, import.meta.url), type]);
 }

@@ -422,7 +422,7 @@ function bluetooth(native) {
   }
   function render() {
     badge.textContent = enabled ? 'Activo' : 'Apagado';
-    sub.textContent = message || (!supported ? 'Este navegador no admite Bluetooth. Disponible en Windows.' :
+    sub.textContent = message || (!supported ? 'Este navegador no admite Web Bluetooth. Prueba en un navegador compatible.' :
       !enabled ? 'Bluetooth apagado' : scanning ? 'Buscando dispositivos cercanos…' : 'Listo para conectar');
     sw.setAttribute('aria-checked', String(enabled));
     sw.disabled = !supported;
@@ -499,7 +499,7 @@ function bluetooth(native) {
 function quickSettings(settings) {
   const { native } = settings;
   const root = node('section', 'nt-root');
-  const status = node('span', '', native ? '' : 'Beta: Luz atenúa el notch y Volumen controla el reproductor de Lyra. El control real del equipo llega con Windows.');
+  const status = node('span', '', native ? '' : 'Luz atenúa el Notch. Volumen y Silencio controlan su reproductor.');
   status.setAttribute('role', 'status');
   function tile(label, onIcon, offIcon, action) {
     const el = node('button', 'nt-tile');
@@ -1424,6 +1424,7 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
     ['focus', 'Mod Focus', 'M10 2h4M12 14l3-3M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0z'],
     ['horario', 'Horario', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01'],
     ['malla', 'Malla curricular', 'M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 11v4a2 2 0 0 0 2 2h4M15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z', 'Malla'],
+    ['notas', 'Notas rápidas', 'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8m-8 4h6', 'Notas'],
     ['asistente', 'Asistente IA', 'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0zM20 3v4M22 5h-4M4 17v2M5 18H3']
   ];
   for (const [id, label, path, shortLabel] of sections) {

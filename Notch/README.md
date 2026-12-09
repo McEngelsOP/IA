@@ -48,7 +48,9 @@ node web/serve.mjs
 
 El servidor usa el puerto 3000 por defecto. Abre `/v8/` para evaluar el diseño v8 con la mascota. Su tamaño y actitud se cambian en **Ajustes → Apariencia**. La ruta `/` abre la vista previa anterior.
 
-La cuenta es opcional para probar la interfaz con los datos de ejemplo. Al conectar la cuenta con correo o código universitario y contraseña, el navegador consulta la malla, el avance y las clases del calendario de Lyra. La malla y el horario de la cuenta son de solo lectura en el prototipo. Usa **Editar en Lyra** para cambiar el horario. La vista se actualiza al regresar a la pestaña si han pasado al menos 15 segundos desde la última consulta o al pulsar **Actualizar**. La sesión de la vista previa se conserva en memoria mientras la pestaña esté abierta.
+La cuenta es opcional para probar la interfaz con los datos de ejemplo. En v8, tras iniciar sesión con correo o código universitario, se sincronizan la malla asignada, el avance y los eventos y tareas del calendario del portal en modo de lectura. **Puedo llevar** comprueba los prerrequisitos y créditos aprobados que aparecen en el catálogo. La sesión se renueva en el mismo navegador hasta pulsar **Cerrar sesión**, borrar los datos del sitio o perder la autorización del portal.
+
+Activa la voz manualmente y mantén la pestaña visible. Los comandos claros se procesan al instante. En los modos **Mi clave API** y **Servicio de Lyra**, el modelo intenta clasificar frases ambiguas. Si hace falta confirmar, el Notch muestra **Tarea** y **Pregunta**. Una tarea dictada abre un borrador editable. **Notas rápidas** guarda las notas en el navegador.
 
 ```sh
 node --test tests/preview_logic.test.mjs

@@ -92,3 +92,30 @@ test('Ingreso por correo usa Auth y entrega una sesión solo después de validar
   assert.deepEqual(paths, ['/auth/v1/token', '/auth/v1/user']);
   await assert.rejects(() => account.login('12345', 'demo'), /8 dígitos/);
 });
+
+test('La sesión web puede renovarse tras recargar y se elimina al cerrar sesión', async () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key), setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const config = { url: 'https://mock.supabase.co', key: 'sb_publishable_example' };
+  const requests = [];
+  const fetcher = async (input, options) => {
+    const path = new URL(input);
+    requests.push(path.search);
+    const response = path.pathname.endsWith('/user') ? { id: 'student', email: 'student@example.test' } :
+      { access_token: 'access', refresh_token: path.search.includes('refresh_token') ? 'rotated' : 'initial', expires_in: 3600 };
+    return Response.json(response);
+  };
+  const original = new LyraAccount(config, fetcher, storage);
+  await original.login('student@example.test', 'test-password');
+  assert.deepEqual(JSON.parse(values.get(LyraAccount.sessionKey)), { token: 'initial', userId: 'student' });
+  const reloaded = new LyraAccount(config, fetcher, storage);
+  assert.equal(await reloaded.restore(), true);
+  assert.ok(requests.includes('?grant_type=refresh_token'));
+  assert.equal(JSON.parse(values.get(LyraAccount.sessionKey)).token, 'rotated');
+  reloaded.logout();
+  assert.equal(reloaded.connected, false);
+  assert.equal(values.size, 0);
+});
