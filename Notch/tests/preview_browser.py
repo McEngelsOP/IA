@@ -131,10 +131,34 @@ def run():
             element('[data-plan-mode="graph"]').click()
             assert element('#curriculumGraph').is_displayed()
 
+            def toolbar_layout():
+                return script("""
+                    const rect = node => node.getBoundingClientRect();
+                    const extra = document.getElementById('notchExtras');
+                    const toggle = document.querySelector('[aria-controls="notchExtras"]');
+                    const primary = [...document.querySelectorAll('.notch-primary-nav button')];
+                    const row = rect(toggle);
+                    const tools = rect(extra);
+                    const controls = rect(document.querySelector('.level2-top-controls'));
+                    return {
+                        primary: primary.map(button => rect(button).left),
+                        height: rect(document.querySelector('.level2-topbar')).height,
+                        inline: tools.left >= row.right && tools.right <= controls.left &&
+                            [...extra.children].every(button => Math.abs(rect(button).top - row.top) < 1),
+                        toolWidth: tools.width,
+                        overflow: extra.scrollWidth > extra.clientWidth
+                    };
+                """)
+
+            closed_bar = toolbar_layout()
             element('[aria-label="Abrir herramientas"]').click()
             assert 'Configuración' in element('#tab-herramientas').text
             assert element('[data-section="tareas"]').is_displayed()
             assert element('#notchExtras').is_displayed()
+            open_bar = toolbar_layout()
+            assert open_bar['inline'] and not open_bar['overflow']
+            assert open_bar['primary'] == closed_bar['primary']
+            assert open_bar['height'] == closed_bar['height']
             element('[data-section="hoy"]').click()
             assert not element('#notchExtras').is_displayed()
             assert 'Siguiente hueco libre' in element('#hoyTimelineStrip').text
@@ -236,6 +260,29 @@ def run():
             assert 'Tu clase sincronizada' not in element('#chatMessages').text
             assert script("return document.documentElement.dataset.accountSchedule === 'false'")
             assert not script("return JSON.stringify(localStorage).includes('mock-session')")
+
+            for width in (390, 320):
+                driver.execute_cdp_cmd('Emulation.setDeviceMetricsOverride', {
+                    'width': width, 'height': 840, 'deviceScaleFactor': 1, 'mobile': True
+                })
+                wait.until(lambda _d: script('return innerWidth') == width)
+                script("switchTab('hoy')")
+                closed_bar = toolbar_layout()
+                script("document.querySelector('[aria-controls=notchExtras]').click()")
+                open_bar = toolbar_layout()
+                assert open_bar['inline'] and open_bar['overflow']
+                assert open_bar['toolWidth'] >= 32
+                assert open_bar['primary'] == closed_bar['primary']
+                assert open_bar['height'] == closed_bar['height']
+                assert script("""
+                    const extra = document.getElementById('notchExtras');
+                    extra.dispatchEvent(new WheelEvent('wheel', {deltaY: 180, cancelable: true}));
+                    return extra.scrollLeft > 0;
+                """)
+                assert toolbar_layout()['primary'] == closed_bar['primary']
+                script("switchTab('tareas'); document.querySelector('[aria-controls=notchExtras]').click()")
+                assert script("return document.getElementById('notchExtras').scrollLeft === 0")
+
             failures = [event for event in driver.get_log('browser') if event['level'] == 'SEVERE']
             assert not failures, failures
     finally:

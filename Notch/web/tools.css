@@ -43,9 +43,13 @@
 
 .notch-top-navigation [hidden] { display: none !important; }
 .notch-top-navigation .level2-topbar {
+  --toolbar-button: 34px;
+  --toolbar-height: 34px;
+  --toolbar-gap: 3px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 10px;
+  align-items: center;
+  gap: 8px;
   padding: 8px 10px;
   background: #0a0a0b;
 }
@@ -53,24 +57,44 @@
 .notch-top-navigation #viewLevel2 .level2-top-controls {
   min-width: 0; display: flex; align-items: center; flex-wrap: nowrap; gap: 3px;
 }
-.notch-top-navigation #pinNotchBtn { padding: 0; width: 32px; min-width: 32px; height: 32px; justify-content: center; }
-.notch-top-navigation #btnCollapseNotch { display: none; }
-.notch-primary-nav, .notch-extra-nav {
-  display: flex; align-items: center; gap: 3px;
-  max-width: 100%; padding: 3px;
-  overflow: auto hidden;
-  scrollbar-width: thin;
-  overscroll-behavior-inline: contain;
+.notch-top-navigation #pinNotchBtn {
+  padding: 0; width: var(--toolbar-button); min-width: var(--toolbar-button);
+  height: var(--toolbar-height); justify-content: center;
 }
-.notch-primary-nav { border: 1px solid var(--border-subtle); border-radius: 14px; }
-.notch-extra-nav { grid-column: 1 / -1; border-top: 1px solid var(--border-subtle); padding-block: 5px 0; }
+.notch-top-navigation #btnCollapseNotch { display: none; }
+.notch-toolbar-strip {
+  display: flex; align-items: center; min-width: 0; max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--border-subtle); border-radius: 999px;
+}
+.notch-primary-nav, .notch-extra-nav {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: var(--toolbar-gap);
+}
+.notch-primary-nav { flex: 0 0 auto; }
+.notch-extra-nav {
+  flex: 0 1 auto; min-width: 0;
+  margin-inline-start: 4px; padding-inline-start: 4px;
+  border-inline-start: 1px solid var(--border-subtle);
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  animation: notch-reveal-tools 170ms ease-out both;
+}
+@keyframes notch-reveal-tools {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+.reduced-motion .notch-extra-nav { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .notch-extra-nav { animation: none; }
+}
 .notch-top-navigation .notch-icon-button {
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
-  width: 35px; min-height: 34px; padding: 0; border-radius: 11px;
+  width: var(--toolbar-button); height: var(--toolbar-height); min-height: 0;
+  padding: 0; border-radius: 50%;
   color: var(--text-muted); background: transparent; border: 1px solid transparent;
 }
-.notch-icon-button:hover, .notch-icon-button.active,
-.notch-icon-button:is([aria-current], [aria-pressed="true"]) {
+.notch-top-navigation .notch-icon-button:is(:hover, .active, [aria-current], [aria-pressed="true"]) {
   color: var(--text-primary); background: #27272b; border-color: var(--border-subtle);
 }
 .notch-icon-button:focus-visible { outline: 2px solid #83c7a6; outline-offset: -3px; }
@@ -110,10 +134,21 @@ html.notch-light :is(.lyra-notch, .level2-topbar, .notch-main, .preview-tool-car
 }
 html.notch-light .notch-icon-button:is(:hover, .active, [aria-current], [aria-pressed="true"]) { background: #e3e9ee; }
 html.notch-light :is(.btn-secondary, .btn-ghost-chip, .lyra-input, .lyra-select, .chip-mono, .panel-title, .preview-tool-note) { color: var(--text-primary); }
-@media (max-width: 420px) {
-  .notch-top-navigation .level2-topbar { padding-inline: 5px; gap: 5px; }
-  .notch-top-navigation .notch-icon-button { width: 30px; min-height: 32px; }
-  .notch-primary-nav, .notch-extra-nav { gap: 1px; }
+@container main (max-width: 480px) {
+  .notch-top-navigation .level2-topbar {
+    --toolbar-button: 29px;
+    --toolbar-height: 32px;
+    --toolbar-gap: 1px;
+    padding-inline: 6px; gap: 5px;
+  }
+}
+@container main (max-width: 345px) {
+  .notch-top-navigation .level2-topbar {
+    --toolbar-button: 25px;
+    padding-inline: 4px;
+  }
+  .notch-toolbar-strip { padding-inline: 2px; }
+  .notch-extra-nav { margin-inline-start: 2px; padding-inline-start: 3px; }
 }
 
 .notch-top-navigation .hoy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

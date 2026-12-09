@@ -693,12 +693,22 @@ export function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGET
   const header = document.querySelector('.level2-topbar');
   const left = header.querySelector('.topbar-left');
   const right = header.querySelector('.level2-top-controls');
+  const strip = node('div', 'notch-toolbar-strip');
   const main = node('nav', 'notch-primary-nav');
   main.setAttribute('aria-label', 'Secciones principales');
   const extra = node('nav', 'notch-extra-nav');
   extra.id = 'notchExtras';
   extra.setAttribute('aria-label', 'Herramientas de Lyra');
   extra.hidden = true;
+  extra.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.deltaX || !event.deltaY) return;
+    const maxScroll = extra.scrollWidth - extra.clientWidth;
+    if (!maxScroll || (event.deltaY < 0 && extra.scrollLeft <= 0) ||
+        (event.deltaY > 0 && extra.scrollLeft >= maxScroll - 1)) return;
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? extra.clientWidth : 1;
+    extra.scrollLeft += event.deltaY * scale;
+    event.preventDefault();
+  }, { passive: false });
   let dark = true;
   let quiet = false;
   let eco = false;
@@ -789,8 +799,8 @@ export function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGET
   main.append(toggle);
   const settings = iconButton('Ajustes', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3m0 14v3m10-10h-3M5 12H2m17-7-2 2M7 17l-2 2m14 0-2-2M7 7 5 5', () => window.switchTab('ajustes'));
   settings.dataset.section = 'ajustes';
-  left.prepend(main);
-  header.append(extra);
+  strip.append(main, extra);
+  left.prepend(strip);
   right.prepend(settings);
   right.append(iconButton('Apagar Notch', 'M12 2v10M6 5a9 9 0 1 0 12 0', onShutdown || (() => {
     for (const instance of modules.values()) instance.disable?.();
@@ -827,7 +837,9 @@ export function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGET
   }
   function section(tab) {
     const open = tab === 'herramientas';
-    extra.hidden = !open;
+    const wasHidden = extra.hidden;
+    extra.hidden = !open || !extra.childElementCount;
+    if (wasHidden && !extra.hidden) extra.scrollLeft = 0;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.classList.toggle('active', open);
     for (const control of header.querySelectorAll('[data-section]')) {
