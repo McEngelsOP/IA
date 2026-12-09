@@ -62,6 +62,7 @@ function loadPreferences() {
     if (['activity', 'time', 'date-time'].includes(saved.clock)) preferences.clock = saved.clock;
     if (['12', '24'].includes(saved.clockFormat)) preferences.clockFormat = saved.clockFormat;
     preferences.widgets = widgetPreferences(saved.widgets);
+    if (saved.iconOrder && typeof saved.iconOrder === 'object') preferences.iconOrder = saved.iconOrder;
   } catch { /* use defaults */ }
 }
 
@@ -402,7 +403,7 @@ function arrangeSettings(root) {
   const area = create('div', 'preview-settings-area');
   const categories = [
     ['general', 'General', general], ['appearance', 'Apariencia', appearance],
-    ['widgets', 'Módulos', widgetPane], ['privacy', 'Privacidad', privacy], ['account', 'Cuenta', connection]
+    ['toolbar', 'Barra superior', refs.tools.orderSettings()], ['widgets', 'Módulos', widgetPane], ['privacy', 'Privacidad', privacy], ['account', 'Cuenta', connection]
   ];
   refs.settings = (id, resize = true) => {
     for (const [key, , pane] of categories) {
@@ -461,11 +462,18 @@ function init() {
   const reloadSchedule = button('Actualizar', () => void syncAccount(), 'btn-ghost-chip preview-portal-edit');
   document.getElementById('btnToggleAddClassForm').before(edit, reloadSchedule);
 
-  refs.tools = mountNotchToolbar({ widgets: preferences.widgets });
+  refs.tools = mountNotchToolbar({
+    widgets: preferences.widgets,
+    order: preferences.iconOrder,
+    onOrderChange: order => { preferences.iconOrder = order; store(); }
+  });
   mountMascot();
   window.LyraQuickSettings = refs.tools;
   arrangeSettings(document.getElementById('tab-ajustes'));
-  mountNotes();
+  mountNotes(writing => {
+    if (writing) reactCat('writing', 1550);
+    else if (catExpression === 'writing') reactCat(null);
+  });
   refs.portalTasks = create('section', 'v8-portal-data');
   refs.portalEvents = create('section', 'v8-portal-data');
   refs.portalTasks.hidden = refs.portalEvents.hidden = true;

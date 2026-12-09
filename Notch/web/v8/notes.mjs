@@ -6,7 +6,7 @@ const node = (tag, text = '', className = '') => {
   return element;
 };
 
-export function mountNotes() {
+export function mountNotes(onWriting = () => {}) {
   let notes = [];
   try {
     const stored = JSON.parse(localStorage.getItem(key) || '[]');
@@ -102,7 +102,8 @@ export function mountNotes() {
         save('Nota eliminada.');
         render();
       }));
-      item.append(node('h2', note.title || 'Sin título'), node('p', note.body, 'v8-note-text'), controls);
+      if (note.title.trim()) item.append(node('h2', note.title));
+      item.append(node('p', note.body, 'v8-note-text'), controls);
       list.append(item);
     }
     if (!visible.length) list.append(node('p', notes.length ? 'No se encontraron notas.' : 'Aún no tienes notas.', 'malla-source-note'));
@@ -117,6 +118,13 @@ export function mountNotes() {
     reset();
     save('Nota guardada.');
     render();
+  });
+  for (const field of [title, body]) {
+    field.addEventListener('focus', () => onWriting(true));
+    field.addEventListener('input', () => onWriting(true));
+  }
+  editor.addEventListener('focusout', event => {
+    if (![title, body].includes(event.relatedTarget)) onWriting(false);
   });
   search.addEventListener('input', render);
   reset();

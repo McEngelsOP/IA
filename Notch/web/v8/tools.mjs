@@ -1233,7 +1233,7 @@ function capture(native) {
   } };
 }
 
-function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {}) {
+function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS, order = {}, onOrderChange } = {}) {
   const root = document.documentElement;
   root.classList.add('notch-top-navigation');
   const header = document.querySelector('.level2-topbar');
@@ -1309,8 +1309,8 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
   }
   let revealTimer = 0;
   function scheduleReveal() {
-    const target = () => [...strip.querySelectorAll('[aria-current], [aria-pressed="true"]')]
-      .find(control => control.offsetParent !== null);
+    const target = () => extra.hidden ? strip.querySelector('[aria-current]') :
+      extra.querySelector('[aria-pressed="true"]') || toggle;
     clearTimeout(revealTimer);
     requestAnimationFrame(() => reveal(target()));
     revealTimer = setTimeout(() => reveal(target()), 340); /* después de abrirse la etiqueta */
@@ -1437,12 +1437,93 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
     else window.switchTab('herramientas');
   });
   toggle.setAttribute('aria-controls', extra.id);
+  toggle.dataset.section = 'herramientas';
   main.append(toggle);
+  const definitions = {
+    sections: [...sections.map(([id, title]) => [id, title]), ['herramientas', 'Herramientas']],
+    tools: tools.map(([id, title]) => [id, title])
+  };
+  const defaults = group => definitions[group].map(([id]) => id);
+  const normalize = group => {
+    const saved = Array.isArray(order[group]) ? order[group] : [];
+    const ids = defaults(group);
+    return [...new Set([...saved.filter(id => ids.includes(id)), ...ids])];
+  };
+  let iconOrder = { sections: normalize('sections'), tools: normalize('tools') };
+  const primaryButtons = new Map([...main.querySelectorAll('button')].map(button => [button.dataset.section, button]));
+  const firstTool = () => iconOrder.tools.find(id => enabled[id]);
+
+  function applyOrder() {
+    for (const id of iconOrder.sections) main.append(primaryButtons.get(id));
+    // The tools always open immediately to the right of their button.
+    toggle.after(extra);
+    const buttons = new Map([...extra.children].map(button => [button.dataset.tool, button]));
+    for (const id of iconOrder.tools) if (buttons.has(id)) extra.append(buttons.get(id));
+    updateFades();
+  }
+
+  function orderSettings() {
+    const pane = node('div', 'preview-settings-pane toolbar-order-pane');
+    const heading = node('h2', 'panel-title', 'Barra superior');
+    const status = node('p', 'malla-source-note');
+    status.setAttribute('role', 'status');
+    const groups = node('div', 'toolbar-order-groups');
+    const reset = btn('Restablecer orden', () => {
+      iconOrder = { sections: defaults('sections'), tools: defaults('tools') };
+      commitOrder('Orden original restaurado.');
+      reset.focus();
+    });
+    function commitOrder(message, focusKey) {
+      applyOrder();
+      onOrderChange?.({ sections: [...iconOrder.sections], tools: [...iconOrder.tools] });
+      render();
+      status.textContent = message;
+      if (focusKey) {
+        const control = groups.querySelector(`[data-move="${focusKey}"]`);
+        if (control && !control.disabled) control.focus({ preventScroll: true });
+        else control?.closest('li').focus({ preventScroll: true });
+      }
+    }
+    function render() {
+      groups.replaceChildren();
+      for (const [key, title] of [['sections', 'Secciones'], ['tools', 'Herramientas']]) {
+        const group = node('section', 'toolbar-order-group');
+        const list = node('ol');
+        const captions = new Map(definitions[key]);
+        iconOrder[key].forEach((id, index) => {
+          const label = captions.get(id);
+          const row = node('li');
+          row.tabIndex = -1;
+          row.append(node('span', '', label));
+          for (const [direction, glyph, text] of [[-1, 'M5 15l7-7 7 7', 'Subir'], [1, 'M5 9l7 7 7-7', 'Bajar']]) {
+            const property = `${key}-${id}-${direction}`;
+            const move = btn('', () => {
+              const next = index + direction;
+              [iconOrder[key][index], iconOrder[key][next]] = [iconOrder[key][next], iconOrder[key][index]];
+              commitOrder(`${label}, posición ${next + 1}.`, property);
+            });
+            move.dataset.move = property;
+            move.setAttribute('aria-label', text + ' ' + label);
+            move.title = text + ' ' + label;
+            move.disabled = index + direction < 0 || index + direction >= iconOrder[key].length;
+            move.append(toolIcon(glyph));
+            row.append(move);
+          }
+          list.append(row);
+        });
+        group.append(node('h3', '', title), list);
+        groups.append(group);
+      }
+    }
+    pane.append(heading, groups, reset, status);
+    render();
+    return pane;
+  }
   const settings = iconButton('Ajustes',
     'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     () => window.switchTab('ajustes'));
   settings.dataset.section = 'ajustes';
-  strip.append(main, extra);
+  strip.append(main);
   left.append(strip);
   right.prepend(settings);
   right.append(iconButton('Apagar Notch', 'M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04', onShutdown || (() => {
@@ -1491,7 +1572,7 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
     if (open) select(current);
     else {
       modules.get(current)?.leave?.();
-      current = enabled.quick ? 'quick' : tools.find(([id]) => enabled[id])?.[0];
+      current = firstTool();
     }
     scheduleReveal();
   }
@@ -1505,7 +1586,8 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
       control.dataset.tool = id;
       extra.append(control);
     }
-    if (!enabled[current]) current = tools.find(([id]) => enabled[id])?.[0];
+    if (!enabled[current]) current = firstTool();
+    applyOrder();
     if (!current) panel.replaceChildren(caption('Activa una herramienta en Ajustes → Módulos.'));
     section(appState.activeTab);
   }
@@ -1517,7 +1599,7 @@ function mountNotchToolbar({ native, onShutdown, widgets = DEFAULT_WIDGETS } = {
       scheduleReveal();
     }
   }
-  return { configure, section, level, isQuiet: () => quiet, isEco: () => eco };
+  return { configure, section, level, orderSettings, isQuiet: () => quiet, isEco: () => eco };
 }
 
 

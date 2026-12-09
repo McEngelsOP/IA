@@ -1205,7 +1205,7 @@
     // =========================================================================
     // 5. GEOMETRÍA Y RENDER DE CAT_V2 (FIEL A 1.jpg - 7.jpg)
     // =========================================================================
-    const viewportCache = { width: window.innerWidth, height: window.innerHeight, notchCenterX: window.innerWidth * 0.5, notchCenterY: 48 };
+    const viewportCache = { width: window.innerWidth, height: window.innerHeight, notchCenterX: window.innerWidth * 0.5, notchCenterY: 48, catX: null, catY: null };
     function refreshViewportCache() {
       viewportCache.width = window.innerWidth;
       viewportCache.height = window.innerHeight;
@@ -1214,6 +1214,12 @@
         const rect = notchEl.getBoundingClientRect();
         viewportCache.notchCenterX = rect.left + rect.width * 0.5;
         viewportCache.notchCenterY = rect.top + Math.min(rect.height * 0.5, 65);
+        const catId = appState.notchLevel === 0 ? 'catCanvasMiniSlot' :
+          appState.notchLevel === 1 ? 'catCanvasHoverSlot' :
+          appState.activeTab === 'asistente' ? 'aiCatHeader' : 'catCanvasMainSlot';
+        const cat = document.getElementById(catId)?.getBoundingClientRect();
+        viewportCache.catX = cat?.width ? cat.left + cat.width / 2 : null;
+        viewportCache.catY = cat?.height ? cat.top + cat.height / 2 : null;
       }
     }
     if (typeof ResizeObserver !== 'undefined') {
@@ -1282,6 +1288,7 @@
       document.getElementById('statusLevel2').textContent = caption;
       setAiMoodUI(stateName);
       document.getElementById('catCanvasMainSlot').dataset.mood = stateName;
+      document.getElementById('lyraNotch').dataset.catState = stateName;
     }
 
     function requestCatState(nextState, options = {}) {
@@ -1339,6 +1346,16 @@
       return 'idle';
     }
 
+    let catExpression;
+    let expressionTimer;
+    function reactCat(expression, duration = 800) {
+      clearTimeout(expressionTimer);
+      catExpression = expression;
+      document.getElementById('lyraNotch').dataset.expression = expression || '';
+      wakeRenderLoop();
+      if (expression) expressionTimer = setTimeout(() => reactCat(null), duration);
+    }
+
     const v2Spring = {
       time: 0, mouseX: 0, mouseY: 0, lookX: 0, lookY: 0, lookVelX: 0, lookVelY: 0,
       headTilt: -0.09, squashX: 1.0, squashY: 1.0, offsetY: 0,
@@ -1347,16 +1364,16 @@
       sleepAmount: 0.0, splatterAmount: 0.0, mischiefAmount: 0.0, calmWakeAmount: 0.0,
       focusAmount: 0.0, coffeeAmount: 0.0, celebrateAmount: 0.0, superCelebrate: 0.0,
       superCelebrateTarget: 0.0, urgentAmount: 0.0, readingAmount: 0.0, offlineAmount: 0.0,
-      purrAmount: 0.0, sipBlend: 0.0, blinkTimer: 0, isBlinking: false
+      purrAmount: 0.0, sipBlend: 0.0, blinkTimer: 0, isBlinking: false,
+      curious: 0, writing: 0, puzzled: 0
     };
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
       if (animMachine.currentState !== 'sleep') wakeRenderLoop();
-      const nx = Math.max(-1, Math.min(1, (e.clientX - viewportCache.notchCenterX) / (viewportCache.width * 0.44)));
-      const ny = Math.max(-1, Math.min(1, (e.clientY - viewportCache.notchCenterY) / (viewportCache.height * 0.52)));
-      v2Spring.mouseX = nx;
-      v2Spring.mouseY = ny;
-    });
+      v2Spring.mouseX = Math.tanh((event.clientX - (viewportCache.catX ?? viewportCache.notchCenterX)) / 110);
+      v2Spring.mouseY = Math.tanh((event.clientY - (viewportCache.catY ?? viewportCache.notchCenterY)) / 155);
+    }, { passive: true });
 
     function getCatV2PoseTargets(stateName) {
       const base = {
@@ -1397,7 +1414,13 @@
 
     function stepV2Physics(dt) {
       v2Spring.time += dt;
-      const target = getCatV2PoseTargets(animMachine.currentState);
+      const state = animMachine.currentState;
+      const target = getCatV2PoseTargets(state);
+      const expression = ['sleep', 'drowsy', 'thinking', 'celebrate', 'startled', 'urgent'].includes(state) ? null : catExpression;
+      const weight = appState.reducedMotion ? 1 : 1 - Math.exp(-10 * dt);
+      for (const name of ['curious', 'writing', 'puzzled']) {
+        v2Spring[name] += (Number(expression === name) - v2Spring[name]) * weight;
+      }
       if (appState.reducedMotion) {
         Object.assign(v2Spring, target);
         v2Spring.superCelebrate = v2Spring.superCelebrateTarget;
@@ -1490,7 +1513,8 @@
       const purrVibY = v2Spring.purrAmount > 0.04 ? Math.sin(t * 22) * 0.45 * v2Spring.purrAmount * motionScale : 0;
       const floatY = Math.sin(t * 2.2) * 1.15 * (1 - v2Spring.sleepAmount * 0.65) * motionScale;
 
-      const dynamicHeadTilt = v2Spring.headTilt + v2Spring.lookX * 0.065 * trackingWeight + celebrateSpinTilt + dizzySway;
+      const expressionTilt = (v2Spring.curious * 0.18 + v2Spring.writing * 0.11 - v2Spring.puzzled * 0.16) * motionScale;
+      const dynamicHeadTilt = v2Spring.headTilt + v2Spring.lookX * 0.075 * trackingWeight + celebrateSpinTilt + dizzySway + expressionTilt;
       const faceParallaxX = v2Spring.lookX * 2.35 * trackingWeight;
       const faceParallaxY = v2Spring.lookY * 1.55 * trackingWeight;
       const earParallaxX = -v2Spring.lookX * 1.45 * trackingWeight;
@@ -1671,8 +1695,8 @@
 
       // Ojos
       const scanOffsetX = v2Spring.readingAmount > 0.15 ? Math.sin(t * 4.8) * 3.4 * v2Spring.readingAmount * motionScale : 0;
-      const gazeX = (v2Spring.lookX * 3.25 * trackingWeight) + scanOffsetX;
-      const gazeY = (v2Spring.lookY * 2.25 * trackingWeight) + (v2Spring.readingAmount * 2.4);
+      const gazeX = v2Spring.lookX * 5 * trackingWeight + scanOffsetX + v2Spring.puzzled * 2;
+      const gazeY = v2Spring.lookY * 3.2 * trackingWeight + v2Spring.readingAmount * 2.4 + v2Spring.writing * 3.3;
 
       [
         { x: -7.5 + gazeX, y: 1.2 + gazeY, side: -1 },
@@ -1765,12 +1789,30 @@
         }
 
         const openness = Math.max(0.18, 1 - happyArcBlend * 1.1 - v2Spring.sleepAmount * 1.1);
-        const rxEye = (eye.side === -1 ? 4.1 : 4.6) + v2Spring.urgentAmount * 0.65;
+        const rxEye = (eye.side === -1 ? 4.8 : 5.2) + v2Spring.urgentAmount * 0.65 + v2Spring.curious * .65;
         const ryBase = (4.8 - v2Spring.mischiefAmount * 0.5 - v2Spring.offlineAmount * 0.9) + v2Spring.urgentAmount * 0.65;
-        const ryEye = Math.max(1.2, ryBase * openness);
+        const squint = v2Spring.writing * 1.3 + v2Spring.puzzled * (eye.side === 1 ? 2 : -1.2);
+        const ryEye = Math.max(1.6, (ryBase + v2Spring.curious * 1.9 - squint) * openness);
 
         ctx.fillStyle = fillCutout;
         ctx.beginPath(); ctx.ellipse(eye.x, eye.y, rxEye, ryEye, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Reflejo amplio y desplazado: la dirección se lee incluso en la píldora de 22 px.
+        ctx.fillStyle = fillPrimary;
+        ctx.beginPath();
+        ctx.ellipse(eye.x + v2Spring.lookX * 1.65 - .6, eye.y + v2Spring.lookY * .75 - .65,
+          1.65, Math.min(1.5, ryEye * .45), 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (v2Spring.puzzled > .12 || v2Spring.curious > .14) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(v2Spring.curious, v2Spring.puzzled * (eye.side === 1 ? 1 : .55));
+          ctx.strokeStyle = fillCutout; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+          const brow = eye.y - ryEye - 2.9 - (eye.side === 1 ? v2Spring.puzzled * 1.8 : 0);
+          ctx.beginPath(); ctx.moveTo(eye.x - 3.5, brow + 1);
+          ctx.quadraticCurveTo(eye.x - 0.7, brow - 1.5, eye.x + 3.3, brow);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Ceño inclinado marcado (3.jpg) para mischief
         if (v2Spring.mischiefAmount > 0.08) {
@@ -1847,13 +1889,19 @@
         ctx.restore();
       }
 
-      // Zzz en sleep
-      if (!options.compact && v2Spring.sleepAmount > 0.25 && motionScale > 0) {
-        const zPhase = (t * 0.52) % 1;
-        ctx.save(); ctx.fillStyle = fillPrimary;
-        ctx.globalAlpha = Math.sin(zPhase * Math.PI) * v2Spring.sleepAmount * 0.9;
-        ctx.font = '700 9px "Cascadia Code", monospace';
-        ctx.fillText('z', 18 + zPhase * 5, -14 - zPhase * 10);
+      if (v2Spring.writing > 0.05 || v2Spring.puzzled > 0.05) {
+        ctx.save();
+        ctx.strokeStyle = fillCutout; ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
+        ctx.globalAlpha = Math.max(v2Spring.writing, v2Spring.puzzled);
+        ctx.beginPath(); ctx.moveTo(-1.6, 10.6); ctx.quadraticCurveTo(0.2, 11.8, 2.7, 10.1); ctx.stroke();
+        if (v2Spring.writing > 0.2) {
+          const ink = Math.sin(t * 9) * motionScale * 2.7;
+          ctx.globalAlpha = v2Spring.writing;
+          ctx.fillStyle = fillPrimary;
+          traceRoundedRect(ctx, 9, 15, 18, 10, 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12.5, 20); ctx.lineTo(19 + ink, 20);
+          ctx.moveTo(19 + ink, 20); ctx.lineTo(24 + ink, 14); ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -2183,6 +2231,7 @@
       }
       renderActiveCatCanvas();
       requestAnimationFrame(updateSidebarScrollMasks);
+      refreshViewportCache();
       setTimeout(refreshViewportCache, 540);
     }
 
@@ -3534,6 +3583,7 @@
 
     function switchTab(tabName) {
       if (!document.getElementById(`tab-${tabName}`)) return;
+      const previousTab = appState.activeTab;
       appState.activeTab = tabName;
       document.querySelector('.level2-topbar').dataset.tab = tabName;
       hideCatContextMenu();
@@ -3560,6 +3610,8 @@
       window.LyraDesktop?.sectionChanged(tabName);
       window.LyraPreview?.section(tabName);
       if (animMachine.lockUntil === 0) requestCatState(resolveDefaultRestingState());
+      if (appState.notchLevel === 2 && previousTab !== tabName && !appState.isSessionLocked) reactCat('curious', 680);
+      refreshViewportCache();
     }
 
     function setDragDropOverlayActive(overWindow, overNotch) {

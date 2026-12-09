@@ -241,6 +241,7 @@
     const choices = make('div', '', 'v8-voice-choices');
     choices.hidden = true;
     function showVoiceChoices(phrase, message) {
+      reactCat('puzzled', 2800);
       announce(message);
       choices.replaceChildren(...[['Tarea', 'task'], ['Pregunta', 'question']].map(([label, kind]) =>
         click(label, () => {
