@@ -71,6 +71,21 @@ Para otro entorno con el esquema previo, ejecutar **`supabase/careers_catalog.sq
 
 Vite genera `dist/`. Las entradas y rutas de publicación permanecen en `vite.config.js` y `vercel.json`. La validación automática incluye `aea`. Vercel publica `main`; el flujo opcional de GitHub Pages es manual y requiere que Pages esté habilitado antes de ejecutarlo.
 
+### Cloudflare Workers con Static Assets
+
+Desde la raíz, ejecuta `npm ci` y `npm run build`. Para un build con inicio de sesión, proporciona `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (clave pública) a Vite antes de compilar. El Worker raíz sirve `dist/` y atiende las API de buzón y comunicaciones. Geoduelo en línea conserva su propio Worker en `workers/geoduelo/`.
+
+```bash
+npx wrangler deploy --dry-run
+npx wrangler dev --local --ip 127.0.0.1 --port 8787
+# En otra terminal, con la ruta de Chromium disponible:
+SETUP_BROWSER=/usr/bin/chromium node tests/cloudflare.browser.mjs
+```
+
+En el Worker raíz, configura `SUPABASE_URL` y `SUPABASE_ANON_KEY` para validar las sesiones. Para habilitar el buzón, registra `MAILBOX_WEBHOOK_URL` como secreto. Para comunicaciones, configura `BREVO_SENDER_EMAIL` y, opcionalmente, `BREVO_SENDER_NAME`, y registra `BREVO_API_KEY` y `SUPABASE_SERVICE_ROLE_KEY` como secretos. Usa `.dev.vars` para valores exclusivamente locales. Los valores `VITE_*` se incorporan al frontend durante el build y los bindings del Worker se leen al atender cada solicitud.
+
+Cuando el destino esté aprobado y sus bindings configurados, ejecuta `npx wrangler deploy` desde la raíz. Para que una nueva compilación Android use las API de ese destino, configura `VITE_WEB_ORIGIN` con el origen HTTPS publicado. Si también cambias el callback Android, autoriza la URL exacta en Supabase y configura `VITE_ANDROID_AUTH_CALLBACK` antes de compilar.
+
 ## Documentación
 
 - [Contexto técnico](CONTEXT.md)

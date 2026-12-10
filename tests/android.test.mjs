@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { nativeAuthTarget, apiFetch, isAndroid } from '../src/native/android.js'
+import { nativeAuthTarget, apiFetch, isAndroid, WEB_ORIGIN } from '../src/native/android.js'
+
+test('Android uses the existing HTTPS origin when a build override is absent', () => {
+  assert.equal(WEB_ORIGIN, 'https://l-esan.vercel.app')
+})
 
 test('Android callbacks keep credentials local and accept only the app auth route', () => {
   const base = 'https://localhost/index.html'
