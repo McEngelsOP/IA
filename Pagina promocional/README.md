@@ -1,42 +1,40 @@
 # Página promocional de Lyra
 
-Landing en español basada en las funciones de `McEngelsOP/IA`, rama `aea`. Presenta malla curricular, planificación, Asesor IA, Planificar, Focus, Texto → tareas, calendario, Inicio, grupos, recursos, profesores, personalización y Arcade.
+Página en español que presenta la malla, la planificación y las herramientas de estudio. La apertura incluye una demostración de Lyra Notch y enlaces a las descargas de Android y Windows.
 
-## Acceso y desarrollo
+## Desarrollo
 
-Desde la raíz del repositorio:
+Ejecuta estos comandos desde la raíz del repositorio.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Abrir `/Pagina%20promocional/index.html`. La compilación `npm run build` genera `dist/Pagina promocional/index.html`. Vercel ofrece el alias `/promocional` mediante un rewrite. La portada actual del aplicativo permanece en `/login.html`.
+Abre `/Pagina%20promocional/index.html` en el servidor local de Vite. `npm run build` genera `dist/Pagina promocional/index.html`. La configuración de Vercel ofrece el alias `/promocional`.
 
-No abrir el archivo fuente directamente con doble clic: el script es un módulo para que Vite empaquete las interacciones y los recursos. Usar el servidor de desarrollo o una versión desplegada.
+Los enlaces web llevan a `/inicio` de producción. El atributo opcional `data-app-url` en `<body>` permite cambiar ese destino para los enlaces de la plataforma. [Inicio de Lyra](https://lyra.hernandengels.workers.dev/inicio)
 
-## Archivos
+## Archivos y recursos
 
-- `index.html`: contenido semántico, demostraciones, primer uso y preguntas frecuentes.
-- `styles.css`: composición espacial, cristal translúcido, Rubik local, adaptación móvil y movimiento reducido.
-- `script.js`: navegación móvil, pestañas con teclado, suma de créditos, ejemplos de asesoría, temporizador con pausa/reinicio y organización de pendientes.
-- `assets/`: marca SVG y recursos reutilizados del proyecto; imagen con procedencia registrada en su sidecar JSON.
-- `PRODUCT.md`, `DESIGN.md`, `.impeccable/`: contexto y documentación de esta superficie promocional.
+| Ruta | Contenido |
+| --- | --- |
+| `index.html` | Contenido, demostraciones, descargas y preguntas frecuentes. |
+| `styles.css` | Página clara, composición adaptable y notch oscuro. |
+| `script.js` | Navegación, estados del notch y simulaciones locales. |
+| `assets/lyra-wordmark.svg`, `assets/mark.svg` | Identidad gráfica de `src/shared/lib/lyraBrand.js`. |
+| `assets/lyra-pigeon.svg` | Fotograma SVG de la paloma de `src/shared/assets/lyraCompanion.js`. |
+| `assets/notch-cat.webp` | Fotograma extraído directamente del canvas Cat v2 del HTML v24 aportado por el usuario. Procedencia en `assets/notch-cat.webp.json`. |
+| `assets/login-landscape.webp` | Paisaje reutilizado de `public/login-landscape.webp`. Procedencia en `assets/login-landscape.webp.json`. |
+| `PRODUCT.md`, `DESIGN.md` | Contexto y diseño de esta página. |
 
-## Demostraciones y contenido
+## Prueba en navegador
 
-Todos los ejemplos son ilustrativos. No requieren Supabase, no solicitan claves API, no consumen proveedores de IA ni escriben datos de estudiantes. La demostración de Texto → tareas separa las líneas introducidas; la herramienta real propone tareas usando el proveedor disponible. El temporizador solo funciona en la página y pausa al cambiar de herramienta.
+Las simulaciones funcionan localmente con datos de ejemplo, sin acceder a cuentas privadas, guardar cambios ni llamar a proveedores de IA.
 
-Los enlaces de entrada van a `/login.html` del mismo dominio. Si se publica la carpeta en otro dominio, configurar `data-app-url="https://dominio-del-aplicativo/login.html"` en `<body>`.
+- Revisa la página a 320, 390, 768 y 1363 px. Comprueba que el texto, los controles y las descargas caben sin desplazamiento horizontal.
+- En **Malla y plan**, marca y desmarca cursos para cambiar los créditos. En **Asesor IA**, alterna entre las dos respuestas de muestra. En **Mod Focus**, elige un curso, inicia, pausa, continúa y reinicia el reloj. En **Texto → tareas**, envía líneas de ejemplo y marca un pendiente.
+- En **Lyra Notch**, prueba En reposo, Resumen y Panel desde la cabecera y los controles de tamaño. Alterna Hoy, Horario y Focus. El enlace de Focus activa y enfoca la pestaña del temporizador. Escape pliega el notch y devuelve el foco a su cabecera.
+- En móvil, abre el menú con el teclado, recorre sus enlaces y verifica que Escape restaura el foco. En las demos, comprueba Flecha izquierda, Flecha derecha, Inicio y Fin. Abre y cierra las preguntas frecuentes con Enter o Espacio.
 
-## Verificación
-
-Compilación completa de las entradas Vite y sintaxis JavaScript verificadas. Comprobados los IDs, anclas, recursos y relaciones de pestañas. La revisión de fuentes de Impeccable corrigió textos pequeños y el grafo en pantallas estrechas. Revisión visual y prueba interactiva en navegador pendientes: el entorno de trabajo no dispone del control de navegador compatible.
-
-## Referencias técnicas consultadas
-
-- https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design
-- https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details
-- https://web.dev/articles/prefers-reduced-motion
-
-No se instalaron skills ni dependencias de terceros desde búsquedas web.
+Las cuatro vistas de demostración pasaron las comprobaciones automatizadas de axe para WCAG A y AA a 390 y 1363 px.

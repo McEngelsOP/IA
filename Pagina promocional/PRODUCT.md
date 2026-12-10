@@ -1,27 +1,37 @@
-# Lyra
+# Lyra — Página promocional
 
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
-web
+
+Web promocional en español, con acceso a la plataforma y enlaces de descarga para Android y Lyra Notch para Windows.
 
 ## Users
-Estudiantes que organizan sus cursos, matrícula, estudio y progreso académico. El usuario confirmó que la landing debe promocionar las funciones, explicar su uso y sus ayudas, basándose en la rama aea de McEngelsOP/IA.
+
+Estudiantes que quieren entender sus prerrequisitos, preparar el próximo semestre y organizar su semana de estudio. La página también permite a quienes ya conocen Lyra llegar a Inicio o encontrar las descargas.
 
 ## Product Purpose
-Conectar el avance curricular con la planificación del semestre y las herramientas de estudio.
+
+Mostrar cómo Lyra conecta el avance curricular con la planificación del semestre y el trabajo cotidiano. El primer titular explica esa misión. Lyra Notch ofrece una muestra interactiva del horario y el estudio diario en la apertura.
 
 ## Capabilities and Constraints
-Verificado en aea: malla con prerrequisitos, estados llevado/matriculado y plan; asesor IA; Planificar con proyección de ciclos; Inicio con gráficos, ponderados, estadísticas, logros e historia; calendario; Focus; grupos; recursos; directorio de profesores; arcade; texto a tareas y configuración de API personal. La landing contiene ejemplos ilustrativos y no accede a cuentas, claves ni a la base de datos. La IA orienta y no sustituye la validación académica oficial.
+
+- La página presenta malla y plan, Asesor IA, Planificar, Mod Focus, Texto → tareas, calendario, avance académico, grupos, recursos, profesores y Arcade.
+- Las demostraciones de malla, asesor, Focus y pendientes usan ejemplos locales. El notch ofrece estados En reposo, Resumen y Panel, con vistas Hoy, Horario y Focus.
+- Las simulaciones funcionan en el navegador con datos ilustrativos. Las cuentas, el historial y los proveedores de IA se usan en la plataforma. La orientación académica se valida con la universidad.
+- La malla se puede explorar sin iniciar sesión. La cuenta permite guardar el avance. La descarga de Lyra Notch corresponde a una vista previa para Windows 11 x64.
 
 ## Brand Commitments
-Nombre de trabajo Lyra según contexto del proyecto. Referencias aportadas: cristal translúcido sobre paisajes cálidos, composiciones espaciales, tarjetas flotantes y contraste oscuro con acentos amarillos. Mantener el contenido en español.
+
+La identidad viene del portal de Lyra. El logotipo y la paloma del producto mantienen el vínculo con Inicio. La narrativa inspirada en Troko muestra beneficios, ejemplos, pasos, descargas y preguntas frecuentes. El lenguaje es directo y se centra en decisiones académicas concretas.
 
 ## Evidence on Hand
-Capturas referenciales en upload/. Código vigente en aea, commit 4ee3bbdf0c14fdb5232f268999686f03d9d4b6a0. No hay testimonios, cifras de adopción ni afiliaciones oficiales confirmadas.
+
+El portal público, el código de Lyra y el HTML v24 de Lyra Notch aportado por el usuario. La página enlaza a Inicio en producción y a las descargas del repositorio.
 
 ## Product Principles
-- Promocionar funciones comprobadas.
-- Explicar con ejemplos y acciones concretas.
-- Mantener claridad y uso en móvil.
-- Separar ejemplos promocionales de datos de estudiantes.
+
+- Presentar la misión académica antes del recorrido por funciones.
+- Mostrar una acción concreta y su resultado en cada demostración.
+- Explicar qué se puede probar en la página y qué requiere entrar a Lyra.
+- Mantener navegación y controles utilizables en móvil y con teclado.

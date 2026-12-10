@@ -1,238 +1,175 @@
 ---
 name: Lyra — Página promocional
-description: Cristal cálido y paisaje de estudio para explicar un espacio académico conectado.
+description: La identidad del portal guía un recorrido claro por la planificación y el estudio.
 colors:
-  bg: "#18231f"
-  surface: "#24332b"
-  ink: "#f5f1e5"
-  muted: "#c3cabc"
-  accent: "#e6db8a"
-  accent-ink: "#263327"
-  line: "#435348"
-  accent-hover: "#f3eaa6"
-  control-border: "#758675"
-  outline-border: "#7d8a7c"
-  field-bg: "#18251d"
-  glass-base: "#d6ded721"
-  glass-graph: "#17291ede"
-  glass-focus: "#eae5d8e6"
-  glass-agenda: "#243228dc"
-  light-bg: "#ece9dd"
-  light-ink: "#26352a"
-  light-muted: "#52624e"
-  graph-connection: "#8eac8e"
+  bg: "#f5f5f5"
+  surface: "#fff"
+  ink: "#111113"
+  muted: "#545058"
+  line: "#dcd7df"
+  control: "#817883"
+  rose: "#f5e1eb"
+  peach: "#f8e9e4"
+  accent: "#8a365b"
+  lavender: "#ece6f6"
+  connected: "#ede8f1"
+  selected-ink: "#642643"
+  night: "#0b0b0c"
+  night-panel: "#18181a"
+  night-text: "#f5f5f7"
+  night-muted: "#c7c3cb"
+  night-focus: "#ef8cf0"
+  night-time: "#a9e4cc"
 typography:
   display:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(54px, 5.65vw, 82px)"
-    fontWeight: 400
-    lineHeight: 1.04
-    letterSpacing: "-.035em"
+    fontSize: "clamp(3.25rem, 6.8vw, 6rem)"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-.034em"
   headline:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(34px, 3.5vw, 52px)"
-    fontWeight: 400
-    lineHeight: 1.12
-    letterSpacing: "-.035em"
+    fontSize: "clamp(2.2rem, 4.3vw, 3.65rem)"
+    fontWeight: 600
+    lineHeight: 1.08
+    letterSpacing: "-.034em"
   title:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "30px"
-    fontWeight: 400
-    lineHeight: 1.2
-    letterSpacing: "-.025em"
+    fontSize: "clamp(1.45rem, 2.65vw, 2.25rem)"
+    fontWeight: 600
+    lineHeight: 1.08
+    letterSpacing: "-.034em"
   body:
     fontFamily: "Rubik, Arial, sans-serif"
     fontSize: "16px"
     fontWeight: 400
     lineHeight: 1.6
-  label:
-    fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: 1.5
   button:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "14px"
+    fontSize: ".89rem"
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: 1.3
 rounded:
   surface: "16px"
-  scene: "24px"
-  mobile-scene: "18px"
-  field: "10px"
-  choice: "12px"
-  course-check: "6px"
-  graph-node: "9px"
-  pill: "100px"
+  field: "9px"
+  capsule: "999px"
+  notch-compact: "20px"
+  notch-glance: "26px"
+  notch-panel: "34px"
 spacing:
-  inline-gap: "14px"
-  small-gap: "12px"
-  standard-gap: "24px"
-  card-padding: "32px"
-  heading-gap: "44px"
-  section: "100px"
-  section-tablet: "68px"
-  section-mobile: "54px"
+  section: "clamp(64px, 8vw, 112px)"
+  hero-gap: "clamp(32px, 5vw, 76px)"
+  demo-padding: "clamp(16px, 3vw, 29px)"
+  content-max: "1220px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
     typography: "{typography.button}"
-    rounded: "{rounded.pill}"
-    padding: "13px 23px"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-hover}"
+    rounded: "{rounded.capsule}"
+    padding: "10px 20px"
   button-outline:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     typography: "{typography.button}"
-    rounded: "{rounded.pill}"
-    padding: "13px 23px"
+    rounded: "{rounded.capsule}"
+    padding: "10px 20px"
+  text-field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "9px 10px"
+    width: "100%"
+  tool-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.capsule}"
+    padding: "8px 15px"
+  tool-tab-selected:
+    backgroundColor: "{colors.rose}"
+    textColor: "{colors.selected-ink}"
+    rounded: "{rounded.capsule}"
   demo-card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
-    padding: "32px"
-  field-select:
-    backgroundColor: "{colors.field-bg}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.field}"
-    padding: "10px 13px"
-    width: "100%"
-  field-textarea:
-    backgroundColor: "{colors.field-bg}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.field}"
-    padding: "14px"
-    width: "100%"
-  tool-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    padding: "12px 22px"
-  tool-tab-selected:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
-    rounded: "{rounded.pill}"
-  question-choice:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.choice}"
-    padding: "9px 13px"
-  glass-graph:
-    backgroundColor: "{colors.glass-graph}"
-    rounded: "{rounded.surface}"
-    padding: "24px 20px"
+    padding: "{spacing.demo-padding}"
+  notch-island:
+    backgroundColor: "{colors.night}"
+    textColor: "{colors.night-text}"
+    rounded: "0 0 34px 34px"
+  notch-summary:
+    backgroundColor: "{colors.night-panel}"
+    textColor: "{colors.night-text}"
+    rounded: "11px"
+    padding: "9px 12px"
 ---
 
 # Design System: Lyra — Página promocional
 
 ## Overview
 
-**Creative North Star: "Cristal cálido sobre el paisaje de estudio"**
+**Creative North Star: "Tu carrera, a tu ritmo"**
 
-El paisaje de estudio de la aplicación sostiene paneles translúcidos, una base verde carbón y tipografía marfil. El amarillo suave orienta la mirada hacia acciones y estados relevantes; Rubik mantiene la voz continua entre títulos y herramientas.
+La promoción de Lyra adopta el fondo claro, Rubik y la marca del portal. El titular y las acciones introducen la malla, el semestre y el estudio semanal. La paloma pixel art acompaña la apertura y el cierre.
 
-Este sistema describe exclusivamente la página promocional. La atmósfera proviene de los materiales y la imagen existente; las demos usan superficies sólidas para leer y actuar con claridad. La documentación se extrajo de HTML, CSS y JavaScript finales: no representa una validación visual en navegador.
+El prototipo interactivo aparece sobre el paisaje de acceso y conserva su panel oscuro. La jerarquía editorial alterna titulares breves, ejemplos activos y franjas suaves para explicar cómo se conectan las herramientas.
 
 **Key Characteristics:**
-- Paisaje existente con paneles de cristal cálido.
-- Contraste oscuro, marfil y amarillo suave.
-- Rubik autoalojada con títulos de peso regular.
-- Herramientas locales con estados visibles y navegación por teclado.
-- Composición espacial cuyo tamaño sigue al contenido.
+
+- Fondo claro y acentos rosa, durazno y lavanda.
+- Rubik autoalojada y titulares semibold.
+- Marca del portal y paloma pixel art del repositorio.
+- Panel oscuro de Lyra Notch integrado en la apertura.
 
 ## Colors
 
 ### Primary
 
-El amarillo suave (`accent`) marca el CTA principal, la pestaña seleccionada, las selecciones de controles y los indicadores de foco. Su compañero oscuro (`accent-ink`) permite leer dentro de esas superficies. La variante clara (`accent-hover`) corresponde al hover del botón principal.
+La tinta casi negra define los títulos y las acciones principales. El acento ciruela destaca la segunda línea del titular, los enlaces en hover, los créditos y el foco de la página.
+
+### Secondary
+
+Rosa tenue señala la pestaña activa y los pasos. Lavanda aparece en interacciones y franjas de contenido. Durazno identifica la tarjeta de Android y el cierre.
 
 ### Neutral
 
-Verde carbón (`bg`) sostiene la página; verde profundo (`surface`) delimita las demos. Marfil (`ink`) corresponde a títulos y controles, y salvia clara (`muted`) a explicaciones. La línea verde (`line`) separa grupos y filas sin introducir superficies adicionales.
-
-Los fondos de campo y sus bordes mantienen la identidad oscura. Los paneles de paisaje emplean transparencias distintas: oscuro para la malla y la agenda, marfil para Focus. La sección clara usa `light-bg`, `light-ink` y `light-muted` como conjunto, sin heredar el texto salvia de la página oscura.
-
-**The State Color Rule.** Usa el amarillo con un estado o una acción reconocible; conserva texto, atributos y forma para que el color no sea la única señal.
+El fondo gris claro sostiene la página en todos los tamaños. Los paneles blancos, el texto secundario y los bordes de baja intensidad organizan las demos. El notch usa su propia escala oscura, con menta para las horas y lila brillante para el foco.
 
 ## Typography
 
-**Display Font:** Rubik, con Arial y sans-serif como fallback.
-**Body Font:** la misma familia, autoalojada mediante archivos WOFF de pesos 400 y 600.
-
-Los títulos de peso regular, interletraje cerrado y líneas equilibradas son amplios; las acciones usan semibold. Los cuerpos explicativos varían entre 12 y 18px según contexto, sobre una base de 16px. Los párrafos generales limitan el ancho a 70ch, y los relatos de herramienta a 41ch en escritorio.
-
-### Hierarchy
-
-El display usa la escala del frontmatter en escritorio. Se ajusta a 64px hasta 1100px, a 74px hasta 820px y a `clamp(47px,12.2vw,63px)` con interlínea 1.08 hasta 520px. Los títulos de sección usan headline; los relatos de herramienta usan title, que pasa a 28px en móvil. Las filas de funciones usan títulos menores, entre 19 y 20px.
-
-Las etiquetas y los estados de demos se mantienen en 12px. El reloj usa números tabulares: 78px en la demo, 66px en móvil; la vista de paisaje usa 42px, 36px hasta 1100px, vuelve a 42px hasta 820px y usa 34px hasta 520px.
-
-**The Regular Headline Rule.** Mantén los títulos en el peso 400 y reserva el 600 para acciones, marca y encabezados de respuesta.
+Rubik usa archivos WOFF locales de pesos 400 y 600, con Arial como respaldo. La escala fluida y el interletraje cerrado marcan la jerarquía de títulos. El texto corrido usa peso 400 y las acciones, 600. Los relojes muestran números tabulares.
 
 ## Layout
 
-El contenedor se limita a 1320px con 48px por lado. Las consultas reducen los márgenes a 32px hasta 1100px, 24px hasta 820px y 18px hasta 520px. El ritmo de sección sigue los tokens de escritorio, tablet y móvil del frontmatter.
+El contenedor tiene un máximo de 1220px y márgenes laterales de 48px en escritorio, 32px hasta 960px, 22px hasta 760px y 16px hasta 520px. En escritorio, la apertura reparte texto y notch en columnas `.84fr 1.16fr`. Las funciones y la FAQ mantienen la explicación junto a su contenido.
 
-En escritorio la cabecera es horizontal, el hero usa columnas `.92fr 1.08fr` y separación de 44px, y las demos usan `.85fr 1.15fr` con separación de 80px. Hasta 820px, hero, herramientas, sección clara y FAQ pasan a una columna. Los pasos conservan tres columnas hasta 520px y después se ordenan verticalmente con el número al lado del texto.
-
-La composición de paisaje usa una cuadrícula de dos columnas y altura determinada por contenido en todos los tamaños. La malla ocupa ambas columnas; Focus y agenda están debajo. Su altura mínima de escritorio es 640px y desaparece hasta 820px. La malla también fluye: dos cursos en la primera fila, un curso centrado en la segunda y otro en la tercera. Los nodos centrales ocupan 70% del ancho, 86% en móvil; las conexiones CSS usan un espacio vertical de 36px. El SVG posicionado anterior queda oculto.
-
-**The Content Height Rule.** Conserva el flujo de las tarjetas y la malla: las alturas fijas y las posiciones absolutas anteriores están sobrescritas y no son el patrón vigente.
+Hasta 760px la apertura, las demos, el índice de funciones y la FAQ pasan a una columna. Hasta 520px también se apilan beneficios, pasos y descargas. Las pestañas se ajustan en varias líneas. La escena del notch tiene una altura mínima de 385px, 338px hasta 960px y 290px hasta 520px.
 
 ## Elevation & Depth
 
-El paisaje, el sombreado gradual y el desenfoque aportan profundidad al hero. Las demos son sólidas; líneas y cambios tonales organizan el resto de la página.
-
-### Shadow Vocabulary
-
-- **Cristal ambiental:** `0 14px 36px #101c2433`, en los paneles con blur de 20px.
-- **Menú móvil:** `0 15px 30px #0b120f55`, para separar la navegación desplegada.
-
-Sin soporte de backdrop-filter, los paneles oscuros usan un fondo sólido verde; el fondo marfil más opaco de Focus se conserva por la regla final de la cascada. La animación de entrada solo funciona con `prefers-reduced-motion: no-preference`: desplazamiento vertical de 16px y opacidad de .7 a 1, con duraciones .9s, 1.1s y 1.25s para malla, Focus y agenda. Usa la curva `cubic-bezier(.16,1,.3,1)`. La preferencia de movimiento reducido elimina transiciones y animaciones y desactiva el scroll suave.
+Los bordes y los fondos tonales organizan la página. El notch proyecta una sombra sobre el paisaje y el menú móvil tiene una sombra propia. Las transiciones de ancho y radio del notch duran .36s con la curva `cubic-bezier(.16, 1, .3, 1)`. La preferencia de movimiento reducido deja las transiciones en 0s y conserva el desplazamiento inmediato.
 
 ## Shapes
 
-Las acciones y pestañas son cápsulas; las demos y paneles usan esquinas suavemente curvas. El paisaje y el cierre comparten una curva más amplia, que se reduce en móvil. Campos, opciones y nodos usan curvas menores según su función. Indicadores de estado y números de paso son circulares; los iconos son SVG de línea.
+Las acciones y las pestañas usan cápsulas. Las demos, el paisaje y el cierre comparten el radio de superficie. Los campos tienen un radio menor y los pasos usan círculos. El notch está anclado al borde superior y amplía sus esquinas inferiores al pasar de reposo a resumen y a panel.
 
 ## Components
 
-### Buttons
-
-Cápsulas semibold de al menos 52px de alto, con separación interna de 14px cuando contienen un SVG. El principal usa amarillo sobre tinta oscura; el alternativo tiene fondo transparente y borde salvia. Hover cambia el fondo durante .2s. La variante pequeña mide al menos 44px; algunos controles de demos miden al menos 46px. El foco visible global es un contorno amarillo de 3px separado 5px. Los botones deshabilitados reducen opacidad a .55 y muestran cursor de indisponibilidad.
-
-### Navigation
-
-En escritorio, enlaces de 13px y separación de 30px, reducida a 18px hasta 1100px. Hasta 820px, aparece el botón Menú y la navegación se despliega verticalmente sobre una superficie verde sólida; el CTA de cabecera se oculta. Escape cierra y devuelve el foco al botón; elegir un enlace cierra el menú.
-
-### Tabs and choices
-
-Las pestañas se desplazan horizontalmente cuando falta espacio. La selección amarilla coincide con `aria-selected`; solo la pestaña activa entra en la secuencia de tabulación. Flechas, Home y End cambian de pestaña y foco. Las opciones de pregunta usan `aria-pressed`, borde y fondo amarillo al seleccionarse, y pasan a ancho completo en móvil.
-
-### Cards / Containers
-
-Las demos usan el token de tarjeta sólida, con padding de 26px hasta 1100px, 30px hasta 820px y `22px 18px` hasta 520px. El panel de malla sobre paisaje utiliza la variante de cristal oscuro; su padding vigente es `24px 20px` y `20px 14px` en móvil. Focus tiene fondo marfil más opaco para sus textos oscuros.
-
-### Inputs / Fields
-
-Select y textarea usan fondo verde profundo, borde salvia de 1px y radio de campo. El select ocupa todo el ancho; el textarea permite redimensionar verticalmente entre 130 y 300px. Los checks de curso tienen radio de 6px, marca gráfica y relleno amarillo al seleccionarse; su foco visible se coloca en el control visual. Los pendientes completados añaden tachado y texto atenuado. El select de Focus queda deshabilitado mientras corre el reloj.
-
-### FAQ and demo feedback
-
-La FAQ usa `details` y `summary`, líneas divisorias y un SVG de suma que gira 45° al abrirse. La transición dura .2s. Los créditos, el asesor y el reloj cambian texto según la acción. La organización de tareas usa un estado anunciado con `aria-live="polite"` y conserva texto literal en cada resultado. Los ejemplos son locales y no guardan información en la cuenta.
+- **Acciones y navegación.** Botón principal oscuro, variante delineada y enlaces subrayados para avanzar por la página. El botón Menú aparece hasta 760px. Escape cierra el menú y devuelve el foco a su botón.
+- **Pestañas y demos.** La pestaña activa tiene fondo rosa y `aria-selected`. Flechas, Inicio y Fin navegan entre pestañas. Las cuatro demos usan fondos blancos, campos delineados y mensajes de estado junto a los controles.
+- **Lyra Notch.** Empieza en Panel. Su botón de cabecera recorre En reposo, Resumen y Panel. Los controles inferiores permiten elegir un estado directamente. Panel incluye Hoy, Horario y Focus. Escape vuelve a En reposo y restaura el foco en la cabecera.
+- **Preguntas frecuentes.** Cada respuesta usa `details` y `summary`. El icono de suma gira al abrirse y el foco permanece visible.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** conserva Rubik autoalojada y la relación entre títulos regulares y acciones semibold.
-- **Do** usa superficies sólidas para las demos y cristal para los paneles sobre paisaje.
-- **Do** mantiene las tarjetas y los nodos de la malla en flujo con conexiones CSS.
-- **Do** conserva estados semánticos, foco visible y movimiento reducido.
-- **Do** limita este sistema a la página promocional.
+
+- Usa los recursos de marca del portal y conserva los bordes nítidos de la paloma.
+- Mantén la página clara y reserva la escala oscura para el notch.
+- Conserva el foco visible, el texto de estado y los atributos de selección.
 
 ### Don't:
-- **Don't** recupera las posiciones absolutas o alturas fijas sobrescritas de los paneles y nodos.
-- **Don't** comunica selecciones exclusivamente mediante color.
-- **Don't** añade nuevas familias tipográficas para controles o etiquetas.
-- **Don't** presenta esta extracción de fuentes como una revisión visual en navegador.
+
+- Evita aplicar el estilo del notch a las demos académicas.
+- Evita que el color sea la única señal de selección.

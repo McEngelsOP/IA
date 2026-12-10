@@ -3,10 +3,10 @@
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   // Set data-app-url on body if this folder is hosted on a separate domain.
-  const appUrl = document.body.dataset.appUrl ||
-    (location.protocol === 'file:' ? 'https://lesan-pink.vercel.app/login.html' : '');
+  const appUrl = document.body.dataset.appUrl;
   if (appUrl) $$('[data-app-link]').forEach((link) => { link.href = appUrl; });
   const menuButton = $('.menu-toggle'), navigation = $('#navigation');
+  menuButton.hidden = false;
   function closeMenu() {
     menuButton.setAttribute('aria-expanded', 'false');
     navigation.classList.remove('is-open');
@@ -22,6 +22,55 @@
       closeMenu(); menuButton.focus();
     }
   });
+
+  const notch = $('.notch-island');
+  const notchToggle = $('.notch-toggle');
+  const notchBody = $('#notch-body');
+  const notchGlance = $('.notch-glance');
+  const notchFull = $('.notch-full');
+  const notchStates = $$('[data-notch-state]');
+  const nextNotchState = { compact: 'glance', glance: 'panel', panel: 'compact' };
+  const notchActions = {
+    compact: 'Mostrar resumen de Lyra Notch',
+    glance: 'Abrir panel de Lyra Notch',
+    panel: 'Plegar Lyra Notch',
+  };
+
+  function showNotchState(state) {
+    notch.dataset.state = state;
+    notchBody.hidden = state === 'compact';
+    notchGlance.hidden = state !== 'glance';
+    notchFull.hidden = state !== 'panel';
+    notchToggle.setAttribute('aria-expanded', String(!notchBody.hidden));
+    notchToggle.setAttribute('aria-label', notchActions[state]);
+    notchStates.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.notchState === state));
+    });
+  }
+
+  notchToggle.addEventListener('click', () => showNotchState(nextNotchState[notch.dataset.state]));
+  notchStates.forEach((button) => {
+    button.addEventListener('click', () => showNotchState(button.dataset.notchState));
+  });
+  notch.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || notchBody.hidden) return;
+    event.preventDefault();
+    showNotchState('compact');
+    notchToggle.focus();
+  });
+  showNotchState(notch.dataset.state);
+
+  const notchViews = $$('[data-notch-view]');
+  notchViews.forEach((button) => {
+    button.addEventListener('click', () => {
+      notchViews.forEach((view) => {
+        const active = view === button;
+        view.setAttribute('aria-pressed', String(active));
+        document.getElementById(view.getAttribute('aria-controls')).hidden = !active;
+      });
+    });
+  });
+
   const tabs = $$('[role="tab"]');
   function activateTab(tab, moveFocus = false) {
     tabs.forEach((item) => {
@@ -43,6 +92,16 @@
       if (next === undefined) return;
       event.preventDefault(); activateTab(tabs[next], true);
     });
+  });
+  $('[data-open-focus]').addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const focusTab = $('#tab-focus');
+    const anchor = event.currentTarget.hash;
+    activateTab(focusTab);
+    if (location.hash !== anchor) history.pushState(null, '', anchor);
+    document.getElementById(anchor.slice(1)).scrollIntoView();
+    focusTab.focus({ preventScroll: true });
   });
   function updatePlan() {
     const selected = $$('input[name="course"]:checked');
