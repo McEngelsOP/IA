@@ -1,52 +1,65 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f5f5">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0b0c">
 <meta name="description" content="Conoce Lyra: conecta tu malla curricular, planifica tus semestres y organiza tu estudio con asesor IA, calendario, Focus y herramientas académicas.">
-<meta property="og:title" content="Lyra — Tu carrera, a tu ritmo"><meta property="og:description" content="Explora tu malla, organiza tu semestre y encuentra tu ritmo de estudio."><meta property="og:type" content="website">
-<title>Lyra — Tu carrera, a tu ritmo</title>
+<meta property="og:title" content="Lyra — Tu semestre, siempre a mano"><meta property="og:description" content="Explora tu malla, organiza tu semestre y encuentra tu ritmo de estudio."><meta property="og:type" content="website">
+<title>Lyra — Tu semestre, siempre a mano</title>
 <link rel="icon" type="image/svg+xml" href="./assets/mark.svg"><link rel="preload" href="./assets/entry-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="./styles.css"><script src="./script.js" type="module"></script>
 </head>
 <body>
+<svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol viewBox="0 0 24 24" id="icon-windows"><path fill="currentColor" stroke="none" d="M2 5.5 11 4v7.5H2zm10-1.7 10-1.7v9.4H12zM2 12.5h9V20l-9-1.5zm10 0h10v9.4l-10-1.7z"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-android"><path d="m5 7-1.5-3M19 7l1.5-3"/><path fill="currentColor" stroke="none" d="M1 18a11 11 0 0 1 22 0zm5.5-3.7a1.1 1.1 0 1 0 0 .1zm11 0a1.1 1.1 0 1 0 0 .1z" fill-rule="evenodd"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-arrow"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-clock"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-calendar"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4m8-4v4M4 10h16"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-list"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+  <symbol viewBox="0 0 24 24" id="icon-download"><path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3"/></symbol>
+</svg>
 <noscript><p class="wrap">Las demostraciones interactivas requieren JavaScript. Puedes leer las funciones del proyecto y <a href="https://lyra.hernandengels.workers.dev/inicio">abrir la plataforma</a>.</p></noscript>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
-<header class="site-header wrap" id="inicio">
+<div id="inicio"></div>
+<header class="header-bar">
+<div class="site-header wrap">
 <a href="#inicio" class="brand"><img src="./assets/lyra-wordmark.svg" alt="Lyra, inicio" width="92" height="40"></a>
 <button class="menu-toggle" type="button" hidden aria-expanded="false" aria-controls="navigation">Menú <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
-<nav id="navigation" aria-label="Navegación principal"><a href="#herramientas">Funciones</a><a href="#demo-notch">Notch</a><a href="#como-funciona">Cómo funciona</a><a href="#descargas">Descargas</a><a href="#preguntas">Preguntas</a></nav>
-<a class="button button-small button-outline header-cta" data-app-link href="https://lyra.hernandengels.workers.dev/inicio">Abrir Lyra <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<nav id="navigation" aria-label="Navegación principal"><a href="#demo-notch">Demo</a><a href="#herramientas">Funciones</a><a href="#personalizacion">Personalización</a><a href="#descargas">Descargas</a><a href="#preguntas">Preguntas</a></nav>
+<a class="button button-small button-primary header-cta" data-app-link href="https://lyra.hernandengels.workers.dev/inicio">Abrir Lyra <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+</div>
 </header>
 <main id="contenido">
 <section class="hero wrap" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <h1 id="hero-title">Tu carrera.<br> <em>A tu ritmo.</em></h1>
-    <p>Entiende tu malla, prepara tu semestre y organiza cada semana de estudio en un mismo lugar.</p>
+    <h1 id="hero-title">Tu semestre,<br> <em>siempre a mano.</em></h1>
+    <p>Consulta tu malla, organiza tus clases y encuentra tiempo para estudiar. Lyra te acompaña en la web, en Android y desde el notch de tu escritorio.</p>
     <div class="hero-actions">
-      <a class="button button-primary" data-app-link href="https://lyra.hernandengels.workers.dev/inicio">Abrir Lyra <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-      <a class="text-link" href="#herramientas">Explorar funciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></a>
+      <a class="button button-primary" data-app-link href="https://lyra.hernandengels.workers.dev/inicio">Abrir Lyra <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+      <a class="button button-outline" href="#demo-notch">Probar el notch</a>
     </div>
-    <div class="hero-mascot">
-      <img src="./assets/lyra-pigeon.svg" alt="La paloma pixel art de Lyra" width="84" height="66">
-      <span>Tu compañera de estudio</span>
+    <div class="platforms" aria-label="Descargas de Lyra">
+      <a href="https://github.com/McEngelsOP/IA/releases/tag/lyra-notch-windows-preview.1"><svg aria-hidden="true"><use href="#icon-windows"/></svg> Windows <span class="visually-hidden">11, vista previa de Lyra Notch</span><svg aria-hidden="true"><use href="#icon-download"/></svg></a>
+      <a href="https://github.com/McEngelsOP/IA/releases/download/v1.1-android/Lyra-V1.1-android.apk"><svg aria-hidden="true"><use href="#icon-android"/></svg> Android <span class="visually-hidden">, descargar APK de Lyra</span><svg aria-hidden="true"><use href="#icon-download"/></svg></a>
     </div>
   </div>
 
   <figure class="notch-demo" id="demo-notch" aria-labelledby="notch-demo-title">
-    <div class="notch-stage">
+    <div class="notch-stage" data-demo-theme="dark">
+      <div class="desktop-bar" aria-hidden="true"><span>Escritorio Lyra</span><span><svg><use href="#icon-calendar"/></svg> Lunes, 09:00</span></div>
       <img class="notch-wallpaper" src="./assets/login-landscape.webp" alt="" width="1920" height="1080" fetchpriority="high">
-      <div class="notch-island" data-state="panel">
-        <button class="notch-toggle" type="button" aria-controls="notch-body" aria-expanded="true">
+      <div class="notch-island" data-state="compact">
+        <button class="notch-toggle" type="button" aria-controls="notch-body" aria-expanded="false">
           <img src="./assets/notch-cat.webp" alt="" width="36" height="31">
-          <span>Lyra Notch</span>
+          <span id="notch-title">Lyra Notch</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
         </button>
-        <div id="notch-body" class="notch-body">
+        <div id="notch-body" class="notch-body" hidden>
           <div class="notch-glance" hidden>
             <span>Próxima clase</span>
             <strong>09:00 · Álgebra lineal</strong>
           </div>
-          <div class="notch-full">
+          <div class="notch-full" hidden>
             <div class="notch-tabs" role="group" aria-label="Vistas del panel">
               <button type="button" data-notch-view="hoy" aria-pressed="true" aria-controls="notch-hoy">Hoy</button>
               <button type="button" data-notch-view="horario" aria-pressed="false" aria-controls="notch-horario">Horario</button>
@@ -67,39 +80,45 @@
               </ol>
             </div>
             <div class="notch-page notch-focus" id="notch-focus" hidden>
-              <div><small>Bloque de estudio</small><strong class="notch-clock">25:00</strong></div>
-              <a class="notch-focus-link" data-open-focus href="#herramientas">Probar el temporizador <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+              <div><small>Bloque de estudio</small><strong class="notch-clock" aria-hidden="true">25:00</strong></div>
+              <button class="notch-run-focus" type="button">Iniciar Focus</button>
+              <a class="notch-focus-link" href="#panel-focus">Ver controles de la sesión <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
             </div>
           </div>
         </div>
+      </div>
+      <p class="stage-hint">Pulsa el notch para ver tu día</p>
+      <div class="desktop-companion" aria-hidden="true"><img src="./assets/lyra-pigeon.svg" alt="" width="112" height="88"></div>
+      <div class="desktop-shortcuts" role="group" aria-label="Accesos del escritorio de ejemplo">
+        <button type="button" data-open-notch="horario"><svg aria-hidden="true"><use href="#icon-calendar"/></svg>Horario</button>
+        <button type="button" data-open-notch="hoy"><svg aria-hidden="true"><use href="#icon-list"/></svg>Hoy</button>
+        <button type="button" data-open-notch="focus"><svg aria-hidden="true"><use href="#icon-clock"/></svg>Focus</button>
       </div>
     </div>
     <figcaption class="notch-demo-caption">
       <div><strong id="notch-demo-title">Así se ve Lyra Notch</strong><span>Demostración del prototipo</span></div>
       <div class="notch-states" role="group" aria-label="Tamaño del notch">
-        <button type="button" data-notch-state="compact" aria-pressed="false" aria-controls="notch-body">En reposo</button>
+        <button type="button" data-notch-state="compact" aria-pressed="true" aria-controls="notch-body">En reposo</button>
         <button type="button" data-notch-state="glance" aria-pressed="false" aria-controls="notch-body">Resumen</button>
-        <button type="button" data-notch-state="panel" aria-pressed="true" aria-controls="notch-body">Panel</button>
+        <button type="button" data-notch-state="panel" aria-pressed="false" aria-controls="notch-body">Panel</button>
       </div>
     </figcaption>
   </figure>
 </section>
-<section class="benefits wrap" aria-label="Beneficios de Lyra">
-  <div><strong>Entiende tu avance</strong><span>Ubica tus cursos y sus prerrequisitos.</span></div>
-  <div><strong>Anticipa tu semestre</strong><span>Compara tu carga antes de matricularte.</span></div>
-  <div><strong>Organiza el estudio</strong><span>Reúne horarios, pendientes y sesiones Focus.</span></div>
+<ul class="benefits" aria-label="Beneficios de Lyra">
+  <li>Entiende tu malla</li><li>Planifica tu semestre</li><li>Organiza tus clases</li><li>Estudia con Focus</li>
+</ul>
+<section class="story wrap section-space" aria-labelledby="story-title">
+  <img src="./assets/lyra-pigeon.svg" alt="La paloma pixel art de Lyra" width="140" height="110" loading="lazy">
+  <h2 id="story-title">De lo que toca hoy<br> a lo que sigue en tu carrera.</h2>
+  <p>Una próxima clase en el notch. Un semestre completo en tu malla.</p>
 </section>
 <section id="herramientas" class="tools-section section-space wrap" aria-labelledby="tools-title">
-<div class="section-heading"><h2 id="tools-title">Del plan de carrera<br>al estudio de hoy.</h2><p>Prueba cuatro herramientas de Lyra con ejemplos de cursos, créditos y pendientes.</p></div>
-<div class="tool-tabs" role="tablist" aria-label="Demostraciones de herramientas">
-<button type="button" id="tab-malla" role="tab" aria-controls="panel-malla" aria-selected="true" tabindex="0">Malla y plan</button>
-<button type="button" id="tab-asesor" role="tab" aria-controls="panel-asesor" aria-selected="false" tabindex="-1">Asesor IA</button>
-<button type="button" id="tab-focus" role="tab" aria-controls="panel-focus" aria-selected="false" tabindex="-1">Mod Focus</button>
-<button type="button" id="tab-tareas" role="tab" aria-controls="panel-tareas" aria-selected="false" tabindex="-1">Texto → tareas</button>
-</div><div class="tool-panels">
-<article class="tool-panel" id="panel-malla" role="tabpanel" aria-labelledby="tab-malla" tabindex="0">
-<div class="tool-story"><h3>Antes de elegir,<br>mira el camino.</h3><p>Explora qué requiere y qué abre cada curso. Distingue lo que ya llevaste, lo que estás cursando y lo que quieres planificar.</p><ul class="plain-list"><li>Relaciona los cursos con sus prerrequisitos.</li><li>Consulta qué puedes llevar según tu avance.</li><li>Revisa los créditos del plan antes de decidir.</li></ul><p class="interaction-hint">Prueba el ejemplo: selecciona cursos y observa cómo cambia tu carga.</p></div>
-<div class="demo-surface plan-demo"><div class="demo-header"><strong>Mi próximo semestre</strong><span class="demo-label">Ejemplo interactivo</span></div><p class="demo-subtitle">¿Qué lugar les darías a estos cursos?</p>
+<div class="section-heading"><h2 id="tools-title">Lo que puedes hacer con Lyra.</h2><p>Explora las herramientas con ejemplos de clases, créditos y pendientes.</p></div>
+<div class="tool-panels">
+<article class="tool-panel" id="panel-malla" aria-labelledby="title-malla">
+<div class="tool-story"><h3 id="title-malla">Planifica con tu malla</h3><p>Revisa los prerrequisitos y calcula la carga antes de elegir qué cursos llevar.</p></div>
+<div class="demo-surface plan-demo"><div class="demo-header"><strong>Mi próximo semestre</strong><span class="demo-label">Ejemplo interactivo</span></div><p class="demo-subtitle">Selecciona los cursos que quieres llevar.</p>
 <div class="course-options">
 <label><input type="checkbox" name="course" value="programacion" data-credits="4" checked><span class="course-check"></span><span><strong>Programación II</strong><small>Prerrequisito de ejemplo: Programación I</small></span><span class="credit">4 cr.</span></label>
 <label><input type="checkbox" name="course" value="estadistica" data-credits="3" checked><span class="course-check"></span><span><strong>Estadística</strong><small>Disponible en este ejemplo</small></span><span class="credit">3 cr.</span></label>
@@ -107,23 +126,56 @@
 <label><input type="checkbox" name="course" value="investigacion" data-credits="3"><span class="course-check"></span><span><strong>Metodología de investigación</strong><small>Disponible en este ejemplo</small></span><span class="credit">3 cr.</span></label>
 </div><div class="plan-total" role="status" aria-live="polite"><strong><span id="credit-total">7</span> créditos</strong><span id="plan-feedback">2 cursos en tu plan de ejemplo.</span></div><p class="demo-note">Los cursos, créditos y requisitos de esta muestra son ilustrativos. Tu cuenta utiliza la malla de tu carrera.</p></div>
 </article>
-<article class="tool-panel" id="panel-asesor" role="tabpanel" aria-labelledby="tab-asesor" tabindex="0" hidden>
-<div class="tool-story"><h3>Una segunda mirada<br>a tu plan.</h3><p>El Asesor IA te ayuda a revisar tu selección de cursos, sus créditos y la dificultad reportada. Así puedes hacer preguntas con el contexto de tu carrera.</p><ul class="plain-list"><li>Consulta la carga del semestre que planeas.</li><li>Recibe recomendaciones con sus motivos.</li><li>Abre Planificar para comparar rutas de próximos ciclos.</li></ul><p class="interaction-hint">Elige una pregunta para ver un ejemplo de orientación.</p></div>
+<article class="tool-panel" id="panel-asesor" aria-labelledby="title-asesor">
+<div class="tool-story"><h3 id="title-asesor">Consulta tu plan con IA</h3><p>Compara cargas y rutas con el contexto de tu carrera. Prueba dos respuestas de muestra.</p></div>
 <div class="demo-surface advisor-demo"><div class="demo-header"><strong>Asesor académico</strong><span class="demo-label">Respuesta ilustrativa</span></div><div class="question-options"><button type="button" data-question="carga" aria-pressed="true">¿Cómo reviso mi carga?</button><button type="button" data-question="ruta" aria-pressed="false">¿Cómo planifico los próximos ciclos?</button></div><div class="advisor-question" id="advisor-question">¿Cómo reviso mi carga?</div><div class="advisor-answer" id="advisor-answer" aria-live="polite"><h4>Recomendación</h4><p>Revisa los créditos de tu plan junto con el tiempo que podrás dedicar al estudio.</p><h4>Motivos</h4><p>Los créditos y la dificultad reportada aportan contexto; también cuentan tus horarios y responsabilidades.</p><h4>Siguiente paso</h4><p>Ajusta tu selección en la malla y consulta al asesor con tu plan actualizado.</p></div><p class="demo-note">Esta muestra no llama a una IA. En la plataforma, el uso del asesor está sujeto a límites y disponibilidad. Verifica las decisiones de matrícula con tu universidad.</p></div>
 </article>
-<article class="tool-panel" id="panel-focus" role="tabpanel" aria-labelledby="tab-focus" tabindex="0" hidden>
-<div class="tool-story"><h3>Haz espacio<br>para concentrarte.</h3><p>Con Mod Focus puedes dedicar una sesión a uno de tus cursos matriculados, pausar cuando lo necesites y revisar el tiempo que has estudiado.</p><ul class="plain-list"><li>Elige el curso al que dedicarás la sesión.</li><li>Retoma tu sesión y revisa tu historial.</li><li>Conecta tu esfuerzo diario con el avance de Inicio.</li></ul><p class="interaction-hint">Prueba el temporizador. Aquí no se guardan sesiones.</p></div>
-<div class="demo-surface focus-demo"><div class="demo-header"><strong>Este momento es tuyo.</strong><span class="demo-label">Temporizador local</span></div><label class="focus-select-label" for="focus-course">Curso de ejemplo</label><select id="focus-course"><option>Programación II</option><option>Estadística</option><option>Álgebra lineal</option></select><div class="focus-clock" id="focus-clock" role="timer" aria-label="25 minutos restantes">25:00</div><p id="focus-status" role="status">Un bloque. Un curso. Un poco más de avance.</p><div class="focus-controls"><button class="button button-primary" type="button" id="focus-toggle">Iniciar sesión</button><button class="button button-outline" type="button" id="focus-reset">Reiniciar</button></div><p class="demo-note">Demo de 25 minutos sin registro de actividad. Tu historial real se consulta dentro de Lyra.</p></div>
+<article class="tool-panel" id="panel-focus" aria-labelledby="title-focus">
+<div class="tool-story"><h3 id="title-focus">Estudia con Focus</h3><p>Elige un curso, inicia una sesión y controla el mismo reloj desde el notch.</p></div>
+<div class="demo-surface focus-demo"><div class="demo-header"><strong>Sesión de estudio</strong><span class="demo-label">Temporizador local</span></div><label class="focus-select-label" for="focus-course">Curso de ejemplo</label><select id="focus-course"><option>Programación II</option><option>Estadística</option><option>Álgebra lineal</option></select><div class="focus-clock" id="focus-clock" role="timer" aria-label="25 minutos restantes">25:00</div><p id="focus-status" role="status">Elige un curso para empezar.</p><div class="focus-controls"><button class="button button-primary" type="button" id="focus-toggle">Iniciar Focus</button><button class="button button-outline" type="button" id="focus-reset">Reiniciar</button></div><p class="demo-note">Demo de 25 minutos sin registro de actividad. Tu historial real se consulta dentro de Lyra.</p></div>
 </article>
-<article class="tool-panel" id="panel-tareas" role="tabpanel" aria-labelledby="tab-tareas" tabindex="0" hidden>
-<div class="tool-story"><h3>De una indicación<br>a un plan de acción.</h3><p>Pega las indicaciones de una clase en Texto → tareas. La herramienta propone pendientes que puedes revisar antes de añadirlos a tu organización.</p><ul class="plain-list"><li>Descompón las indicaciones en tareas manejables.</li><li>Revisa y ajusta el resultado antes de guardarlo.</li><li>Relaciona tus pendientes con tu calendario.</li></ul><p class="interaction-hint">Esta demo separa un pendiente por línea, sin utilizar IA.</p></div>
-<div class="demo-surface tasks-demo"><div class="demo-header"><strong>Una idea, varios pasos.</strong><span class="demo-label">Demostración local</span></div><form id="task-form"><label for="task-input">Escribe un pendiente por línea</label><textarea id="task-input" rows="4" maxlength="1000" required>Leer el capítulo de estadística
+<article class="tool-panel" id="panel-tareas" aria-labelledby="title-tareas">
+<div class="tool-story"><h3 id="title-tareas">Pasa de texto a tareas</h3><p>Convierte las indicaciones de una clase en pendientes que puedes revisar y marcar.</p></div>
+<div class="demo-surface tasks-demo"><div class="demo-header"><strong>Pendientes de clase</strong><span class="demo-label">Demostración local</span></div><form id="task-form"><label for="task-input">Escribe un pendiente por línea</label><textarea id="task-input" rows="4" maxlength="1000" required>Leer el capítulo de estadística
 Resolver los ejercicios de la práctica
 Preparar las preguntas para el grupo</textarea><button class="button button-primary" type="submit">Organizar pendientes <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form><p id="task-status" role="status" aria-live="polite"></p><ul class="task-results" id="task-results" aria-label="Pendientes organizados"></ul><p class="demo-note">El sistema real interpreta las indicaciones con IA cuando está disponible. Aquí solo se separan líneas; no se guardan cambios.</p></div>
 </article>
 </div></section>
+<section id="personalizacion" class="companion-section section-space" aria-labelledby="companion-title">
+  <div class="wrap">
+    <div class="section-heading"><h2 id="companion-title">Tu notch, a tu manera.</h2><p>Prueba el tema y el color del panel. Cat v2 te acompaña en el escritorio de Lyra.</p></div>
+    <div class="companion-grid">
+      <div class="companion-poses" aria-label="Estados del gato del notch">
+        <figure><span class="cat-pose cat-rest" aria-hidden="true"></span><figcaption>En reposo</figcaption></figure>
+        <figure><span class="cat-pose cat-focus" aria-hidden="true"></span><figcaption>En Focus</figcaption></figure>
+        <figure><span class="cat-pose cat-celebrate" aria-hidden="true"></span><figcaption>Celebrando</figcaption></figure>
+      </div>
+      <div class="customize-panel" data-demo-theme="dark">
+        <div class="customize-preview">
+          <div><img src="./assets/notch-cat.webp" alt="" width="32" height="28"><strong>Lyra Notch</strong><span>Vista de ejemplo</span></div>
+          <p>Próxima clase <strong>Álgebra lineal</strong></p>
+        </div>
+        <fieldset class="customize-controls">
+          <legend>Apariencia del notch</legend>
+          <div class="appearance-row">
+            <div class="notch-states" role="group" aria-label="Tema">
+              <button type="button" data-theme-option="dark" aria-pressed="true">Oscuro</button>
+              <button type="button" data-theme-option="light" aria-pressed="false">Claro</button>
+            </div>
+            <div class="accent-options" role="group" aria-label="Color de acento">
+              <button type="button" data-accent-option="rosa" aria-pressed="true" aria-label="Rosa"><span></span></button>
+              <button type="button" data-accent-option="lavanda" aria-pressed="false" aria-label="Lavanda"><span></span></button>
+              <button type="button" data-accent-option="menta" aria-pressed="false" aria-label="Menta"><span></span></button>
+            </div>
+          </div>
+        </fieldset>
+        <a class="text-link" href="#demo-notch">Ver los cambios en la demo <svg aria-hidden="true"><use href="#icon-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="connected-section section-space" aria-labelledby="connected-title"><div class="wrap connected-layout">
-<div class="connected-copy"><h2 id="connected-title">Todo lo que pasa<br>entre clases.</h2><p>Coordina tu horario, encuentra con quién estudiar y consulta cómo vas durante el ciclo.</p><a class="text-link" href="#como-funciona">Así empiezas <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><div class="connected-image"><img src="./assets/login-landscape.webp" loading="lazy" alt="Ambiente de estudio ilustrado, con un escritorio frente a un paisaje de montaña" width="1920" height="1080"></div></div>
+<div class="connected-copy"><h2 id="connected-title">Todo lo que pasa<br>entre clases.</h2><p>Coordina tu horario, encuentra con quién estudiar y consulta cómo vas durante el ciclo.</p><a class="text-link" href="#como-funciona">Así empiezas <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
 <div class="feature-index">
 <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/></svg><div><h3>Calendario y horarios</h3><p>Organiza clases, eventos y tareas con vistas de día, semana y mes. Consulta tus pendientes desde Inicio.</p></div></article>
 <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7M2 20h20"/></svg><div><h3>Tu avance, a la vista</h3><p>Gráficos, ponderados, estadísticas, logros e historia reúnen tu recorrido. Revisa tus notas y lo que necesitas para aprobar.</p></div></article>
@@ -140,12 +192,12 @@ Preparar las preguntas para el grupo</textarea><button class="button button-prim
   <div class="section-heading"><h2 id="downloads-title">Lyra en tus dispositivos.</h2><p>Entra desde la web o explora las versiones para Android y Windows.</p></div>
   <div class="download-grid">
     <article class="download-card">
-      <h3>Lyra para Android</h3>
+      <h3><svg aria-hidden="true"><use href="#icon-android"/></svg> Lyra para Android</h3>
       <p>Consulta tu malla y organiza tu semestre desde el celular con la misma cuenta que usas en la web.</p>
       <a class="button button-primary" href="https://github.com/McEngelsOP/IA/releases/download/v1.1-android/Lyra-V1.1-android.apk">Descargar APK para Android</a>
     </article>
     <article class="download-card">
-      <h3>Lyra Notch para Windows</h3>
+      <h3><svg aria-hidden="true"><use href="#icon-windows"/></svg> Lyra Notch para Windows</h3>
       <p>La vista previa para Windows 11 x64 muestra el progreso de tus sesiones Focus desde el borde superior de la pantalla.</p>
       <a class="button button-outline" href="https://github.com/McEngelsOP/IA/releases/tag/lyra-notch-windows-preview.1">Ver descarga para Windows</a>
     </article>

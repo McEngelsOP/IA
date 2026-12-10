@@ -29,6 +29,7 @@
   const notchGlance = $('.notch-glance');
   const notchFull = $('.notch-full');
   const notchStates = $$('[data-notch-state]');
+  let isHoverPreview = false;
   const nextNotchState = { compact: 'glance', glance: 'panel', panel: 'compact' };
   const notchActions = {
     compact: 'Mostrar resumen de Lyra Notch',
@@ -37,6 +38,7 @@
   };
 
   function showNotchState(state) {
+    isHoverPreview = false;
     notch.dataset.state = state;
     notchBody.hidden = state === 'compact';
     notchGlance.hidden = state !== 'glance';
@@ -49,6 +51,14 @@
   }
 
   notchToggle.addEventListener('click', () => showNotchState(nextNotchState[notch.dataset.state]));
+  notchToggle.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse' || notch.dataset.state !== 'compact') return;
+    showNotchState('glance');
+    isHoverPreview = true;
+  });
+  notch.addEventListener('pointerleave', () => {
+    if (isHoverPreview) showNotchState('compact');
+  });
   notchStates.forEach((button) => {
     button.addEventListener('click', () => showNotchState(button.dataset.notchState));
   });
@@ -61,48 +71,36 @@
   showNotchState(notch.dataset.state);
 
   const notchViews = $$('[data-notch-view]');
+  function showNotchView(name) {
+    notchViews.forEach((view) => {
+      const active = view.dataset.notchView === name;
+      view.setAttribute('aria-pressed', String(active));
+      document.getElementById(view.getAttribute('aria-controls')).hidden = !active;
+    });
+  }
+
   notchViews.forEach((button) => {
+    button.addEventListener('click', () => showNotchView(button.dataset.notchView));
+  });
+  $$('[data-open-notch]').forEach((button) => {
     button.addEventListener('click', () => {
-      notchViews.forEach((view) => {
-        const active = view === button;
-        view.setAttribute('aria-pressed', String(active));
-        document.getElementById(view.getAttribute('aria-controls')).hidden = !active;
-      });
+      showNotchView(button.dataset.openNotch);
+      showNotchState('panel');
+      notchToggle.focus({ preventScroll: true });
     });
   });
 
-  const tabs = $$('[role="tab"]');
-  function activateTab(tab, moveFocus = false) {
-    tabs.forEach((item) => {
-      const active = item === tab;
-      item.setAttribute('aria-selected', String(active)); item.tabIndex = active ? 0 : -1;
-      document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+  const themePreviews = $$('[data-demo-theme]');
+  function bindAppearance(buttons, option, previewOption) {
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        themePreviews.forEach((preview) => { preview.dataset[previewOption] = button.dataset[option]; });
+      });
     });
-    if (moveFocus) tab.focus();
-    if (tab.id !== 'tab-focus' && running) pauseFocus();
   }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => activateTab(tab));
-    tab.addEventListener('keydown', (event) => {
-      let next;
-      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-      if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-      if (event.key === 'Home') next = 0;
-      if (event.key === 'End') next = tabs.length - 1;
-      if (next === undefined) return;
-      event.preventDefault(); activateTab(tabs[next], true);
-    });
-  });
-  $('[data-open-focus]').addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const focusTab = $('#tab-focus');
-    const anchor = event.currentTarget.hash;
-    activateTab(focusTab);
-    if (location.hash !== anchor) history.pushState(null, '', anchor);
-    document.getElementById(anchor.slice(1)).scrollIntoView();
-    focusTab.focus({ preventScroll: true });
-  });
+  bindAppearance($$('[data-theme-option]'), 'themeOption', 'demoTheme');
+  bindAppearance($$('[data-accent-option]'), 'accentOption', 'demoAccent');
   function updatePlan() {
     const selected = $$('input[name="course"]:checked');
     const credits = selected.reduce((sum, course) => sum + Number(course.dataset.credits), 0);
@@ -138,15 +136,22 @@
   }));
   const duration = 25 * 60;
   let remaining = duration, running = false, deadline = 0, interval = null;
+  const focusToggles = [$('#focus-toggle'), $('.notch-run-focus')];
+  function setFocusAction(label) {
+    focusToggles.forEach((button) => { button.textContent = label; });
+  }
   function renderClock() {
     const minutes = Math.floor(remaining / 60), seconds = remaining % 60;
-    $('#focus-clock').textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    const time = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    $('#focus-clock').textContent = time;
+    $('.notch-clock').textContent = time;
+    $('#notch-title').textContent = running ? 'Focus · ' + time : 'Lyra Notch';
     $('#focus-clock').setAttribute('aria-label', minutes + ' minutos y ' + seconds + ' segundos restantes');
   }
   function pauseFocus() {
     if (running) remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     running = false; clearInterval(interval); interval = null;
-    $('#focus-toggle').textContent = remaining === duration ? 'Iniciar sesión' : 'Continuar sesión';
+    setFocusAction('Continuar Focus');
     $('#focus-status').textContent = 'Sesión en pausa. Retómala cuando estés listo.';
     $('#focus-course').disabled = false; renderClock();
   }
@@ -154,23 +159,25 @@
     remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); renderClock();
     if (remaining === 0) {
       running = false; clearInterval(interval); interval = null;
-      $('#focus-toggle').textContent = 'Nueva sesión';
+      setFocusAction('Nuevo bloque');
       $('#focus-status').textContent = 'Bloque terminado. Toma un descanso antes de continuar.';
       $('#focus-course').disabled = false;
+      renderClock();
     }
   }
-  $('#focus-toggle').addEventListener('click', () => {
+  function toggleFocus() {
     if (running) { pauseFocus(); return; }
     if (remaining === 0) remaining = duration;
     deadline = Date.now() + remaining * 1000; running = true;
-    $('#focus-toggle').textContent = 'Pausar sesión';
-    $('#focus-status').textContent = 'Ahora: ' + $('#focus-course').value + '. Un paso a la vez.';
+    setFocusAction('Pausar Focus');
+    $('#focus-status').textContent = 'Estudiando ' + $('#focus-course').value + '.';
     $('#focus-course').disabled = true; interval = setInterval(tick, 250); tick();
-  });
+  }
+  focusToggles.forEach((button) => button.addEventListener('click', toggleFocus));
   $('#focus-reset').addEventListener('click', () => {
     running = false; clearInterval(interval); interval = null; remaining = duration;
-    $('#focus-toggle').textContent = 'Iniciar sesión';
-    $('#focus-status').textContent = 'Un bloque. Un curso. Un poco más de avance.';
+    setFocusAction('Iniciar Focus');
+    $('#focus-status').textContent = 'Elige un curso para empezar.';
     $('#focus-course').disabled = false; renderClock();
   });
   window.addEventListener('pagehide', () => { clearInterval(interval); interval = null; });

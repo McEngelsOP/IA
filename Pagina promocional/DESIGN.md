@@ -1,31 +1,35 @@
 ---
 name: Lyra — Página promocional
-description: La identidad del portal guía un recorrido claro por la planificación y el estudio.
+description: Escritorio interactivo y herramientas académicas con la identidad de Lyra.
 colors:
-  bg: "#f5f5f5"
-  surface: "#fff"
-  ink: "#111113"
-  muted: "#545058"
-  line: "#dcd7df"
-  control: "#817883"
-  rose: "#f5e1eb"
-  peach: "#f8e9e4"
-  accent: "#8a365b"
-  lavender: "#ece6f6"
-  connected: "#ede8f1"
-  selected-ink: "#642643"
-  night: "#0b0b0c"
-  night-panel: "#18181a"
-  night-text: "#f5f5f7"
-  night-muted: "#c7c3cb"
-  night-focus: "#ef8cf0"
-  night-time: "#a9e4cc"
+  bg: "#0b0b0c"
+  surface: "#17151b"
+  ink: "#f5f5f7"
+  muted: "#bdb5c1"
+  line: "#39323e"
+  control: "#82728a"
+  accent: "#ef8cf0"
+  accent-ink: "#28152a"
+  accent-hover: "#ffc0fc"
+  lavender: "#292132"
+  rose: "#342338"
+  benefit-band: "#eeb1ef"
+  benefit-ink: "#2c1730"
+  platform-bg: "#251c29"
+  platform-line: "#614667"
+  notch-dark: "#09090b"
+  notch-dark-panel: "#18181a"
+  notch-light: "#f5f5f5"
+  notch-light-panel: "#eae6ec"
+  notch-light-ink: "#111113"
+  notch-lavender: "#cab2f9"
+  notch-mint: "#a9e4cc"
 typography:
   display:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(3.25rem, 6.8vw, 6rem)"
+    fontSize: "clamp(3.05rem, 7.25vw, 6rem)"
     fontWeight: 600
-    lineHeight: 1
+    lineHeight: .99
     letterSpacing: "-.034em"
   headline:
     fontFamily: "Rubik, Arial, sans-serif"
@@ -35,7 +39,7 @@ typography:
     letterSpacing: "-.034em"
   title:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(1.45rem, 2.65vw, 2.25rem)"
+    fontSize: "clamp(1.4rem, 2.55vw, 2rem)"
     fontWeight: 600
     lineHeight: 1.08
     letterSpacing: "-.034em"
@@ -50,21 +54,23 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
 rounded:
-  surface: "16px"
+  surface: "18px"
+  demo: "13px"
   field: "9px"
   capsule: "999px"
-  notch-compact: "20px"
-  notch-glance: "26px"
-  notch-panel: "34px"
+  notch-compact: "19px"
+  notch-glance: "27px"
+  notch-panel: "37px"
 spacing:
   section: "clamp(64px, 8vw, 112px)"
-  hero-gap: "clamp(32px, 5vw, 76px)"
-  demo-padding: "clamp(16px, 3vw, 29px)"
-  content-max: "1220px"
+  hero-demo-gap: "clamp(25px, 4vw, 50px)"
+  tool-padding: "clamp(17px, 3vw, 29px)"
+  demo-padding: "clamp(12px, 2vw, 19px)"
+  content-max: "1120px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
     typography: "{typography.button}"
     rounded: "{rounded.capsule}"
     padding: "10px 20px"
@@ -74,33 +80,34 @@ components:
     typography: "{typography.button}"
     rounded: "{rounded.capsule}"
     padding: "10px 20px"
+  platform-link:
+    backgroundColor: "{colors.platform-bg}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.capsule}"
+    padding: "5px 13px"
   text-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.field}"
     padding: "9px 10px"
     width: "100%"
-  tool-tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.capsule}"
-    padding: "8px 15px"
-  tool-tab-selected:
-    backgroundColor: "{colors.rose}"
-    textColor: "{colors.selected-ink}"
-    rounded: "{rounded.capsule}"
-  demo-card:
+  tool-card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
+    padding: "{spacing.tool-padding}"
+  demo-card:
+    backgroundColor: "{colors.bg}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.demo}"
     padding: "{spacing.demo-padding}"
   notch-island:
-    backgroundColor: "{colors.night}"
-    textColor: "{colors.night-text}"
-    rounded: "0 0 34px 34px"
+    backgroundColor: "{colors.notch-dark}"
+    textColor: "{colors.ink}"
+    rounded: "0 0 37px 37px"
   notch-summary:
-    backgroundColor: "{colors.night-panel}"
-    textColor: "{colors.night-text}"
+    backgroundColor: "{colors.notch-dark-panel}"
+    textColor: "{colors.ink}"
     rounded: "11px"
     padding: "9px 12px"
 ---
@@ -109,67 +116,68 @@ components:
 
 ## Overview
 
-**Creative North Star: "Tu carrera, a tu ritmo"**
+**Creative North Star: "Tu semestre, siempre a mano"**
 
-La promoción de Lyra adopta el fondo claro, Rubik y la marca del portal. El titular y las acciones introducen la malla, el semestre y el estudio semanal. La paloma pixel art acompaña la apertura y el cierre.
+La página combina la identidad del portal de Lyra con una apertura centrada. Bajo el titular, los accesos a la web, Windows y Android preceden a un escritorio interactivo con el paisaje del portal, la paloma y Lyra Notch.
 
-El prototipo interactivo aparece sobre el paisaje de acceso y conserva su panel oscuro. La jerarquía editorial alterna titulares breves, ejemplos activos y franjas suaves para explicar cómo se conectan las herramientas.
+La franja rosa da paso al relato académico. Las tarjetas de herramientas reúnen una explicación y un ejemplo. La personalización presenta las poses de Cat v2 junto al selector de tema y acento del notch.
 
 **Key Characteristics:**
 
-- Fondo claro y acentos rosa, durazno y lavanda.
-- Rubik autoalojada y titulares semibold.
-- Marca del portal y paloma pixel art del repositorio.
-- Panel oscuro de Lyra Notch integrado en la apertura.
+- Fondo casi negro y acento rosa de Lyra.
+- Apertura centrada con descargas y una escena de escritorio interactiva.
+- Marca, paisaje y paloma del repositorio. Cat v2 del prototipo.
+- Cuatro tarjetas académicas en una cuadrícula y controles de apariencia del notch.
 
 ## Colors
 
 ### Primary
 
-La tinta casi negra define los títulos y las acciones principales. El acento ciruela destaca la segunda línea del titular, los enlaces en hover, los créditos y el foco de la página.
+El rosa marca la segunda línea del titular, las acciones principales y el foco de la página. La franja rosa clara separa el escritorio del relato académico.
 
 ### Secondary
 
-Rosa tenue señala la pestaña activa y los pasos. Lavanda aparece en interacciones y franjas de contenido. Durazno identifica la tarjeta de Android y el cierre.
+Lavanda profunda y ciruela elevan los controles, las tarjetas de descarga y el cierre. El notch ofrece acentos rosa, lavanda y menta. Sus temas oscuro y claro ajustan el fondo, el texto y el color de énfasis del panel.
 
 ### Neutral
 
-El fondo gris claro sostiene la página en todos los tamaños. Los paneles blancos, el texto secundario y los bordes de baja intensidad organizan las demos. El notch usa su propia escala oscura, con menta para las horas y lila brillante para el foco.
+El fondo casi negro, las superficies carbón y sus bordes delimitan los ejemplos. Los títulos usan tinta clara y las explicaciones un gris lila.
 
 ## Typography
 
-Rubik usa archivos WOFF locales de pesos 400 y 600, con Arial como respaldo. La escala fluida y el interletraje cerrado marcan la jerarquía de títulos. El texto corrido usa peso 400 y las acciones, 600. Los relojes muestran números tabulares.
+Rubik usa archivos WOFF locales de pesos 400 y 600, con Arial como respaldo. Los titulares son fluidos, semibold y de interletraje cerrado. El cuerpo usa peso 400 y los relojes muestran números tabulares.
 
 ## Layout
 
-El contenedor tiene un máximo de 1220px y márgenes laterales de 48px en escritorio, 32px hasta 960px, 22px hasta 760px y 16px hasta 520px. En escritorio, la apertura reparte texto y notch en columnas `.84fr 1.16fr`. Las funciones y la FAQ mantienen la explicación junto a su contenido.
+El contenedor tiene un máximo de 1120px. Los márgenes laterales son de 48px en escritorio, 32px hasta 960px, 18px hasta 760px y 14px hasta 520px. El titular y los accesos se centran sobre una escena que ocupa todo el contenedor. La barra de navegación es fija al llegar al borde superior.
 
-Hasta 760px la apertura, las demos, el índice de funciones y la FAQ pasan a una columna. Hasta 520px también se apilan beneficios, pasos y descargas. Las pestañas se ajustan en varias líneas. La escena del notch tiene una altura mínima de 385px, 338px hasta 960px y 290px hasta 520px.
+Las herramientas forman una cuadrícula de 12 columnas con tarjetas alternadas de 7 y 5 columnas. Hasta 760px las herramientas, la personalización, el índice de funciones y la FAQ pasan a una columna. Hasta 520px también se apilan pasos y descargas, y los beneficios quedan en dos columnas. La altura mínima de la escena varía entre 360 y 505px en escritorio y es de 390px hasta 760px.
 
 ## Elevation & Depth
 
-Los bordes y los fondos tonales organizan la página. El notch proyecta una sombra sobre el paisaje y el menú móvil tiene una sombra propia. Las transiciones de ancho y radio del notch duran .36s con la curva `cubic-bezier(.16, 1, .3, 1)`. La preferencia de movimiento reducido deja las transiciones en 0s y conserva el desplazamiento inmediato.
+El marco, la barra superior y un degradado sobre el paisaje definen el escritorio. La sombra del notch lo separa de la escena. El ancho y las esquinas del notch cambian en .32s con la curva `cubic-bezier(.16, 1, .3, 1)`. El ajuste de movimiento reducido deja las transiciones en 0s y conserva el desplazamiento inmediato.
 
 ## Shapes
 
-Las acciones y las pestañas usan cápsulas. Las demos, el paisaje y el cierre comparten el radio de superficie. Los campos tienen un radio menor y los pasos usan círculos. El notch está anclado al borde superior y amplía sus esquinas inferiores al pasar de reposo a resumen y a panel.
+Las acciones y los controles de tamaño adoptan forma de cápsula. Las tarjetas exteriores usan un radio de 18px y las demos interiores, de 13px. El notch se ancla bajo la barra del escritorio y amplía sus esquinas inferiores al pasar de En reposo a Resumen y Panel.
 
 ## Components
 
-- **Acciones y navegación.** Botón principal oscuro, variante delineada y enlaces subrayados para avanzar por la página. El botón Menú aparece hasta 760px. Escape cierra el menú y devuelve el foco a su botón.
-- **Pestañas y demos.** La pestaña activa tiene fondo rosa y `aria-selected`. Flechas, Inicio y Fin navegan entre pestañas. Las cuatro demos usan fondos blancos, campos delineados y mensajes de estado junto a los controles.
-- **Lyra Notch.** Empieza en Panel. Su botón de cabecera recorre En reposo, Resumen y Panel. Los controles inferiores permiten elegir un estado directamente. Panel incluye Hoy, Horario y Focus. Escape vuelve a En reposo y restaura el foco en la cabecera.
-- **Preguntas frecuentes.** Cada respuesta usa `details` y `summary`. El icono de suma gira al abrirse y el foco permanece visible.
+- **Acciones y navegación.** Botón principal rosa, variante delineada y enlaces de descarga con iconos de Windows y Android. Hasta 760px, el botón Menú abre la navegación. Escape la cierra y devuelve el foco al botón.
+- **Escritorio y Lyra Notch.** Empieza en En reposo. La cabecera recorre sus tres tamaños y el ratón permite previsualizar el resumen. Los accesos del escritorio abren Hoy, Horario o Focus directamente. Escape pliega el panel y restaura el foco en la cabecera.
+- **Demostraciones.** Malla, asesor, Focus y pendientes aparecen como tarjetas visibles, con resultados y controles propios. Focus comparte su cuenta regresiva entre la tarjeta y el notch.
+- **Personalización.** Los botones de tema y color usan `aria-pressed` y aplican los cambios a la muestra y al notch. La página conserva el fondo oscuro en ambos temas del panel.
+- **Preguntas frecuentes.** Las respuestas usan `details` y `summary`. El icono de suma gira al abrirse y el foco permanece visible.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- Usa los recursos de marca del portal y conserva los bordes nítidos de la paloma.
-- Mantén la página clara y reserva la escala oscura para el notch.
+- Conserva la marca, el paisaje y la paloma del portal y las poses Cat v2 del prototipo.
+- Mantén el escritorio debajo del titular y de los accesos a Windows y Android.
 - Conserva el foco visible, el texto de estado y los atributos de selección.
 
 ### Don't:
 
-- Evita aplicar el estilo del notch a las demos académicas.
+- Evita extender el selector de tema del notch al resto de la página.
 - Evita que el color sea la única señal de selección.

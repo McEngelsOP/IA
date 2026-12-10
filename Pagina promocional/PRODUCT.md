@@ -4,7 +4,9 @@
 
 ## Platform
 
-Web promocional en español, con acceso a la plataforma y enlaces de descarga para Android y Lyra Notch para Windows.
+web
+
+Página promocional en español, con acceso a la plataforma y enlaces de descarga para Android y Lyra Notch para Windows.
 
 ## Users
 
@@ -12,18 +14,18 @@ Estudiantes que quieren entender sus prerrequisitos, preparar el próximo semest
 
 ## Product Purpose
 
-Mostrar cómo Lyra conecta el avance curricular con la planificación del semestre y el trabajo cotidiano. El primer titular explica esa misión. Lyra Notch ofrece una muestra interactiva del horario y el estudio diario en la apertura.
+Mostrar cómo Lyra conecta el avance curricular con la planificación del semestre y el trabajo cotidiano. El primer titular explica esa misión. El escritorio interactivo de la apertura permite explorar horarios, pendientes y Focus desde Lyra Notch. Los accesos web, Windows y Android están disponibles junto al titular.
 
 ## Capabilities and Constraints
 
 - La página presenta malla y plan, Asesor IA, Planificar, Mod Focus, Texto → tareas, calendario, avance académico, grupos, recursos, profesores y Arcade.
-- Las demostraciones de malla, asesor, Focus y pendientes usan ejemplos locales. El notch ofrece estados En reposo, Resumen y Panel, con vistas Hoy, Horario y Focus.
+- Las cuatro demos académicas están visibles en la página y usan ejemplos locales. El notch ofrece estados En reposo, Resumen y Panel, vistas Hoy, Horario y Focus, un temporizador compartido y ajustes de tema y acento.
 - Las simulaciones funcionan en el navegador con datos ilustrativos. Las cuentas, el historial y los proveedores de IA se usan en la plataforma. La orientación académica se valida con la universidad.
 - La malla se puede explorar sin iniciar sesión. La cuenta permite guardar el avance. La descarga de Lyra Notch corresponde a una vista previa para Windows 11 x64.
 
 ## Brand Commitments
 
-La identidad viene del portal de Lyra. El logotipo y la paloma del producto mantienen el vínculo con Inicio. La narrativa inspirada en Troko muestra beneficios, ejemplos, pasos, descargas y preguntas frecuentes. El lenguaje es directo y se centra en decisiones académicas concretas.
+La identidad viene del portal de Lyra. El logotipo y la paloma vinculan la página con Inicio. El escritorio usa el paisaje del portal y Cat v2 proviene del prototipo. La composición inspirada en Troko presenta un titular centrado, descargas visibles, una escena interactiva y un recorrido por las funciones. El lenguaje es directo y se centra en decisiones académicas concretas.
 
 ## Evidence on Hand
 
