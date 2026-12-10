@@ -13,7 +13,7 @@ import { CAREER_KEYS, careerLabel } from '../institutions/esan/careerOptions.js'
 import { LOGROS } from '../features/home/logros.js';
 import { buildMalla, validPlan } from '../core/academic/curriculumGraph.js';
 import { createWebNavigation } from '../shared/lib/webNavigation.js';
-import { loginPath } from '../shared/lib/appPaths.js';
+import { loginPath, promotionalPath } from '../shared/lib/appPaths.js';
 import { mountHomeEnhancements, mountSemesterGrades } from '../features/home/homeEnhancements.js';
 import { homeCompanion, mountHomeCompanion } from '../features/home/homeCompanion.js';
 import { lyraLogo } from '../shared/lib/lyraBrand.js';
@@ -32,6 +32,8 @@ target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle c
 wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
 sparkles:'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/>',
 help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>',
+download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
 trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
 phone:'<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
 teach:'<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
@@ -787,11 +789,22 @@ function go(name,parent,options={}){
  $('title').textContent=name;renderMobileDock();renderNav();$('page').scrollTop=0;renderPage();if(cur==='Inicio'&&HOME.mode==='live'&&HOME.user)void homeWidgetLoad(HOME.user,HOME.revision);navViewEnter(changed);
  if(Number.isFinite(options.scroll))requestAnimationFrame(()=>{$('page').scrollTop=options.scroll});
 }
+const applicationLinks=[
+ ['Información','info',promotionalPath],
+ ['Descargas','download',promotionalPath+'#descargas']
+];
 function renderNav(){const item=x=>{
   const open=!!ex[x.n];
   let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}" title="${x.n}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
   if(x.kids)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&cur===x.n?' sel':''}" data-k="${k[0]}" data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
-  return h};$('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')+'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>';navFlowPaint()}
+  return h;
+ };
+ const links=applicationLinks.map(([label,icon,href])=>`<a class="it nav-app-link" href="${href}" aria-label="${label}" title="${label}">${ic(icon)}<span class="l">${label}</span></a>`).join('');
+ $('nav').innerHTML=NAV.filter(x=>!x.secondary).map(item).join('')
+  +'<div class="nav-secondary" role="group" aria-label="Más herramientas"><p class="nav-secondary-label">Más herramientas</p>'+NAV.filter(x=>x.secondary).map(item).join('')+'</div>'
+  +'<div class="nav-secondary" role="group" aria-label="Aplicaciones de Lyra"><p class="nav-secondary-label">Aplicaciones de Lyra</p>'+links+'</div>';
+ navFlowPaint();
+}
 $('dh').innerHTML=`<button class="brand" id="brand" title="Lyra">${lyraLogo('full','lyra-logo-full')}${lyraLogo('symbol','lyra-logo-symbol')}</button><span class="lyra-brand-spacer" aria-hidden="true"></span><button class="hb" id="bRail" aria-label="Contraer barra lateral" title="Contraer barra lateral">${svg('railc',18)}</button><button class="hb" id="bHide" aria-label="Ocultar menú" title="Ocultar menú">${svg('x',18)}</button>`;
 $('trig').innerHTML=lyraLogo('symbol','lyra-logo-trigger');
 $('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>Universidad ESAN</b><span>Tu espacio académico en Lyra</span></div>`;
@@ -825,7 +838,7 @@ $('dh').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='bHide'){if(app.dataset.side==='hidden')setDrawer(false,true);else{mode='rail';applySide();$('brand').focus()}}
   else if(app.dataset.side==='rail'){mode='full';applySide()}
  if(!mqM.matches)systemRuntime?.sync.set('sidebar',mode)};
-$('nav').onclick=e=>{const b=e.target.closest('.it');if(!b)return;
+$('nav').onclick=e=>{const b=e.target.closest('button.it');if(!b)return;
   if(b.dataset.k){go(b.dataset.k,b.dataset.p);closeOverlay()}
   else{const x=NAV.find(y=>y.n===b.dataset.n);
     if(x.kids){if(app.dataset.side==='rail'){mode='full';applySide();ex[x.n]=true}else ex[x.n]=!ex[x.n];
@@ -916,8 +929,8 @@ function syncNavGroup(name){
 }
 $('nav').addEventListener('click',()=>{NAV_MOTION.mark=navMark()},true);
 $('nav').addEventListener('click',e=>{
- const old=e.target.closest('.it');if(!old)return;
- const current=[...$('nav').querySelectorAll('.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
+ const old=e.target.closest('button.it');if(!old)return;
+ const current=[...$('nav').querySelectorAll('button.it')].find(b=>b.dataset.n===old.dataset.n&&b.dataset.k===old.dataset.k&&b.dataset.p===old.dataset.p);
  if(!current?.animate)return;NAV_MOTION.feedback.forEach(a=>a.cancel());NAV_MOTION.feedback=[];
  if(navReduced()){NAV_MOTION.feedback.push(current.animate([{opacity:.88},{opacity:1}],{duration:140}));return}
  NAV_MOTION.feedback.push(current.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:580,easing:NAV_MOTION.ease}));

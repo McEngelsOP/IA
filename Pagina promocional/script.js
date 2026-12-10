@@ -4,8 +4,8 @@
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   // Set data-app-url on body if this folder is hosted on a separate domain.
   const appUrl = document.body.dataset.appUrl ||
-    (location.protocol === 'file:' ? 'https://lesan-pink.vercel.app/login.html' : '/login.html');
-  $$('[data-app-link]').forEach((link) => { link.href = appUrl; });
+    (location.protocol === 'file:' ? 'https://lesan-pink.vercel.app/login.html' : '');
+  if (appUrl) $$('[data-app-link]').forEach((link) => { link.href = appUrl; });
   const menuButton = $('.menu-toggle'), navigation = $('#navigation');
   function closeMenu() {
     menuButton.setAttribute('aria-expanded', 'false');
