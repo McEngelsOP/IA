@@ -84,7 +84,11 @@ SETUP_BROWSER=/usr/bin/chromium node tests/cloudflare.browser.mjs
 
 En el Worker raíz, configura `SUPABASE_URL` y `SUPABASE_ANON_KEY` para validar las sesiones. Para habilitar el buzón, registra `MAILBOX_WEBHOOK_URL` como secreto. Para comunicaciones, configura `BREVO_SENDER_EMAIL` y, opcionalmente, `BREVO_SENDER_NAME`, y registra `BREVO_API_KEY` y `SUPABASE_SERVICE_ROLE_KEY` como secretos. Usa `.dev.vars` para valores exclusivamente locales. Los valores `VITE_*` se incorporan al frontend durante el build y los bindings del Worker se leen al atender cada solicitud.
 
-Cuando el destino esté aprobado y sus bindings configurados, ejecuta `npx wrangler deploy` desde la raíz. Para que una nueva compilación Android use las API de ese destino, configura `VITE_WEB_ORIGIN` con el origen HTTPS publicado. Si también cambias el callback Android, autoriza la URL exacta en Supabase y configura `VITE_ANDROID_AUTH_CALLBACK` antes de compilar.
+El Worker `lyra` se publica en `workers.dev`. Ejecuta `npx wrangler deploy` desde la raíz. La configuración de Wrangler conserva las variables del panel en los siguientes despliegues.
+
+Antes de enviar tráfico de Vercel al nuevo sitio, añade `https://lyra.hernandengels.workers.dev/login.html` en **Supabase → Authentication → URL Configuration → Redirect URLs** y conserva los callbacks actuales. Publica `auth-by-code` de esta revisión para que el reenvío de confirmación por código use la URL solicitada. Con una cuenta de prueba, verifica inicio de sesión, confirmación, recuperación, reenvío y buzón. Los correos transaccionales de Supabase Auth y los envíos de comunicaciones por Brevo se configuran por separado.
+
+Para que una nueva compilación Android use las API del Worker, configura `VITE_WEB_ORIGIN` con ese origen HTTPS. Si también cambias el callback Android, autoriza la URL exacta en Supabase y configura `VITE_ANDROID_AUTH_CALLBACK` antes de compilar.
 
 ## Documentación
 
