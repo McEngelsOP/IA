@@ -3,6 +3,28 @@
   "redirects": [
     {
       "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "l-esan.vercel.app"
+        }
+      ],
+      "destination": "https://lyra.hernandengels.workers.dev/inicio",
+      "permanent": false
+    },
+    {
+      "source": "/promocional",
+      "has": [
+        {
+          "type": "host",
+          "value": "l-esan.vercel.app"
+        }
+      ],
+      "destination": "https://lyra.hernandengels.workers.dev/promocional",
+      "permanent": false
+    },
+    {
+      "source": "/",
       "destination": "/inicio",
       "permanent": false
     }
@@ -22,4 +44,3 @@
     }
   ]
 }
-

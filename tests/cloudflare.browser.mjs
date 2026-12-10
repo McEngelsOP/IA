@@ -11,7 +11,9 @@ async function redirect(path, status, location) {
   assert.equal(response.headers.get('Location'), location, path)
 }
 
-for (const { source, destination, permanent } of vercel.redirects) {
+// Host-specific redirects on the old Vercel domain must not run on Cloudflare.
+for (const { source, destination, permanent, has } of vercel.redirects) {
+  if (has?.some(condition => condition.type === 'host')) continue
   await redirect(source + '?campaign=test', permanent ? 308 : 307, destination + '?campaign=test')
 }
 
