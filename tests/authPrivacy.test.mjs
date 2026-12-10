@@ -4,12 +4,17 @@ import { createAuthHandler } from '../supabase/functions/auth-by-code/handler.mj
 
 function fixture(profile, options = {}) {
   const calls = []
+  const mail = []
   const admin = { from() { calls.push('lookup'); return { select() { return this }, eq() { return this },
     async maybeSingle() { return { data: profile, error: null } } } } }
   const auth = {
     async signInWithPassword() { calls.push('login'); return options.login || { data: {}, error: { message: 'Invalid login credentials' } } },
-    async resetPasswordForEmail() { calls.push('recover'); return { error: options.mailError || null } },
-    async resend() { calls.push('resend'); return { error: options.mailError || null } }
+    async resetPasswordForEmail(email, optionsSent) {
+      calls.push('recover'); mail.push({ email, options: optionsSent }); return { error: options.mailError || null }
+    },
+    async resend(payload) {
+      calls.push('resend'); mail.push(payload); return { error: options.mailError || null }
+    }
   }
   const handler = createAuthHandler({ admin, auth, log: () => {} })
   const request = async (action, extra = {}) => {
@@ -19,7 +24,7 @@ function fixture(profile, options = {}) {
     assert.equal(response.headers.get('cache-control'), 'no-store')
     return response.json()
   }
-  return { request, calls }
+  return { request, calls, mail }
 }
 
 test('account lookup reveals neither existence nor email, including legacy clients', async () => {
@@ -28,6 +33,17 @@ test('account lookup reveals neither existence nor email, including legacy clien
     assert.deepEqual(await f.request('exists'), { ok: true, exists: false })
     assert.deepEqual(f.calls, [])
   }
+})
+test('recovery and signup confirmation honor the current site callback', async () => {
+  const email = 'student@example.invalid'
+  const origin = 'https://lyra.example.invalid/login.html'
+  const f = fixture({ email })
+  await f.request('recover', { origin })
+  await f.request('resend', { origin })
+  assert.deepEqual(f.mail, [
+    { email, options: { redirectTo: origin } },
+    { type: 'signup', email, options: { emailRedirectTo: origin } }
+  ])
 })
 test('recovery and resend have the same response for existing and missing accounts', async () => {
   for (const action of ['recover', 'resend']) {

@@ -3,11 +3,22 @@ export const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlat
 export function setAndroidSystemBars(dark) {
   if (isAndroid()) void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
 }
-export const WEB_ORIGIN = 'https://l-esan.vercel.app'
+const LEGACY_WEB_ORIGIN = 'https://l-esan.vercel.app'
+
+function httpsOrigin(value) {
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:' && !url.username && !url.password &&
+      url.pathname === '/' && !url.search && !url.hash) return url.origin
+  } catch { /* Missing or malformed origin. */ }
+  return LEGACY_WEB_ORIGIN
+}
+
+export const WEB_ORIGIN = httpsOrigin(import.meta.env?.VITE_WEB_ORIGIN)
 // Keep the HTTPS callback on the existing Supabase allowlist; the access page
 // preserves its callback data when it switches to the public login URL.
 export function authCallback() {
-  return isAndroid() ? (import.meta.env.VITE_ANDROID_AUTH_CALLBACK || WEB_ORIGIN + '/login.html') : new URL('./login.html', location.href).href
+  return isAndroid() ? (import.meta.env.VITE_ANDROID_AUTH_CALLBACK || LEGACY_WEB_ORIGIN + '/login.html') : new URL('./login.html', location.href).href
 }
 export function nativeAuthTarget(value, base) {
   try {

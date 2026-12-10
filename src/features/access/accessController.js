@@ -9,6 +9,7 @@ import { CAREER_KEYS, careerLabel } from '../../institutions/esan/careerOptions.
 
 const $ = id => document.getElementById(id)
 const panel = document.querySelector('.panel')
+const recoverySubmit = $('forgotForm').querySelector('[type="submit"]')
 const screens = ['loginScreen', 'registerScreen', 'forgotScreen', 'mailScreen', 'resetScreen'].map($)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
 const callback = authCallback()
@@ -129,8 +130,14 @@ async function show(id, animate = true) {
 }
 function updateResend() {
   const seconds = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))
-  $('resendLink').textContent = seconds ? `Reenviar enlace en ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : 'Reenviar enlace'
-  $('resendLink').disabled = busy || checkingSession || seconds > 0
+  const countdown = seconds ? ` en ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''
+  const disabled = busy || checkingSession || seconds > 0
+  $('resendLink').textContent = `Reenviar enlace${countdown}`
+  $('resendConfirmation').textContent = `Reenviar confirmación${countdown}`
+  for (const button of [recoverySubmit, $('resendLink'), $('resendConfirmation')]) button.disabled = disabled
+  if (!busy) {
+    recoverySubmit.firstChild.textContent = `${seconds ? `Enviar enlace${countdown}` : recoverySubmit.dataset.label} `
+  }
 }
 function setBusy(value, label) {
   busy = value
@@ -290,9 +297,8 @@ $('registerForm').addEventListener('submit', async event => {
 })
 $('forgotForm').addEventListener('submit', async event => {
   event.preventDefault()
-  if (busy || checkingSession || transitioning) return
+  if (busy || checkingSession || transitioning || Date.now() < resendAt) return
   if (!available() || !validCode('recoveryCode')) return
-  if (Date.now() < resendAt) { feedback('Espera a que termine el contador para solicitar otro enlace.', 'error'); return }
   setBusy(true, 'Enviando enlace…'); feedback('')
   try { const code = $('recoveryCode').value.trim(); await mailScreen('recovery', code, await sendRecovery(code)) }
   catch { feedback('No pudimos enviar el enlace. Revisa tu conexión y reintenta.', 'error') }
@@ -312,8 +318,7 @@ $('resendLink').addEventListener('click', async () => {
   finally { setBusy(false) }
 })
 $('resendConfirmation').addEventListener('click', async () => {
-  if (busy || checkingSession || !unconfirmedCode || !available()) return
-  if (Date.now() < resendAt) { feedback('Espera a que termine el contador para reenviar otro enlace.', 'error'); return }
+  if (busy || checkingSession || Date.now() < resendAt || !unconfirmedCode || !available()) return
   setBusy(true, 'Reenviando enlace…'); feedback('')
   try {
     const result = await authByCode('resend', { code: unconfirmedCode })

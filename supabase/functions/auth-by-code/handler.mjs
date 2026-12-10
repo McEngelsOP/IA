@@ -38,9 +38,10 @@ export function createAuthHandler({ admin, auth, log = console.error }) {
         return json({ ok: true, session: { access_token: session.access_token, refresh_token: session.refresh_token } })
       }
       if (profile) {
+        const callback = typeof origin === 'string' ? origin : undefined
         const result = action === 'recover'
-          ? await auth.resetPasswordForEmail(profile.email, { redirectTo: typeof origin === 'string' ? origin : undefined })
-          : await auth.resend({ type: 'signup', email: profile.email })
+          ? await auth.resetPasswordForEmail(profile.email, { redirectTo: callback })
+          : await auth.resend({ type: 'signup', email: profile.email, options: { emailRedirectTo: callback } })
         // Registrar solo el fallo operativo, sin correos, tokens ni contraseñas.
         if (result.error) log('[auth-by-code] mail delivery failed')
       }
