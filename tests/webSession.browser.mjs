@@ -68,7 +68,8 @@ try {
   await fresh.page.locator('#h-tab-graficos').waitFor()
   assert(fresh.reads.length > 0)
   await fresh.page.clock.fastForward(29 * minute); await fresh.page.keyboard.press('Tab')
-  await fresh.page.clock.fastForward(29 * minute); assert.match(fresh.page.url(), /pagina\.html/)
+  await fresh.page.clock.fastForward(29 * minute)
+  assert.equal(new URL(fresh.page.url()).pathname, '/inicio')
   await fresh.page.clock.fastForward(minute + 100); await expired(fresh); await fresh.context.close()
   // Reload preserves the old deadline rather than granting another 30 minutes.
   const reload = await fixture(25 * minute); await reload.page.goto(`${base}/pagina.html`); await reload.page.locator('#h-tab-graficos').waitFor()
