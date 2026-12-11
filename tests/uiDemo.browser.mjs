@@ -81,6 +81,17 @@ try {
   await openReview(context, '/pagina.html#view=Calendario%2FHorarios', 'Organización', '.sc-datebar')
   assert.equal(new URL(page.url()).pathname, '/mi-semestre')
 
+  await openReview(context, '/organizacion-calificaciones?revision=directa', 'Calificaciones', '#semester-grades')
+  await openReview(context, '/organizacion-cursos?revision=directa', 'Cursos actuales', '.h-enrollment-list')
+  await page.reload()
+  await page.locator('.h-enrollment-list').waitFor()
+  await page.goBack()
+  await page.waitForURL('**/organizacion-calificaciones?revision=directa')
+  await page.locator('#semester-grades').waitFor()
+  await page.goForward()
+  await page.waitForURL('**/organizacion-cursos?revision=directa')
+  await page.locator('.h-enrollment-list').waitFor()
+
   const isolation = await page.evaluate(async () => {
     const { getSupabaseClient } = await import('/scripts/demo/client.js')
     const client = getSupabaseClient()

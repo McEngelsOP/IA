@@ -2,6 +2,7 @@ import { portalPath, readPortalRoute } from '../../app/navigation.js'
 import { cleanPaths, loginPath } from './appPaths.js'
 
 const KEY = 'esan-navigation-v1'
+const isDemo = import.meta.env.DEV && import.meta.env.MODE === 'lyra-demo'
 export function createWebNavigation({ win = window, scroller, initial, valid, restore, ready = () => true }) {
   const history = win.history
   history.scrollRestoration = 'manual'
@@ -41,7 +42,8 @@ export function createWebNavigation({ win = window, scroller, initial, valid, re
   const previous = state(), hasSavedEntry = valid(previous)
   const saved = hasSavedEntry && (!route || (previous.page === route.page && previous.kid === route.kid))
   const entry = saved ? previous : { ...initial, ...route }
-  if (!hasSavedEntry) {
+  // Direct demo links open without an authentication entry in browser history.
+  if (!hasSavedEntry && !isDemo) {
     const referrer = win.document.referrer
     const login = new URL(loginPath, win.location.href)
     const legacyLogin = new URL('./login.html', win.location.href)
