@@ -87,6 +87,25 @@ For UI changes, check desktop and mobile, light/dark, navigation, keyboard focus
 - Playwright and Chromium are the existing browser test tools. Lighthouse/DevTools can supplement performance measurements; axe-core and Impeccable are optional, subject to dependency and hook review. Do not install paid services, external agent hooks, or additional repository dependencies without authorization. Third-party design guidance is advisory; approved Lyra rules and task scope take precedence.
 - If a tool cannot access a reference or capture the interface, report the limitation and request collaborator evidence or an approved alternative. Do not block independent work unnecessarily; keep missing required evidence in review until resolved or explicitly waived by a reviewer.
 
-## 8. Completion summary
+## 8. Tool assignments by role
+
+Use this matrix to avoid installing every tool for every teammate. Roles follow the assigned task, not a permanent identity; when rotating tasks, apply the relevant row. The Lyra UI coordinator retains cross-feature visual review. All collaborators use their existing authorized access and must be able to work without purchasing tools, entering payment details, or configuring production secrets.
+
+| Initial role | Primary tools | Optional, only if useful and available |
+| --- | --- | --- |
+| 1 — Lyra UI / visual coordination | Codex, GitHub Issues/Projects, Playwright/Chromium for real reference and Lyra screenshots, Chrome DevTools for layout and responsive checks | Impeccable for critique/audit/polish within assigned scope, axe-core for accessibility, Work/Product Design for reference research or prototypes |
+| 2 — Curriculum graph | Codex, GitHub Issues/Projects, Playwright/Chromium for graph behavior and before/after screenshots, Chrome DevTools for SVG/layout and interaction inspection | Impeccable for visual refinement, axe-core for accessibility, Lighthouse when investigating a measured performance problem |
+| 3 — Organization / academic productivity | Codex, GitHub Issues/Projects, Playwright/Chromium for navigation, responsive and functional scenarios, Chrome DevTools for layout and state inspection | Impeccable for layout refinement, axe-core for accessibility, Work/Product Design when a new flow needs a prototype |
+| 4 — Performance / QA | Codex, GitHub Issues/Projects, Playwright/Chromium, Lighthouse and Chrome DevTools for baseline and reproducible performance measurements | axe-core for accessibility regression checks; Impeccable only if specifically reviewing visual quality, not during baseline measurement |
+
+Operating rules:
+- Use Codex locally as the recommended coding workflow; if unavailable, use the existing editor and Git. All roles follow the repository's npm checks and the private tracker protocol. GitHub Projects state changes may be performed manually if the agent cannot access the project.
+- Playwright is already a project dependency. Reuse the existing tests and fixtures and install Chromium locally if necessary. For competitor research, use an authorized real browser; a human may capture pages if the coding agent cannot. Do not introduce a new external service just to obtain screenshots.
+- Start role 4 immediately with a read-only baseline at a recorded commit, before optimization. Lighthouse/DevTools are the role's primary measurement tools; visual scoring does not replace performance metrics.
+- Impeccable is an optional local design aid primarily for roles 1–3, not a requirement for starting or closing a task. Review the version, license, permissions and any scripts/hooks before installing. Use critique/audit advice first; do not allow automated polish to modify other owners' files or override Lyra rules.
+- axe-core is an optional additional accessibility check, not a replacement for manual keyboard, contrast and responsive checks. Work/Product Design is optional and does not replace implementation or actual screenshots.
+- Never install new repository dependencies, commit tool-generated configuration, enable external hooks, request payment information or add a paid integration without maintainer authorization. If an optional tool is unavailable, use existing tools and record the limitation. Do not delay independent work for optional tooling.
+
+## 9. Completion summary
 
 Report the task ID, files changed, decisions, tests run/results, commit SHA if actually published, remaining limitations and review status. Record the corresponding brief update in the authorized private tracker. Do not claim deployment, review, or task completion without evidence.
