@@ -204,12 +204,16 @@ async function setupLoad(user,revision=HOME.revision){
   if(revision!==HOME.revision)return;
   if(result.error)throw result.error;
   SETUP.record=result.data;SETUP.error='';SETUP.owner=user.id;
-  if(result.data?.completed_at)setupApply(result.data.preferences);
+  const setupComplete=Boolean(result.data?.completed_at);
+  if(setupComplete)setupApply(result.data.preferences);
   if(systemRuntime.sync.get('theme'))setTheme(systemRuntime.sync.get('theme')==='dark');
   if(systemRuntime.sync.get('focus'))setupApply(systemRuntime.sync.get('focus'));
   if(result.data?.preferences?.semester)HOME.cycle=String(result.data.preferences.semester);
-  homeRender();renderProfile();
-  if(!result.data?.completed_at&&!SETUP.deferred)setupOpen();
+  // Calendar and Resources do not consume setup data. Keep their mounted views.
+  const showingCalendar=cur===ORGANIZATION_PAGE&&kid===null;
+  if(!setupComplete||(!showingCalendar&&cur!=='Recursos'))homeRender();
+  renderProfile();
+  if(!setupComplete&&!SETUP.deferred)setupOpen();
  }catch{if(revision===HOME.revision){SETUP.error='No pudimos cargar la configuración inicial. Reintenta para continuar.';homeRender()}}
 }
 function setupApply(p={}){
