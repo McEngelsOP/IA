@@ -1,0 +1,12 @@
+#lyra-demo-label {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #253458;
+  color: #fff;
+  font: 600 11px/1.25 system-ui, sans-serif;
+}
+
+@media (max-width: 860px) {
+  #top:has(#lyra-demo-label) .title { margin-inline-end: 0; text-align: start; }
+}

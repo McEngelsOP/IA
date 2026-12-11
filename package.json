@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "node scripts/demo/server.mjs",
     "build": "vite build && node scripts/buildOffline.mjs",
     "preview": "vite preview",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "test:catalog": "node scripts/generateCurricula.mjs --check && node scripts/systemCatalogSeed.mjs --check",
     "test:browser": "node scripts/checkBrowser.mjs",
+    "test:demo": "node tests/uiDemo.browser.mjs",
     "test:worker": "node --test workers/geoduelo/test/*.test.mjs",
     "test:repository": "node scripts/checkRepositorySafety.mjs",
     "check": "npm run test:repository && npm run test:catalog && npm test && npm run test:worker && npm run build",

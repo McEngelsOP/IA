@@ -2,29 +2,29 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { mkdir, readFile } from 'node:fs/promises'
 import { CARRERAS, CARRERA_KEYS } from '../src/institutions/esan/carreras.js'
+import { workspaceAnswer, workspaceRows, workspaceUser as user } from './helpers/workspaceFixture.mjs'
 
 const base = process.env.SETUP_BASE_URL || 'http://127.0.0.1:5181'
 const screenshots = process.env.WORKSPACE_SCREENSHOTS
 if (screenshots) await mkdir(screenshots,{recursive:true})
 const browser = await chromium.launch({headless:true,executablePath:process.env.SETUP_BROWSER,args:['--no-sandbox']})
 const errors=[]
-const now=Date.now(),user={id:'11111111-1111-4111-8111-111111111111',email:'fixture@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{provider:'email'},user_metadata:{}}
+const now=Date.now()
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
 const session={access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:user.id,session_id:'workspace',exp:Math.floor(now/1000)+3600,role:'authenticated'})}.fixture`,refresh_token:'fixture',expires_at:Math.floor(now/1000)+3600,expires_in:3600,token_type:'bearer',user}
 async function fixture(career='ia',width=1440,{failSave=false}={}){
  const context=await browser.newContext({viewport:{width,height:width<860?844:1000},reducedMotion:'reduce',acceptDownloads:true})
- let plan=['calc2'],advisor=null,writes=0
+ const rows=workspaceRows(career,now)
+ let plan=rows.progress[0].plan,advisor=null,writes=0
  await context.addInitScript(({session,now})=>{localStorage.setItem('sb-setup-fixture-auth-token',JSON.stringify(session));localStorage.setItem('sb-setup-fixture-auth-token:web-activity:v1:workspace',JSON.stringify({at:now}))},{session,now})
  await context.route('https://setup-fixture.supabase.co/**',async route=>{
-  const path=new URL(route.request().url()).pathname,body=route.request().postDataJSON();let data=[],status=200
+  const path=new URL(route.request().url()).pathname,body=route.request().postDataJSON(),resource=path.split('/').at(-1);let data=[],status=200
   if(path==='/auth/v1/user')data=user
-  else if(path.endsWith('/profiles'))data=[{id:user.id,carrera:career,alias:'Engels',institution_id:career==='pucp-mecatronica'?null:'esan',curriculum_version:CARRERAS[career]?.version}]
-  else if(path.endsWith('/progress'))data=[{done:['mat0','com0','calc1','prog1','fia'],plan}]
-  else if(path.endsWith('/grades'))data=[{course_id:'calc1',grade:16}]
-  else if(path.endsWith('/course_status'))data=career==='ia'?[{course_id:'fis1',status:'matriculado'}]:[]
-  else if(path.endsWith('/student_setup'))data=[{completed_at:new Date(now).toISOString(),preferences:{semester:4,credits:16},draft:{}}]
+  else if(path.endsWith('/profiles'))data=[{...rows.profiles[0],alias:'Engels'}]
+  else if(path.endsWith('/progress'))data=[{...rows.progress[0],plan}]
+  else if(Object.hasOwn(rows,resource))data=rows[resource]
   else if(path.endsWith('/rpc/save_academic_plan')){writes++;if(failSave){status=500;data={message:'fixture save failed'}}else{plan=body.p_plan;data={plan}}}
-  else if(path.endsWith('/functions/v1/study-advisor')){advisor=body;data={answer:'La proyección usa tu malla y distingue los cursos actuales.',usage:{canSend:true}}}
+  else if(path.endsWith('/functions/v1/study-advisor')){advisor=body;data={answer:workspaceAnswer,usage:{canSend:true}}}
   else if(path.endsWith('/rpc/get_course_difficulty_stats'))data={total_votes:0,avg_rating:null}
   else if(path.endsWith('/rpc/focus_active_session'))data=null
   else if(path.endsWith('/rpc/focus_daily_summary'))data={seconds:0,completed_count:0,interrupted_count:0,sessions:[]}
