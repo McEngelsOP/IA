@@ -1,0 +1,83 @@
+# AGENTS.md — Lyra Campus
+
+Instructions for Codex and other coding agents working on the shared redesign branch. Apply these rules to the entire repository, together with any more specific instructions in the directories being changed. If instructions conflict or the assigned scope is unclear, stop and consult the maintainer rather than assuming permission.
+
+## 1. Scope and branch
+
+- Work exclusively on the existing `Pruebas` branch for this redesign. Do not create additional branches, change the repository's default branch, or push to `main`.
+- Do not merge into production, publish a deployment, run remote migrations, change hosting settings, or enable paid services without explicit maintainer authorization.
+- Preserve Lyra Notch v24 (including any integrated copies), the promotional page, and the current visual design and behavior of Mod Focus. Only approved technical optimizations and integrations of Focus are in scope.
+- Limit changes to the assigned task. Do not undertake opportunistic rewrites or unrelated cleanup. Read the current code before editing; older documentation can describe a different branch.
+
+## 2. Collaboration: four developers, one branch
+
+The team's authorized private task tracker and design documentation are the source of task ownership, approved rules, dependencies, and current status. Obtain them through the collaborator's authorized access. Do not copy private planning documents, private issue links, personal data, or internal business decisions into this repository or public commit messages.
+
+Before editing:
+1. Read the assigned issue and applicable reviewed design rules. If there is no assignment, identify an unassigned, unblocked task and obtain ownership in the tracker before starting.
+2. Record the actual responsible collaborator, task ID, status EN PROCESO, files/components to be modified, and dependencies. Do not impersonate a teammate or invent assignments. Confirm no overlapping ownership. Coordinate shared files and interfaces first.
+3. Inspect `git status` and the current branch. In a clean local checkout, switch to the existing `Pruebas` and synchronize with `git pull --ff-only origin Pruebas`. If the workspace is detached, dirty, diverged, or the platform would require a new remote branch, do not discard changes or create a branch; report the blocker and request an appropriate checkout.
+
+During work:
+- One main active task per collaborator. Use small, focused edits and preserve other contributors' changes.
+- Publish brief reviewed contracts and progress in the private issue as soon as useful, without waiting for the entire task. Include status, owner, files, approved rule/contract, remaining work and evidence. Distinguish proposals from reviewed decisions.
+- If private tracker access is unavailable, report that limitation and provide a concise update for the collaborator to post; do not claim to have assigned or updated anything. Do not begin uncoordinated edits to shared components.
+- Do not overwrite other work, change shared contracts without coordination, or record sensitive information in public history.
+
+Before integration:
+- Review the diff, run relevant tests and obtain review by another collaborator. Stage only task-related files; avoid indiscriminate `git add .`.
+- Fetch the latest remote `Pruebas`; if it advanced, safely integrate remote changes into the local work and retest. Stop and coordinate on overlapping edits or conflicts. Never use force push, destructive reset, or discard another contributor's changes.
+- When authorized to commit and push, use a small commit with the task ID and a descriptive non-confidential message; push normally to `origin Pruebas` only. If the remote rejects the push, do not bypass it.
+- Record the actual commit SHA, tests and reviewer in the private issue. A push alone is not completion. States: NO INICIADO, EN PROCESO, EN REVISIÓN, BLOQUEADO, TERMINADO. Mark TERMINADO only after acceptance criteria, independent review and tests pass; deployment is separate. If tests cannot run, report why and keep the task in review or blocked. After completion, the collaborator can claim the next available task.
+
+## 3. Design guardrails
+
+- Lyra is the project/brand; Lyra Campus is the university platform; Lumi is the official digital companion; Lumis Group is the family of pixel-art companions associated with Mod Focus. Lyra Notch is a separate complementary tool. Lyra UI is the internal design system.
+- Keep the existing curriculum graph's structure, links, academic semantics and navigation. Improve color, contrast, readability and performance; do not replace the graph with a static table or hide unrelated courses when highlighting available courses.
+- Preserve the characteristic lateral navigation; Organization (the planned replacement for Mi semestre) must use lateral navigation, not horizontal tabs as its primary tool navigation. Preserve existing routes/aliases, functions, course/term associations, and permissions.
+- Sidebar appearance defaults to monochrome for users without an explicit preference. Offer an optional colorful appearance in settings, independent of light/dark theme. Preserve the same brief selection and smooth deselection/return-to-base animations in both modes. Respect reduced motion and contrast; preserve existing explicit preferences. Do not introduce visual changes outside the assigned scope.
+- Keep interfaces compact, formal and responsive; avoid oversized headings, unnecessary cards and expensive effects. Retain meaningful semantic colors, keyboard access, usable touch targets and both themes.
+- Integrate Lumi without blocking content or controls. Replace only the app's own shield when assigned; never replace university emblems. Preserve the pixel-art pigeon as part of Lumis Group and do not delete assets still used by existing experiences.
+
+## 4. Architecture and data contracts
+
+Read `README.md`, `docs/architecture.md` and the relevant feature implementation before changing architecture.
+- `src/app/`: portal composition, routing, shell and shared styles.
+- `src/core/`: academic rules and models; keep independent of UI and external services.
+- `src/features/`: feature-specific interfaces and behavior.
+- `src/institutions/`: catalog/configuration adapters; preserve institution, career and revision boundaries.
+- `src/shared/`: reusable components, session and shared resources.
+- Preserve course IDs, prerequisites, credits, revision history, grade scales, account isolation and permission checks. Do not edit generated catalog outputs manually; use the documented generator when a separately authorized catalog change requires it.
+- Keep login, guest mode, profile menu, admin authorization, export and existing functionality intact. Do not weaken server-side RLS or permissions to make a UI demo work.
+- Measure before optimizing. Prefer route-level lazy loading, scoped rendering and deduplicated/cancelable requests; keep caches account-scoped and clear them on sign-out. Do not cache private API responses publicly. Do not introduce dependencies or rewrite the framework without a demonstrated need.
+
+## 5. Local development and environment
+
+Use Node.js 22 LTS as the team baseline and the existing npm lockfile. Do not replace the package manager or change lockfiles unless the task genuinely requires it.
+
+```sh
+npm ci
+npm run dev -- --host 0.0.0.0
+```
+
+For UI work, use guest mode and the repository's mocked browser fixtures; do not require production environment variables. `.env.example` documents optional configuration, not real credentials. If an authenticated integration test needs a backend, use an explicitly authorized isolated test project or fixtures. Never use production records for demos, write tests against production, or enable offline or paid features merely to test the UI.
+
+Never commit `.env` / `.env.local` containing credentials, service-role keys, AI keys, Cloudflare tokens, passwords or personal records. Vite `VITE_*` values are public at build time: never put server secrets there. Do not request or configure production secrets for this redesign. Preserve existing security boundaries.
+
+## 6. Tests and evidence
+
+Run task-relevant tests and, before declaring readiness for integration, run:
+
+```sh
+npm run check
+npx playwright install chromium
+npm run test:browser
+```
+
+If Chromium is already installed, reuse it according to the README (`SETUP_BROWSER` when appropriate). Browser tests use fixtures and simulated responses; do not substitute real credentials. Report exact commands, outcomes and any failures or unavailable checks honestly. Do not skip or weaken tests to obtain a passing result.
+
+For UI changes, check desktop and mobile, light/dark, navigation, keyboard focus and applicable guest/authenticated fixture states. For the graph, compare academic behavior before/after; for Focus, verify timer continuity without visual regression. For performance claims, compare reproducible baseline and post-change measurements. Keep screenshots free of personal data. 
+
+## 7. Completion summary
+
+Report the task ID, files changed, decisions, tests run/results, commit SHA if actually published, remaining limitations and review status. Record the corresponding brief update in the authorized private tracker. Do not claim deployment, review, or task completion without evidence.
