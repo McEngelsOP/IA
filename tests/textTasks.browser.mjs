@@ -8,6 +8,7 @@ const out = process.env.REVIEW_OUTPUT || '/tmp/ia-deberes-review'; await mkdir(o
 const user = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'fixture@example.invalid', app_metadata: { provider: 'email' }, user_metadata: { carrera: 'ia' }, created_at: '2026-01-01T00:00:00Z' }
 const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url')
 const session = { access_token: encode({ alg: 'HS256', typ: 'JWT' }) + '.' + encode({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' }) + '.fixture', refresh_token: 'fixture', expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: 'bearer', user }
+const completed = ['com0', 'mat0', 'prog1']
 let statuses = [{ course_id: 'calc1', status: 'matriculado' }, { course_id: 'com1', status: 'matriculado' }], rating = null, teachers = []
 let resources = [{ id: '22222222-2222-4222-8222-222222222222', name: 'Notion', url: 'https://notion.so/', description: 'Organiza apuntes y tareas.', is_owner: false, hearts: 2, liked: false }]
 let failPublish = false, failAI = false, failTasks = false, tasks = []
@@ -18,11 +19,15 @@ await context.route('https://setup-fixture.supabase.co/**', async route => {
   const req = route.request(), url = new URL(req.url()), path = url.pathname, payload = req.method() === 'POST' || req.method() === 'PATCH' ? req.postDataJSON() : null
   let data = [], status = 200
   if (path.endsWith('/functions/v1/text-to-tasks')) { if(failAI) { status=503; data={message:'IA no disponible. Reintenta.'} } else data={tasks:[{title:'Entregar informe',due_date:null,course_id:'calc1'},{title:'Preparar exposición',due_date:'2026-10-19',course_id:''}]} }
-  else if(path.endsWith('/rpc/set_semester_courses')) { statuses=payload.p_courses.map(course_id=>({course_id,status:'matriculado'})); data=statuses }
+  else if (path.endsWith('/rpc/save_current_semester')) {
+    assert.equal(payload.p_semester, 2)
+    statuses = payload.p_courses.map(course_id => ({ course_id, status: 'matriculado' }))
+    data = { done: completed, plan: payload.p_plan, statuses }
+  }
   else if(path.endsWith('/calendar_tasks')) { if(payload) { if(failTasks) {status=500;data={message:'fixture failure'}} else { tasks=payload;data=tasks } } else data=tasks }
   else if(path.endsWith('/user')) data = user
   else if (path.endsWith('/profiles')) data = [{ carrera: 'ia', created_at: user.created_at }]
-  else if (path.endsWith('/progress')) data = [{ done: ['com0', 'mat0', 'prog1'], plan: [] }]
+  else if (path.endsWith('/progress')) data = [{ done: completed, plan: [] }]
   else if (path.endsWith('/grades')) data = [{ course_id: 'prog1', grade: 15 }]
   else if (path.endsWith('/student_setup')) data = [{ draft: {}, preferences: { semester: 2, companion: 'cat', credits: 16 }, completed_at: user.created_at }]
   else if (path.endsWith('/course_status')) { if (payload) { statuses = statuses.filter(s => s.course_id !== payload.course_id).concat(payload) }; data = statuses }
@@ -46,11 +51,13 @@ await page.goto((process.env.REVIEW_BASE_URL || 'http://127.0.0.1:5181') + '/pag
 
 await page.locator('.h-enrollment-list').waitFor()
 await page.getByRole('button',{name:'Actualizar matrícula',exact:true}).click()
-await page.getByRole('button',{name:'Cursos de este semestre',exact:true}).click()
+const editSemester = page.getByRole('button', { name: /^(Semestre actual: \d+|Indicar mi semestre) · Editar$/ })
+await editSemester.click()
+await page.getByLabel('Mi semestre actual', { exact: true }).selectOption('2')
 await page.locator('.oc-semester-list label').filter({hasText:'Fundamentos de Inteligencia Artificial'}).locator('input').check()
 await capture({path:out+'/semester-desktop.png'})
 await page.getByRole('button',{name:'Guardar cursos del semestre',exact:true}).click()
-await page.getByText('Matrícula guardada.',{exact:false}).waitFor()
+await page.getByText('Semestre y matrícula guardados.',{exact:false}).waitFor()
 await page.locator('#nav [data-n="Inicio"]').click()
 assert.equal(await page.locator('.h-enrollment-list li').count(),3)
 await page.locator('#nav [data-n="Mi semestre"]').click();await page.locator('#nav [data-k="calendar"]').click()
@@ -70,7 +77,7 @@ await capture({path:out+'/tasks-desktop.png'})
 for(const width of [390,320]) {
   await page.setViewportSize({width,height:844})
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
-  assert.equal(await page.locator('.sc-text-tasks').evaluate(el=>el.scrollWidth>el.clientWidth),false)
+  assert.equal(await page.getByRole('region', { name: 'Texto a tareas' }).evaluate(el=>el.scrollWidth>el.clientWidth),false)
   await page.locator('.sc-task-proposal').first().waitFor();await capture({path:out+'/tasks-mobile-'+width+'.png'});await page.locator('.sc-task-proposal').first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/tasks-fields-'+width+'.png'});await page.getByRole('button',{name:'Guardar seleccionadas',exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:out+'/tasks-actions-'+width+'.png'})
 }
 failTasks=true
@@ -83,7 +90,7 @@ await page.getByText('2 tareas guardadas.',{exact:false}).waitFor()
 assert.equal(tasks.length,2)
 assert.equal(tasks[0].course_id,'calc1')
 await page.locator('#mobile-dock [data-mobile-page="Mi carrera"]').click()
-await page.getByRole('button',{name:'Cursos de este semestre',exact:true}).click()
+await editSemester.click()
 await capture({path:out+'/semester-mobile.png'});await page.locator('.oc-semester').scrollIntoViewIfNeeded();await page.screenshot({path:out+'/semester-fields-mobile.png'})
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
 assert.deepEqual(errors,[])
