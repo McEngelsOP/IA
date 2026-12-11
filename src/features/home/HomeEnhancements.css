@@ -290,8 +290,10 @@
  .cmdk footer{display:none}
 }
 @media(max-width:360px){
- #app .h-home .h-summary{grid-template-columns:minmax(0,1fr)}
  #app .h-home .hoy-a{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:340px){
+ #app .h-home .h-summary{grid-template-columns:minmax(0,1fr)}
 }
 @media(hover:none),(pointer:coarse){
  #app .page .blk:hover,#app .page .h-btn:hover,#app .page :is(.mk,.k-btn,.k-chip,.tdb,.k-opt,.sg):hover,#app .h-home .h-enrollment-list li:hover,#app .h-home .h-achievement:hover{transform:none}

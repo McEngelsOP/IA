@@ -79,11 +79,17 @@ try {
   await page.setViewportSize({width:1440,height:1000})
   assert.equal(await page.locator('#app').getAttribute('data-side'), 'rail')
   await context.close()
-  for (const [width, dark, reduced] of [[390,false,false],[320,true,false],[390,false,true]]) {
+  for (const [width, dark, reduced] of [[390,false,false],[360,false,true],[320,true,false],[390,false,true]]) {
     const f = await fixture({width,dark,reduced})
     assert.equal(await f.page.locator('#home-hero-title').innerText(), 'Tu avance, Engels.')
     assert(await f.page.locator('#trig .lyra-logo-trigger').isVisible())
     assert(await f.page.locator('#page').evaluate(el => el.scrollWidth <= el.clientWidth+1))
+    if (width <= 360) {
+      const summary = f.page.locator('.h-summary')
+      assert.equal(await summary.locator('.st').count(), 4)
+      assert.equal(await summary.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), width === 360 ? 2 : 1)
+      assert(await summary.locator('.st').evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth+1)))
+    }
     const fits = await f.page.locator('.pal-companion').evaluate(el => {
       const box = el.getBoundingClientRect(), bubble = el.querySelector('.pal-bubble').getBoundingClientRect()
       return bubble.left >= box.left-2 && bubble.right <= box.right+2
