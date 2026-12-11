@@ -19,7 +19,7 @@ let server
 async function openReview(context, path, title, ready) {
   const page = context.pages()[0]
   await page.goto(demoOrigin + path)
-  await page.waitForURL(url => url.pathname.match(/^\/(inicio|mi-carrera|mi-semestre)$/))
+  await page.waitForURL(url => url.origin === demoOrigin)
   await page.locator('#title').filter({ hasText: title }).waitFor()
   await page.getByText('Modo demo', { exact: true }).waitFor()
   await page.locator(ready).first().waitFor()
@@ -55,6 +55,7 @@ try {
   await page.reload()
   await page.locator('.oc-source').waitFor()
   await page.locator('#nav [data-n="Mi semestre"]').click()
+  await page.locator('#nav [data-k=calendar]').click()
   await page.waitForURL('**/mi-semestre?revision=fixture')
   await page.locator('.sc-datebar').waitFor()
   await page.goBack()
@@ -63,6 +64,22 @@ try {
   await page.goForward()
   await page.waitForURL('**/mi-semestre?revision=fixture')
   await page.locator('.sc-datebar').waitFor()
+
+  await openReview(context, '/organizacion-calificaciones?revision=fixture', 'Calificaciones', '#semester-grades')
+  await page.reload()
+  await page.locator('#nav [data-k=grades][aria-current=page]').waitFor()
+  await page.getByRole('button', { name: 'Cursos actuales', exact: true }).click()
+  await page.waitForURL('**/organizacion-cursos?revision=fixture')
+  await page.locator('.h-enrollment-list').waitFor()
+  await page.goBack()
+  await page.locator('#semester-grades').waitFor()
+  await page.goForward()
+  await page.locator('.h-enrollment-list').waitFor()
+  await openReview(context, '/organizacion-cursos', 'Cursos actuales', '.h-enrollment-list')
+  await page.reload()
+  await page.locator('#nav [data-k=courses][aria-current=page]').waitFor()
+  await openReview(context, '/pagina.html#view=Calendario%2FHorarios', 'Organización', '.sc-datebar')
+  assert.equal(new URL(page.url()).pathname, '/mi-semestre')
 
   const isolation = await page.evaluate(async () => {
     const { getSupabaseClient } = await import('/scripts/demo/client.js')
@@ -78,7 +95,7 @@ try {
   assert.deepEqual(isolation, { write: 403, grade: 16, admin: false, tokens: [], token: null, worker: null })
 
   await page.setViewportSize({ width: 360, height: 640 })
-  await openReview(context, '/mi-semestre', 'Mi semestre', '.sc-datebar')
+  await openReview(context, '/mi-semestre', 'Organización', '.sc-datebar')
   await snapshot(page, 'demo-movil-claro')
   await page.locator('#trig').focus()
   await page.keyboard.press('Enter')

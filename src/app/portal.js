@@ -2,7 +2,7 @@ import { GRADE_SCALES, validScale, validGrade, parseGrade, formatGrade, scaleLab
 import { createSystemRuntime } from '../features/account/systemRuntime.js';
 import { OFFLINE_ENABLED } from '../features/account/offlineEnabled.js';
 import { saveOfflineAccount, activateOfflineAccount } from '../shared/lib/offlineStore.js';
-import { NAV, TABS, resolveRoute, validRoute } from './navigation.js';
+import { NAV, TABS, ORGANIZATION_PAGE, organizationLabel, resolveRoute, validRoute } from './navigation.js';
 import { ESAN } from '../institutions/esan/config.js';
 import { loadCurriculum,loadAssignedCurriculum } from '../institutions/registry.js';
 import { FOCUS_PRESETS, enrolledFocusCourses, focusRemaining, focusDuration, focusMotivation, focusError, todayLima } from '../features/focus/focusModel.js';
@@ -74,7 +74,6 @@ const homeNum=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('es-PE',{minimumFract
 const homeDate=value=>{const date=new Date(value);return Number.isNaN(date.getTime())?'':date.toLocaleDateString('es-PE',{day:'numeric',month:'short',year:'numeric',timeZone:'America/Lima'})};
 const HOME={tab:'graficos',cycle:'all',mode:'loading',user:null,career:'ia',careerDraft:'',done:new Set(),plan:new Set(),grades:{},drafts:{},feedback:{},statuses:{},achievements:{},profile:null,error:'',saving:new Set(),revision:0};
 const HOME_WIDGETS={calendar_events:[],calendar_tasks:[],focus:[],calendarLoading:false,focusLoading:false,calendarError:false,focusError:false};
-const SEMESTER={tab:'calendar'};
 const SETUP={record:null,error:'',unmount:null,opening:false,owner:null,deferred:false,focus:null,background:[]};
 let homeClient=null;
 try{
@@ -377,11 +376,6 @@ function homeTab(id){
  $('h-tab-'+id)?.focus({preventScroll:true});
 }
 function homeAction(button){
- if(button.dataset.a==='hsemester'){
-  if(HOME.saving.size){toast('Espera a que termine el guardado');return}
-  if(!['calendar','grades','courses'].includes(button.dataset.tab))return;
-  SEMESTER.tab=button.dataset.tab;renderPage();$('semester-tab-'+SEMESTER.tab)?.focus({preventScroll:true});return;
- }
  if(button.dataset.a==='hexport'){void exportAcademicRecord();return}
  if(button.dataset.a==='hmalla'){go('Mi carrera');return}
  const action=button.dataset.a;
@@ -467,9 +461,9 @@ function cal2(){
  if(HOME.mode==='loading')return '<section class="blk" role="status"><h2 class="bt">Comprobando tu sesión…</h2></section>';
  if(!HOME.user)return '<section class="blk">'+homeEmpty('Tu calendario personal','Inicia sesión para guardar tus clases, eventos y tareas.')+'</section>';
  if(HOME.mode!=='live')return '<section class="blk">'+homeReady(homeModel())+'</section>';
- const tabs='<div class="h-tabs semester-tabs" role="tablist" aria-label="Mi semestre">'+[['calendar','Calendario y tareas'],['grades','Notas y objetivos'],['courses','Cursos actuales']].map(([id,label])=>'<button id="semester-tab-'+id+'" role="tab" aria-selected="'+(SEMESTER.tab===id)+'" aria-controls="semester-panel" tabindex="'+(SEMESTER.tab===id?'0':'-1')+'" data-a="hsemester" data-tab="'+id+'">'+label+'</button>').join('')+'</div>';
- const content=SEMESTER.tab==='calendar'?'<div id="official-calendar" aria-busy="true"><p class="h-muted" role="status">Preparando tu calendario…</p></div>':SEMESTER.tab==='grades'?'<section class="blk" id="semester-grades"></section>':homeEnrollment(homeModel());
- return tabs+'<div id="semester-panel" role="tabpanel" aria-labelledby="semester-tab-'+SEMESTER.tab+'">'+content+'</div>';
+ if(kid==='grades')return '<section class="blk" id="semester-grades"></section>';
+ if(kid==='courses')return homeEnrollment(homeModel());
+ return '<div id="official-calendar" aria-busy="true"><p class="h-muted" role="status">Preparando tu calendario…</p></div>';
 }
 async function mountCalendar(){
  const container=$('official-calendar'),render=curriculumRender,revision=HOME.revision;
@@ -790,8 +784,8 @@ function go(name,parent,options={}){
  if(options.history!==false&&HOME.saving.size){toast('Espera a que termine el guardado');return}
  const changed=cur!==(parent||name)||kid!==(parent?name:null);
  if(changed&&options.history!==false)webNavigation?.push({page:parent||name,kid:parent?name:null,tab:HOME.tab,scroll:0});
- cur=parent||name;kid=parent?name:null;if(parent)ex[parent]=true;
- $('title').textContent=name;renderMobileDock();renderNav();$('page').scrollTop=0;renderPage();if(cur==='Inicio'&&HOME.mode==='live'&&HOME.user)void homeWidgetLoad(HOME.user,HOME.revision);navViewEnter(changed);
+ cur=parent||name;kid=parent?name:null;if(parent||cur===ORGANIZATION_PAGE)ex[cur]=true;
+ $('title').textContent=cur===ORGANIZATION_PAGE?organizationLabel(kid):name;renderMobileDock();renderNav();$('page').scrollTop=0;renderPage();if(cur==='Inicio'&&HOME.mode==='live'&&HOME.user)void homeWidgetLoad(HOME.user,HOME.revision);navViewEnter(changed);
  if(Number.isFinite(options.scroll))requestAnimationFrame(()=>{$('page').scrollTop=options.scroll});
 }
 const applicationLinks=[
@@ -799,9 +793,10 @@ const applicationLinks=[
  ['Descargas','download',promotionalPath+'#descargas']
 ];
 function renderNav(){const item=x=>{
-  const open=!!ex[x.n];
-  let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}" title="${x.n}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${x.n}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
-  if(x.kids)h+=`<div class="sub${open?' ex':''}"><div>${x.kids.map(k=>`<button class="it${kid===k[0]&&cur===x.n?' sel':''}" data-k="${k[0]}" data-p="${x.n}">${ic(k[1])}<span class="l">${k[0]}</span></button>`).join('')}</div></div>`;
+  const open=!!ex[x.n],label=x.label||x.n;
+  const activeTool=cur===x.n?(kid??(x.n===ORGANIZATION_PAGE?'calendar':null)):null;
+  let h=`<button class="it${cur===x.n?' cur':''}" data-n="${x.n}" title="${label}"${x.kids?` aria-expanded="${open}"`:''}>${ic(x.i)}<span class="l">${label}</span>${x.kids?svg(open?'minus':'plus',16):''}</button>`;
+  if(x.kids)h+=`<div class="sub${open?' ex':''}"><div${open?'':' inert'}>${x.kids.map(([id,icon,text=id])=>`<button class="it${activeTool===id?' sel':''}" data-k="${id}" data-p="${x.n}"${activeTool===id?' aria-current="page"':''}>${ic(icon)}<span class="l">${text}</span></button>`).join('')}</div></div>`;
   return h;
  };
  const links=applicationLinks.map(([label,icon,href])=>`<a class="it nav-app-link" href="${href}" aria-label="${label}" title="${label}">${ic(icon)}<span class="l">${label}</span></a>`).join('');
@@ -844,7 +839,13 @@ $('dh').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(app.dataset.side==='rail'){mode='full';applySide()}
  if(!mqM.matches)systemRuntime?.sync.set('sidebar',mode)};
 $('nav').onclick=e=>{const b=e.target.closest('button.it');if(!b)return;
-  if(b.dataset.k){go(b.dataset.k,b.dataset.p);closeOverlay()}
+  if(b.dataset.k){
+    if(b.dataset.p===ORGANIZATION_PAGE){
+      if(HOME.saving.size){toast('Espera a que termine el guardado');return}
+      go(b.dataset.k,b.dataset.p);setDrawer(false);
+      $('title').tabIndex=-1;$('title').focus({preventScroll:true});
+    }else{go(b.dataset.k,b.dataset.p);closeOverlay()}
+  }
   else{const x=NAV.find(y=>y.n===b.dataset.n);
     if(x.kids){if(app.dataset.side==='rail'){mode='full';applySide();ex[x.n]=true}else ex[x.n]=!ex[x.n];
       syncNavGroup(x.n)}
@@ -957,6 +958,7 @@ function syncNavGroup(name){
  const expanded=!!ex[name];button.setAttribute('aria-expanded',expanded);
  const arrow=button.querySelector(':scope > svg');if(arrow)arrow.outerHTML=svg(expanded?'minus':'plus',16);
  button.nextElementSibling?.classList.toggle('ex',expanded);
+ if(button.nextElementSibling?.firstElementChild)button.nextElementSibling.firstElementChild.inert=!expanded;
  button.focus({preventScroll:true});
 }
 $('nav').addEventListener('click',()=>{NAV_MOTION.mark=navMark()},true);
@@ -1262,10 +1264,6 @@ $('page').addEventListener('change',e=>{if(e.target.id==='h-cycle'){HOME.cycle=e
 $('page').addEventListener('submit',e=>{const form=e.target.closest('[data-home-grade]');if(form){e.preventDefault();homeSaveGrade(form)}});
 $('page').addEventListener('keydown',e=>{
  const tab=e.target.closest('[role="tab"]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
- if(tab.dataset.a==='hsemester'){
-  e.preventDefault();const ids=['calendar','grades','courses'],index=ids.indexOf(SEMESTER.tab),next=e.key==='Home'?0:e.key==='End'?ids.length-1:(index+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;
-  homeAction({dataset:{a:'hsemester',tab:ids[next]}});return;
- }
  if(!tab.dataset.tab||tab.dataset.a!=='htab')return;
  e.preventDefault();const index=HOME_TABS.findIndex(t=>t[0]===HOME.tab),next=e.key==='Home'?0:e.key==='End'?HOME_TABS.length-1:(index+(e.key==='ArrowRight'?1:-1)+HOME_TABS.length)%HOME_TABS.length;
  homeTab(HOME_TABS[next][0]);
@@ -1290,7 +1288,7 @@ function renderMobileDock(){
  const profile=$('act').closest('.pf'),host=mqM.matches?dock:$('top');if(profile.parentElement!==host)host.append(profile);
  $('act').innerHTML=svg(mqM.matches?'plus':'user',mqM.matches?26:23);
  const names=TABS.map(t=>t[2]);
- if(!tabs.children.length)tabs.innerHTML=TABS.map(([label,icon,name])=>`<button type="button" data-mobile-page="${name}" aria-label="${name}" title="${name}">${svg(icon,24)}</button>`).join('');
+ if(!tabs.children.length)tabs.innerHTML=TABS.map(([label,icon,name])=>`<button type="button" data-mobile-page="${name}" aria-label="${name===ORGANIZATION_PAGE?label:name}" title="${name===ORGANIZATION_PAGE?label:name}">${svg(icon,24)}</button>`).join('');
  [...tabs.children].forEach(b=>{if(b.dataset.mobilePage===cur)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  dock.style.setProperty('--mobile-index',Math.max(0,names.indexOf(cur)));
  dock.classList.toggle('has-current',names.includes(cur));tabs.inert=app.classList.contains('open');

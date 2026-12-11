@@ -1,7 +1,17 @@
+export const ORGANIZATION_PAGE = 'Mi semestre'
+const ORGANIZATION_TOOLS = [
+  ['calendar', 'cal', 'Calendario y tareas'],
+  ['grades', 'trend', 'Calificaciones'],
+  ['courses', 'cap', 'Cursos actuales']
+]
+export function organizationLabel(tool) {
+  return ORGANIZATION_TOOLS.find(([id]) => id === tool)?.[2] ?? 'Organización'
+}
+
 export const NAV = [
   { n: 'Inicio', i: 'home' },
   { n: 'Mi carrera', i: 'cap' },
-  { n: 'Mi semestre', i: 'cal' },
+  { n: ORGANIZATION_PAGE, label: 'Organización', i: 'cal', kids: ORGANIZATION_TOOLS },
   { n: 'Planificar', i: 'compass' },
   { n: 'Asistente', i: 'sparkles' },
   { n: 'Grupos de estudio', i: 'users', secondary: true },
@@ -9,12 +19,14 @@ export const NAV = [
   { n: 'Recursos', i: 'library', secondary: true },
   { n: 'Buzón de sugerencias', i: 'inbox', secondary: true, kids: [['Aplicativo', 'phone'], ['Docente', 'teach'], ['Universidad', 'landmark']] }
 ]
-export const TABS = [['Carrera', 'cap', 'Mi carrera'], ['Inicio', 'home', 'Inicio'], ['Semestre', 'cal', 'Mi semestre']]
+export const TABS = [['Carrera', 'cap', 'Mi carrera'], ['Inicio', 'home', 'Inicio'], ['Organización', 'cal', ORGANIZATION_PAGE]]
 const ALIASES = { 'Malla Curricular': 'Mi carrera', 'Calendario/Horarios': 'Mi semestre', 'Asesor IA': 'Asistente', 'Brújula IA': 'Planificar', 'What-if': 'Planificar', 'Proyección': 'Planificar' }
 const ROUTES = [
   ['inicio', 'Inicio'],
   ['mi-carrera', 'Mi carrera'],
-  ['mi-semestre', 'Mi semestre'],
+  ['mi-semestre', ORGANIZATION_PAGE],
+  ['organizacion-calificaciones', ORGANIZATION_PAGE, 'grades'],
+  ['organizacion-cursos', ORGANIZATION_PAGE, 'courses'],
   ['planificar', 'Planificar'],
   ['asistente', 'Asistente'],
   ['grupos-de-estudio', 'Grupos de estudio'],
@@ -51,7 +63,8 @@ export function readPortalRoute(url) {
 export function resolveRoute(name, parent) {
   if (parent === 'Herramientas') return { page: ALIASES[name] || name, kid: null }
   if (name === 'Herramientas' && !parent) return { page: 'Planificar', kid: null }
-  return { page: ALIASES[parent || name] || parent || name, kid: parent ? name : null }
+  const page = ALIASES[parent || name] || parent || name
+  return { page, kid: parent && !(page === ORGANIZATION_PAGE && name === 'calendar') ? name : null }
 }
 export function validRoute(snapshot) {
   if (!snapshot || typeof snapshot.page !== 'string') return false

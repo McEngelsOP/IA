@@ -61,7 +61,7 @@ try{
  assert.equal(await second.page.locator('[data-a="admin"]').count(),0)
  await second.page.locator('#page').evaluate(el=>el.scrollTop=0);
  if(shots)await second.page.screenshot({path:shots+'/mobile.png',fullPage:true})
- await first.page.locator('#nav .it[data-n="Mi semestre"]').click();await first.page.getByRole('heading',{name:'Tu semana, con tiempo'}).waitFor();await first.page.getByText('Revisar las próximas 4 semanas').click();await first.page.getByText(/Física coincide con Biología/).waitFor()
+ await first.page.locator('#nav [data-n="Mi semestre"]').click();await first.page.locator('#nav [data-k="calendar"]').click();await first.page.getByRole('heading',{name:'Tu semana, con tiempo'}).waitFor();await first.page.getByText('Revisar las próximas 4 semanas').click();await first.page.getByText(/Física coincide con Biología/).waitFor()
  const admin=await fixture(1440,true);await admin.page.locator('#act').click();await admin.page.locator('[data-a="admin"]').click();await admin.page.getByRole('heading',{name:'Administración de Lyra'}).waitFor();await admin.page.getByText('calendar_load').waitFor()
  if(shots)await admin.page.screenshot({path:shots+'/desktop.png',fullPage:true})
  const publication=admin.page.locator('.lyra-system>section').filter({has:admin.page.getByRole('heading',{name:'Publicar una versión de malla'})})

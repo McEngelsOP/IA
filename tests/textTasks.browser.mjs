@@ -53,7 +53,7 @@ await page.getByRole('button',{name:'Guardar cursos del semestre',exact:true}).c
 await page.getByText('Matrícula guardada.',{exact:false}).waitFor()
 await page.locator('#nav [data-n="Inicio"]').click()
 assert.equal(await page.locator('.h-enrollment-list li').count(),3)
-await page.locator('#nav [data-n="Mi semestre"]').click()
+await page.locator('#nav [data-n="Mi semestre"]').click();await page.locator('#nav [data-k="calendar"]').click()
 await page.getByRole('button',{name:'Texto → tareas',exact:true}).click()
 await page.getByLabel('Indicaciones',{exact:true}).fill('Entregar informe y preparar exposición para el lunes.')
 failAI=true

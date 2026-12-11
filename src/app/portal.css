@@ -989,9 +989,3 @@ a{text-underline-offset:3px}.page button:not(.ck){min-height:36px}
  .gm-geoduelo .gm-small-button{padding:0 12px;font-size:12px}
  .gm-geoduelo .gm-confirmed{display:none}
 }
-
-#app .h-tabs.semester-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:700px;overflow:visible;padding:0;margin:0 0 20px;border-radius:0;background:none}
-#app .h-tabs.semester-tabs button{min-width:0;min-height:48px;padding:10px 14px;border:1px solid var(--bar-b);border-radius:12px;background:var(--tile);color:var(--txt);font:inherit;line-height:1.3;white-space:normal;cursor:pointer}
-#app .h-tabs.semester-tabs button[aria-selected=true]{background:var(--on);color:var(--on-t)}
-#app .h-tabs.semester-tabs button:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
-@media(max-width:600px){#app .h-tabs.semester-tabs{gap:6px}#app .h-tabs.semester-tabs button{padding:10px 8px;font-size:13px}}

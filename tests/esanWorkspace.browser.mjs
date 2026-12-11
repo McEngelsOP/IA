@@ -38,7 +38,7 @@ async function navigate(page,name,width=1440){if(width<=860)await page.locator('
 async function screenshot(page,name){if(screenshots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:`${screenshots}/${name}.png`})}}
 try{
  const f=await fixture(),{page}=f
- assert.deepEqual(await page.locator('#nav>.it .l').allTextContents(),['Inicio','Mi carrera','Mi semestre','Planificar','Asistente'])
+ assert.deepEqual(await page.locator('#nav>.it .l').allTextContents(),['Inicio','Mi carrera','Organización','Planificar','Asistente'])
  await page.getByRole('button',{name:'Abrir perfil',exact:true}).click()
  const activeDownload=page.waitForEvent('download');await page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const activeReport=await activeDownload
  assert.match(activeReport.suggestedFilename(),/^lyra-registro-academico-\d{4}-\d{2}-\d{2}\.pdf$/)
@@ -47,13 +47,13 @@ try{
  await screenshot(page,'inicio-desktop')
  await navigate(page,'Mi carrera');await page.locator('.oc-source').waitFor();await page.locator('.oc-source summary').click()
  assert((await page.locator('.oc-source').innerText()).includes(CARRERAS.ia.version))
- await navigate(page,'Mi semestre');await page.locator('.sc-datebar').waitFor()
+ await navigate(page,'Mi semestre');await page.locator('#nav [data-k=calendar]').click();await page.locator('.sc-datebar').waitFor()
  assert.equal(await page.getByRole('button',{name:/Importar horario de Excel/}).count(),1)
- await page.getByRole('tab',{name:'Notas y objetivos',exact:true}).click();await page.locator('#semester-grades .notas, #semester-grades .rh').waitFor()
+ await page.getByRole('button',{name:'Calificaciones',exact:true}).click();await page.locator('#semester-grades .notas, #semester-grades .rh').waitFor()
  await page.getByRole('button',{name:'Diagnóstico',exact:true}).click();assert.equal(await page.locator('.dg').count(),1)
  await screenshot(page,'notas-desktop')
- await page.locator('#semester-tab-grades').focus();await page.keyboard.press('ArrowRight');await page.locator('.h-enrollment-list').waitFor()
- assert.equal(await page.locator('#semester-tab-courses').getAttribute('aria-selected'),'true')
+ await page.getByRole('button',{name:'Cursos actuales',exact:true}).focus();await page.keyboard.press('Enter');await page.locator('.h-enrollment-list').waitFor()
+ assert.equal(await page.locator('#nav [data-k=courses]').getAttribute('aria-current'),'page')
  await navigate(page,'Planificar');await page.locator('.bj-st').first().waitFor()
  assert((await page.locator('.b-wrap').innerText()).includes('Por verificar'))
  await page.locator('.bj-st').filter({hasText:'Comparar'}).click();await page.locator('.bj-st').filter({hasText:'Planificar'}).click()
@@ -72,7 +72,7 @@ try{
  await f.context.close()
  const failed=await fixture('ia',1440,{failSave:true});await navigate(failed.page,'Planificar');await failed.page.locator('.bj-st').filter({hasText:'Planificar'}).click();await failed.page.getByRole('button',{name:'Sumar próximo semestre a mi plan'}).click();await failed.page.getByRole('button',{name:'Confirmar y guardar'}).click();await failed.page.getByText('No se pudo guardar. Tu plan anterior se conserva; reintenta.',{exact:true}).waitFor();assert.deepEqual(failed.plan,['calc2']);await failed.context.close()
  for(const width of [390,320]){
-  const m=await fixture('ia',width);await m.page.evaluate(()=>{window.print=()=>{throw Error('Unexpected print dialog')}});await m.page.getByRole('button',{name:'Abrir perfil',exact:true}).click();const mobileDownloading=m.page.waitForEvent('download');await m.page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const mobilePdf=await mobileDownloading;assert.match(mobilePdf.suggestedFilename(),/\.pdf$/);assert.equal((await readFile(await mobilePdf.path())).subarray(0,5).toString(),'%PDF-');await navigate(m.page,'Mi semestre',width);await m.page.getByRole('tab',{name:'Notas y objetivos',exact:true}).click();await screenshot(m.page,`semestre-${width}`)
+  const m=await fixture('ia',width);await m.page.evaluate(()=>{window.print=()=>{throw Error('Unexpected print dialog')}});await m.page.getByRole('button',{name:'Abrir perfil',exact:true}).click();const mobileDownloading=m.page.waitForEvent('download');await m.page.getByRole('menuitem',{name:'Exportar registro académico',exact:true}).click();const mobilePdf=await mobileDownloading;assert.match(mobilePdf.suggestedFilename(),/\.pdf$/);assert.equal((await readFile(await mobilePdf.path())).subarray(0,5).toString(),'%PDF-');await navigate(m.page,'Mi semestre',width);await m.page.getByRole('button',{name:'Calificaciones',exact:true}).click();await screenshot(m.page,`semestre-${width}`)
   assert(await m.page.locator('#page').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await navigate(m.page,'Planificar',width);await m.page.locator('.bj-st').first().waitFor();await screenshot(m.page,`planificar-${width}`)
   assert(await m.page.locator('#page').evaluate(el=>el.scrollWidth<=el.clientWidth+1));await m.context.close()

@@ -13,7 +13,7 @@
       "destination": "/login.html"
     },
     {
-      "source": "/:page(inicio|mi-carrera|mi-semestre|planificar|asistente|grupos-de-estudio|mod-focus|recursos|buzon|buzon-aplicativo|buzon-docente|buzon-universidad|mi-perfil|mi-ia|preferencias|administracion)",
+      "source": "/:page(inicio|mi-carrera|mi-semestre|organizacion-calificaciones|organizacion-cursos|planificar|asistente|grupos-de-estudio|mod-focus|recursos|buzon|buzon-aplicativo|buzon-docente|buzon-universidad|mi-perfil|mi-ia|preferencias|administracion)",
       "destination": "/pagina.html"
     },
     {

@@ -135,7 +135,7 @@ function enhance(){
 new MutationObserver(enhance).observe($("#page"),{childList:true});enhance();
 
 function cmds(){var e=E(),a=[];if(!e)return a;
-(e.nav_items||[]).forEach(function(it){a.push({l:it.n,h:"Sección",i:it.i,f:function(){e.nav(it.n)}});(it.kids||[]).forEach(function(k){a.push({l:k[0],h:it.n,i:k[1],f:function(){e.nav(k[0],it.n)}})})});
+(e.nav_items||[]).forEach(function(it){a.push({l:it.label||it.n,h:"Sección",i:it.i,f:function(){e.nav(it.n)}});(it.kids||[]).forEach(function(k){a.push({l:k[2]||k[0],h:it.label||it.n,i:k[1],f:function(){e.nav(k[0],it.n)}})})});
 [["graficos","Gráficos","trend"],["ponderado","Ponderados","cap"],["stats","Estadísticas","listc"],["logros","Logros","sparkles"],["historia","Historia","clock"]].forEach(function(t){a.push({l:"Ver "+t[1].toLowerCase(),h:"Inicio",i:t[2],f:function(){board.reveal("panel");e.nav("Inicio");var b=document.getElementById("h-tab-"+t[0]);b&&b.click()}})});
 a.push({l:"Ver mis calificaciones",h:"Inicio",i:"cap",f:function(){goN("notas")}},{l:"Diagnóstico: ¿qué nota necesito para aprobar?",h:"Inicio",i:"target",f:function(){goN("diag")}},{l:"Nuevo evento en el calendario",h:"Acción",i:"plus",f:newEv},{l:"Iniciar sesión de estudio",h:"Mod Focus",i:"target",f:function(){e.nav("Mod Focus")}},{l:"Cambiar tema claro u oscuro",h:"Acción",i:"sparkles",f:function(){var b=$('#menu .tgb[aria-checked="false"]');b&&b.click()}},{l:"Restablecer el orden de Inicio",h:"Acción",i:"home",f:function(){resetOrder(false)}});
 try{e.courses().forEach(function(c){a.push({c:1,l:c.n,h:"Curso · ciclo "+c.c,i:"library",f:function(){e.nav("Mi carrera")}})})}catch(x){}return a}
