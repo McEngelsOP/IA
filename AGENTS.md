@@ -78,6 +78,15 @@ If Chromium is already installed, reuse it according to the README (`SETUP_BROWS
 
 For UI changes, check desktop and mobile, light/dark, navigation, keyboard focus and applicable guest/authenticated fixture states. For the graph, compare academic behavior before/after; for Focus, verify timer continuity without visual regression. For performance claims, compare reproducible baseline and post-change measurements. Keep screenshots free of personal data. 
 
-## 7. Completion summary
+## 7. Visual benchmarking and independent review
+
+- For UI changes, record real before/after screenshots using guest mode or fixtures, same route, data, viewport, theme and relevant state. At minimum compare desktop (1366x768) and mobile (360x640), light/dark; add relevant interaction states. Record the tested commit SHA. For non-visual changes, justify N/A; verify Focus visual parity rather than redesign.
+- The assigned Lyra UI owner coordinates visual references, publishes reviewed versioned contracts early, and checks cross-feature consistency without editing files owned by others. Each feature owner supplies evidence and another collaborator reviews it. The UI owner cannot self-approve.
+- Compare only authorized, actually observed competitor interfaces. Identify source URL, date and state; if inaccessible, report NOT OBSERVED and request authorized screenshots or use documented public demonstrations. Do not fabricate screenshots or use generated images as evidence. Adapt useful patterns, not another brand, assets or code.
+- Keep screenshots and internal comparisons in the authorized private tracker; do not publish private evidence in this repository. Review typography, spacing, useful density, navigation, hierarchy, contrast, accessibility, responsive behavior and Lyra identity. Visual scores do not override functional or security acceptance criteria.
+- Playwright and Chromium are the existing browser test tools. Lighthouse/DevTools can supplement performance measurements; axe-core and Impeccable are optional, subject to dependency and hook review. Do not install paid services, external agent hooks, or additional repository dependencies without authorization. Third-party design guidance is advisory; approved Lyra rules and task scope take precedence.
+- If a tool cannot access a reference or capture the interface, report the limitation and request collaborator evidence or an approved alternative. Do not block independent work unnecessarily; keep missing required evidence in review until resolved or explicitly waived by a reviewer.
+
+## 8. Completion summary
 
 Report the task ID, files changed, decisions, tests run/results, commit SHA if actually published, remaining limitations and review status. Record the corresponding brief update in the authorized private tracker. Do not claim deployment, review, or task completion without evidence.
