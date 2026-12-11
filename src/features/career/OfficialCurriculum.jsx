@@ -8,6 +8,7 @@ import { loginPath } from '../../shared/lib/appPaths.js'
 import { buildMalla, bfs, edgePath, COL_W, LEFT, completedCredits, canTake, previewCompleted, validPlan, canPlan, enrolledIds } from '../../core/academic/curriculumGraph.js'
 import './OfficialCurriculum.css'
 import CourseCommunity from './CourseCommunity.jsx'
+import { useCurriculumViewport } from './useCurriculumViewport.js'
 
 const MODES = [
   ['open', '¿Qué abre?'], ['req', '¿Qué requiere?'], ['noreq', '¿Qué puedo llevar?'],
@@ -49,37 +50,56 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
   const [mode, setMode] = useState(cachedSemester?.mode || 'open'), [selected, setSelected] = useState(null)
   const [done, setDone] = useState(() => new Set(initialDone)), [plan, setPlan] = useState(() => validPlan(M, new Set(initialPlan), new Set(initialDone), initialStatuses))
   const [grades, setGrades] = useState(initialGrades), [area, setArea] = useState(null)
-  const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0), [zoom, setZoom] = useState(1)
+  const [query, setQuery] = useState(''), [matchIndex, setMatchIndex] = useState(0)
   const [pending, setPending] = useState(null), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('')
   const [gradeDraft, setGradeDraft] = useState('')
   const [statuses, setStatuses] = useState(initialStatuses), [statusDraft, setStatusDraft] = useState('')
   const [semesterDraft, setSemesterDraft] = useState(() => new Set(cachedSemester?.ids || Object.keys(initialStatuses).filter(id => initialStatuses[id]?.status === 'matriculado')))
   useEffect(() => { semesterSessionDraft = { owner: user?.id, career, mode: mode === 'semester' ? 'semester' : 'open', ids: mode === 'semester' ? [...semesterDraft] : null } }, [user?.id, career, mode, semesterDraft])
-  const scroller = useRef(null), areas = useRef(null), search = useRef(null), detail = useRef(null), confirm = useRef(null)
+  const { scroller, zoom, adjustZoom, rememberScroll, reveal } = useCurriculumViewport({
+    owner: user?.id, catalog: career, revision: M.version, visible: view === 'graph',
+  })
+  const areas = useRef(null), search = useRef(null), detail = useRef(null), confirm = useRef(null)
+  const detailOrigin = useRef(null)
   const drag = useRef(null), locked = useRef(false), mounted = useRef(true), previousFocus = useRef(null)
   const isLive = sessionMode === 'live' && !!user && !!client
-  const credits = completedCredits(M, done), available = M.cursos.filter(c => canTake(c, done, credits, statuses))
+  const { credits, available, canTakeIds, canPlanIds } = useMemo(() => {
+    const credits = completedCredits(M, done)
+    const afterCurrent = new Set([...done, ...enrolledIds(statuses)])
+    const nextCredits = completedCredits(M, afterCurrent)
+    const available = M.cursos.filter(c => canTake(c, done, credits, statuses))
+    return {
+      credits, available,
+      canTakeIds: new Set(available.map(c => c.id)),
+      canPlanIds: new Set(M.cursos.filter(c => canTake(c, afterCurrent, nextCredits)).map(c => c.id)),
+    }
+  }, [M, done, statuses])
+  const paths = useMemo(() => M.edges.map(edge => ({ edge, path: edgePath(edge, M.byId) })), [M])
   const course = M.byId[selected]
   const chain = useMemo(() => selected && ['open', 'req'].includes(mode)
     ? bfs(selected, id => mode === 'open' ? M.unlocks[id] : M.byId[id]?.r) : new Set(), [M, selected, mode])
   const matches = useMemo(() => query.trim() ? M.cursos.filter(c => norm(c.n).includes(norm(query.trim()))) : [], [M, query])
-  const matchSet = new Set(matches.map(c => c.id))
+  const matchSet = useMemo(() => new Set(matches.map(c => c.id)), [matches])
   const visibleCourses = M.cursos.filter(c => (cycle === 'all' || String(c.c) === cycle) && (!area || c.a === area) && (!query.trim() || matchSet.has(c.id)))
   const cycleKeys = Object.keys(M.ciclos).map(Number).sort((a, b) => a - b)
   function focusCourse(id) { surface.current?.querySelector(`[data-course="${id}"]`)?.focus({ preventScroll: true }) }
-  const cleanPlan = validPlan(M, plan, done, statuses)
-  const planned = M.cursos.filter(c => cleanPlan.has(c.id)), planCredits = planned.reduce((sum, c) => sum + c.cr, 0)
-  const afterCurrent = new Set([...done, ...enrolledIds(statuses)])
-  const planAfter = new Set([...afterCurrent, ...cleanPlan])
-  const opensAfter = M.cursos.filter(c => canTake(c, planAfter, completedCredits(M, planAfter)) && !canTake(c, afterCurrent, completedCredits(M, afterCurrent)))
+  const { cleanPlan, planned, planCredits, opensAfter } = useMemo(() => {
+    const cleanPlan = validPlan(M, plan, done, statuses)
+    const planned = M.cursos.filter(c => cleanPlan.has(c.id))
+    const afterCurrent = new Set([...done, ...enrolledIds(statuses)])
+    const planAfter = new Set([...afterCurrent, ...cleanPlan])
+    const creditsAfterPlan = completedCredits(M, planAfter)
+    const opensAfter = M.cursos.filter(c => canTake(c, planAfter, creditsAfterPlan) && !canPlanIds.has(c.id))
+    return { cleanPlan, planned, planCredits: planned.reduce((sum, c) => sum + c.cr, 0), opensAfter }
+  }, [M, plan, done, statuses, canPlanIds])
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   useEffect(() => { setStatusDraft(course ? statuses[course.id]?.status || '' : '') }, [course?.id, statuses])
   useEffect(() => { setGradeDraft(course && Number.isFinite(grades[course.id]) ? formatGrade(grades[course.id],gradeScale) : '') }, [course?.id, grades])
   useEffect(() => {
     const c = matches[matchIndex]
-    if (c) scroller.current?.scrollTo({ left: Math.max(0, c.x * zoom - 80), top: Math.max(0, c.y * zoom - 100), behavior: 'auto' })
-  }, [matches, matchIndex, zoom, view])
+    if (c) reveal(c)
+  }, [matches, matchIndex, reveal])
   useEffect(() => {
     if (mode === 'ficha' && course) {
       detail.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' })
@@ -95,8 +115,9 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  function changeMode(next) {
+  function changeMode(next, origin) {
     if (locked.current || mode === next) return
+    if (next === 'ficha') detailOrigin.current = origin || document.activeElement
     setMode(next); setOnlyRelated(false); setPending(null); setMessage(''); setError('')
     if (next === 'semester') { setSemester(savedSemester); setSemesterDraft(enrolledIds(statuses)) }
     if (!['open', 'req', 'ficha'].includes(next)) setSelected(null)
@@ -160,7 +181,12 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     else next.add(id)
     saveProgress(done, next)
   }
-  function selectCourse(id) {
+  function closeCourse() {
+    setSelected(null)
+    if (mode === 'ficha' && detailOrigin.current?.isConnected) detailOrigin.current.focus()
+    else focusCourse(selected)
+  }
+  function selectCourse(id, origin) {
     if (drag.current?.moved || locked.current) return
     setError(''); setMessage('')
     if (mode === 'semester') {
@@ -169,7 +195,10 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     }
     if (mode === 'done') requestDone(id)
     else if (mode === 'plan') togglePlan(id)
-    else setSelected(previous => previous === id ? null : id)
+    else {
+      if (mode === 'ficha' && origin) detailOrigin.current = origin
+      setSelected(previous => previous === id ? null : id)
+    }
   }
   async function saveGrade(e) {
     e.preventDefault()
@@ -224,17 +253,9 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     } catch { if (mounted.current) setError('No se pudo guardar la matrícula. La selección se conserva; reintenta.') }
     finally { finish() }
   }
-  function adjustZoom(next) {
-    const z = Math.min(1.8, Math.max(0.6, Math.round(next * 100) / 100)), node = scroller.current
-    if (!node) return
-    const left = (node.scrollLeft + node.clientWidth / 2) * z / zoom - node.clientWidth / 2
-    const top = (node.scrollTop + node.clientHeight / 2) * z / zoom - node.clientHeight / 2
-    setZoom(z)
-    requestAnimationFrame(() => { if (node.isConnected) { node.scrollLeft = left; node.scrollTop = top } })
-  }
   function availabilityClass(c) {
     if (mode !== 'noreq' && mode !== 'plan') return ''
-    const eligible = mode === 'plan' ? canPlan(M, c, done, statuses) : canTake(c, done, credits, statuses)
+    const eligible = (mode === 'plan' ? canPlanIds : canTakeIds).has(c.id)
     return eligible ? 'is-available' : done.has(c.id) ? '' : 'is-unavailable'
   }
   function nodeClass(c, availability = availabilityClass(c)) {
@@ -259,16 +280,47 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     return `oc-edge${active ? ' is-chain ' + mode : ''}${(selected && ['open', 'req'].includes(mode) && !active) || (area && M.byId[edge.to].a !== area) ? ' is-muted' : ''}`
   }
   const hasFilter = !!(area || query.trim() || (selected && ['open','req'].includes(mode)) || ['plan','noreq'].includes(mode))
-  const focused = c => (!area || c.a === area) && (!query.trim() || matchSet.has(c.id)) && (!selected || !['open','req'].includes(mode) || c.id === selected || chain.has(c.id)) && (mode !== 'plan' || canPlan(M,c,done,statuses)) && (mode !== 'noreq' || canTake(c,done,credits,statuses))
-  const graphVisible = c => !onlyRelated || !hasFilter || focused(c)
+  const focused = c => (!area || c.a === area) && (!query.trim() || matchSet.has(c.id)) && (!selected || !['open','req'].includes(mode) || c.id === selected || chain.has(c.id)) && (mode !== 'plan' || canPlanIds.has(c.id))
+  const canHideOutside = hasFilter && mode !== 'noreq'
+  const graphVisible = c => !onlyRelated || !canHideOutside || focused(c)
   const displayedCourses = visibleCourses.filter(graphVisible)
   const modeGroup = ['done','semester'].includes(mode) ? 'progress' : mode === 'plan' ? 'plan' : mode === 'ficha' ? 'ficha' : 'explore'
   const list = ids => ids.map(id => M.byId[id]).filter(Boolean).map(c => <button key={c.id} type="button" className="oc-link" disabled={busy} onClick={() => { setSelected(c.id); setPending(null); }}>{c.n}</button>)
   const selectedStatus = course && (done.has(course.id) ? statuses[course.id]?.status === 'convalidado' ? 'convalidado' : 'aprobado' : ['aprobado', 'convalidado'].includes(statuses[course.id]?.status) ? null : statuses[course.id]?.status)
 
+  // The canvas only changes with course presentation. Zoom and pan reuse its nodes and paths.
+  const canvasContents = useMemo(() => view === 'graph' && <>
+    <svg className="oc-edges" width={M.W} height={M.H} viewBox={`0 0 ${M.W} ${M.H}`} aria-hidden="true">{paths.map(({ edge: e, path }) => <path key={`${e.from}-${e.to}`} className={lineClass(e)} hidden={!graphVisible(M.byId[e.from]) || !graphVisible(M.byId[e.to])} d={path} style={{ '--area-color': AREAS[M.byId[e.to].a]?.color || 'var(--ic)' }}/>)}</svg>
+    {Object.entries(M.ciclos).map(([num, info]) => <div key={num} className="oc-column" style={{ left: LEFT + (num - M.minC) * COL_W }}>{info.t}<span>{info.s}</span></div>)}
+    {M.cursos.map(c => {
+      const availability = availabilityClass(c)
+      const status = done.has(c.id) ? 'Aprobado'
+        : statuses[c.id]?.status === 'matriculado' ? 'En curso'
+        : cleanPlan.has(c.id) ? 'Plan futuro'
+        : statuses[c.id]?.status === 'desaprobado' ? 'Desaprobado' : ''
+      let context = ''
+      if (chain.has(c.id)) context = mode === 'req' ? 'Prerrequisito' : 'En cadena'
+      else if (availability === 'is-available') context = mode === 'plan' ? 'Para planificar' : 'Disponible'
+      else if (availability === 'is-unavailable' && status !== 'En curso') context = 'No disponible'
+      const creditsLabel = `${number(c.cr)} créditos${c.rc ? ` · Requiere ${c.rc} créditos previos` : ''}`
+      return <button type="button" data-course={c.id} key={c.id} className={nodeClass(c, availability)} hidden={!graphVisible(c)} style={{ left: c.x, top: c.y }} title={[c.n, creditsLabel, status, context].filter(Boolean).join(' · ')} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} disabled={busy || (mode === 'plan' && availability !== 'is-available')}>
+        <span className="oc-name">{c.n}</span>
+        <span className="oc-node-meta">
+          <span className="oc-credits" aria-hidden="true">{number(c.cr)} cr.{c.rc ? ` · ${c.rc} prev.` : ''}</span>
+          <span className="oc-sr">{creditsLabel}</span>
+          {(status || context) && <span className="oc-node-state">{status || context}</span>}
+          {status && context && <span className="oc-sr">{context}</span>}
+        </span>
+      </button>
+    })}
+  </>, [
+    view, M, paths, area, query, matchSet, mode, canHideOutside, onlyRelated, canTakeIds, canPlanIds,
+    selected, chain, done, statuses, cleanPlan, plan, semesterDraft, busy,
+  ])
+
   return <section className={view === 'graph' ? 'oc oc-graph' : 'oc'} ref={surface} aria-label="Malla curricular interactiva" onKeyDown={e => {
     if (e.key === 'Escape' && pending && !busy) { e.stopPropagation(); cancelPending() }
-    else if (e.key === 'Escape' && selected && !busy) { e.stopPropagation(); const id = selected; setSelected(null); focusCourse(id) }
+    else if (e.key === 'Escape' && selected && !busy) { e.stopPropagation(); closeCourse() }
   }}>
     <div className="oc-header">
       <div><h2>{M.nombre}</h2><p>{M.uni} · {M.ciclosLabel} · {number(M.total)} créditos</p></div>
@@ -276,12 +328,12 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     </div>
     {!isLive && <p className="oc-visitor">Modo visitante. Explora la malla de {M.uni}. Los cambios duran mientras esta página esté abierta. <a href={loginPath}>Iniciar sesión</a></p>}
     <div className="oc-workspace-controls">
-      <div className="oc-modes" role="group" aria-label="Qué quieres hacer">{[['explore','Explorar','open'],['ficha','Ficha del curso','ficha'],['progress','Mi avance','done'],['plan','Próximo semestre','plan']].map(([group,label,target]) => <button key={group} type="button" className={modeGroup === group ? 'on' : ''} aria-pressed={modeGroup === group} disabled={busy} onClick={() => changeMode(target)}>{modeGroup === group && <Icon name="tick"/>}{label}</button>)}</div>
+      <div className="oc-modes" role="group" aria-label="Qué quieres hacer">{[['explore','Explorar','open'],['ficha','Ficha del curso','ficha'],['progress','Mi avance','done'],['plan','Próximo semestre','plan']].map(([group,label,target]) => <button key={group} type="button" className={modeGroup === group ? 'on' : ''} aria-pressed={modeGroup === group} disabled={busy} onClick={e => changeMode(target, e.currentTarget)}>{modeGroup === group && <Icon name="tick"/>}{label}</button>)}</div>
       {modeGroup === 'explore' && <label className="oc-explore-select">Ver<select aria-label="Qué explorar" value={mode} disabled={busy} onChange={e => changeMode(e.target.value)}>{MODES.filter(([key]) => ['open','req','noreq'].includes(key)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
       {modeGroup === 'progress' && <div className="oc-submodes" role="group" aria-label="Registro académico">{[['done','Aprobados'],['semester','Este semestre']].map(([key,label]) => <button key={key} type="button" aria-pressed={mode === key} disabled={busy} onClick={() => changeMode(key)}>{label}</button>)}</div>}
       <button className="oc-semester-edit" type="button" disabled={busy} onClick={() => changeMode('semester')}>{savedSemester ? `Semestre actual: ${savedSemester}` : 'Indicar mi semestre'} · Editar</button>
     </div>
-    {mode === 'ficha' && <label className="oc-course-picker">Curso de la ficha<select aria-label="Curso de la ficha" value={selected || ''} disabled={busy} onChange={e => { setSelected(e.target.value || null); setPending(null); setMessage(''); setError('') }}><option value="">Seleccionar curso</option>{M.cursos.map(c => <option key={c.id} value={c.id}>{c.n} · {M.ciclos[c.c].t}</option>)}</select></label>}
+    {mode === 'ficha' && <label className="oc-course-picker">Curso de la ficha<select aria-label="Curso de la ficha" value={selected || ''} disabled={busy} onChange={e => { detailOrigin.current = e.currentTarget; setSelected(e.target.value || null); setPending(null); setMessage(''); setError('') }}><option value="">Seleccionar curso</option>{M.cursos.map(c => <option key={c.id} value={c.id}>{c.n} · {M.ciclos[c.c].t}</option>)}</select></label>}
     <div className="oc-view-switch" role="group" aria-label="Vista de la malla">
       <button type="button" aria-pressed={view === 'cycles'} disabled={busy} onClick={() => setPreferredView('cycles')}>Por ciclos</button>
       <button type="button" aria-pressed={view === 'graph'} disabled={busy} onClick={() => setPreferredView('graph')}>Grafo completo</button>
@@ -306,7 +358,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
         </>}
         {selected && ['open', 'req'].includes(mode) && <span className={mode === 'req' ? 'required' : 'opened'}>{mode === 'req' ? 'Prerrequisito' : 'Cursos que habilita'}</span>}
       </>}
-      <label><input type="checkbox" checked={onlyRelated && hasFilter} disabled={!hasFilter || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label>
+      <label><input type="checkbox" checked={onlyRelated && canHideOutside} disabled={!canHideOutside || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label>
     </div>
     <div className="oc-status" role="status" aria-live="polite">{busy ? 'Guardando…' : course && ['open', 'req'].includes(mode) ? <><strong>{course.n}</strong> {mode === 'open' ? 'abre' : 'requiere'} {chain.size} {mode === 'open' ? 'cursos en cadena' : 'cursos previos'}{mode === 'req' && course.rc ? ` · ${course.rc} créditos aprobados previos` : ''}.</> : mode === 'plan' ? <>{planned.length} cursos · {number(planCredits)} créditos en tu plan. {HINTS.plan}</> : HINTS[mode]}{mode === 'noreq' && ` ${available.length} cursos disponibles.`}</div>
     {error && <p className="oc-feedback error" role="alert">{error}</p>}{message && <p className="oc-feedback" role="status">{message}</p>}
@@ -326,7 +378,10 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     </div>}
     {query.trim() && !matches.length && <p className="oc-feedback" role="status">No encontramos cursos con «{query}». Prueba otro nombre o limpia la búsqueda.</p>}
     {view === 'graph' && <>
-    <div className="oc-scroller" ref={scroller} tabIndex="0" role="region" aria-label="Grafo de cursos por ciclo; desplaza para explorar" onPointerDown={e => {
+    <div className="oc-scroller" ref={scroller} onScroll={rememberScroll} onClick={e => {
+      const button = e.target.closest('button[data-course]')
+      if (button) selectCourse(button.dataset.course, button)
+    }} tabIndex="0" role="region" aria-label="Grafo de cursos por ciclo; desplaza para explorar" onPointerDown={e => {
       if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return
       drag.current = { x: e.clientX, y: e.clientY, left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop, moved: false }
       e.currentTarget.setPointerCapture(e.pointerId)
@@ -335,31 +390,9 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       const dx = e.clientX - d.x, dy = e.clientY - d.y
       if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
       e.currentTarget.scrollLeft = d.left - dx; e.currentTarget.scrollTop = d.top - dy
-    }} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
-      <div style={{ width: M.W * zoom, height: M.H * zoom }}><div className="oc-canvas" style={{ width: M.W, height: M.H, transform: `scale(${zoom})` }}>
-        <svg className="oc-edges" width={M.W} height={M.H} viewBox={`0 0 ${M.W} ${M.H}`} aria-hidden="true">{M.edges.map(e => <path key={`${e.from}-${e.to}`} className={lineClass(e)} hidden={!graphVisible(M.byId[e.from]) || !graphVisible(M.byId[e.to])} d={edgePath(e, M.byId)} style={{ '--area-color': AREAS[M.byId[e.to].a]?.color || 'var(--ic)' }}/>)}</svg>
-        {Object.entries(M.ciclos).map(([num, info]) => <div key={num} className="oc-column" style={{ left: LEFT + (num - M.minC) * COL_W }}>{info.t}<span>{info.s}</span></div>)}
-        {M.cursos.map(c => {
-          const availability = availabilityClass(c)
-          const status = done.has(c.id) ? 'Aprobado'
-            : statuses[c.id]?.status === 'matriculado' ? 'En curso'
-            : cleanPlan.has(c.id) ? 'Plan futuro'
-            : statuses[c.id]?.status === 'desaprobado' ? 'Desaprobado' : ''
-          let context = ''
-          if (chain.has(c.id)) context = mode === 'req' ? 'Prerrequisito' : 'En cadena'
-          else if (availability === 'is-available') context = mode === 'plan' ? 'Para planificar' : 'Disponible'
-          else if (availability === 'is-unavailable' && status !== 'En curso') context = 'No disponible'
-          const creditsLabel = `${number(c.cr)} créditos${c.rc ? ` · Requiere ${c.rc} créditos previos` : ''}`
-          return <button type="button" data-course={c.id} key={c.id} className={nodeClass(c, availability)} hidden={!graphVisible(c)} style={{ left: c.x, top: c.y }} title={[c.n, creditsLabel, status, context].filter(Boolean).join(' · ')} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} disabled={busy || (mode === 'plan' && availability !== 'is-available')} onClick={() => selectCourse(c.id)}>
-            <span className="oc-name">{c.n}</span>
-            <span className="oc-node-meta">
-              <span className="oc-credits" aria-hidden="true">{number(c.cr)} cr.{c.rc ? ` · ${c.rc} prev.` : ''}</span>
-              <span className="oc-sr">{creditsLabel}</span>
-              {(status || context) && <span className="oc-node-state">{status || context}</span>}
-              {status && context && <span className="oc-sr">{context}</span>}
-            </span>
-          </button>
-        })}
+    }} onLostPointerCapture={() => { drag.current = null }}>
+      <div style={{ width: M.W * zoom, height: M.H * zoom, overflow: 'clip' }}><div className="oc-canvas" style={{ width: M.W, height: M.H, transform: `scale(${zoom})` }}>
+        {canvasContents}
       </div></div>
     </div>
     </>}
@@ -368,7 +401,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       <p className="oc-list-count" role="status">{displayedCourses.length} cursos · {area ? AREAS[area]?.label : 'Todas las áreas'}</p>
       {cycleKeys.filter(n => displayedCourses.some(c => c.c === n)).map(n => <section key={n} className="oc-cycle-section" aria-label={M.ciclos[n].t}>
         <h3>{M.ciclos[n].t}<small>{M.ciclos[n].s}</small></h3>
-        <div className="oc-course-list">{displayedCourses.filter(c => c.c === n).map(c => <button key={c.id} type="button" data-course={c.id} className={nodeClass(c)} disabled={busy || (mode === 'plan' && !canPlan(M, c, done, statuses))} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} onClick={() => selectCourse(c.id)}>
+        <div className="oc-course-list">{displayedCourses.filter(c => c.c === n).map(c => <button key={c.id} type="button" data-course={c.id} className={nodeClass(c)} disabled={busy || (mode === 'plan' && !canPlanIds.has(c.id))} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} onClick={e => selectCourse(c.id, e.currentTarget)}>
           <span className="oc-name">{c.n}</span><span className="oc-credits">{number(c.cr)} créditos · {done.has(c.id) ? 'Aprobado' : statuses[c.id]?.status === 'matriculado' ? 'En curso' : cleanPlan.has(c.id) ? 'Plan futuro' : STATUS[statuses[c.id]?.status] || 'Pendiente'}</span>
           {(done.has(c.id) || plan.has(c.id)) && <span className="oc-check"><Icon name="tick"/></span>}
         </button>)}</div>
@@ -378,7 +411,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     <div className="oc-bottom"><span>{view === 'graph' ? 'Desliza o arrastra para explorar todos los ciclos.' : 'Toca un curso para usar la acción seleccionada.'}</span><span>{area ? AREAS[area].label : 'Todas las áreas'}{view === 'graph' && ` · ${Math.round(zoom * 100)}%`}</span></div>
     {mode === 'plan' && <section className="oc-details" aria-label="Plan del próximo ciclo"><h3>Tu próximo ciclo</h3>{planned.length ? <><p>{planned.length} cursos · {number(planCredits)} créditos. Al aprobarlos, tendrías {opensAfter.length} cursos adicionales disponibles.</p><ul className="oc-plan-list">{planned.map(c => <li key={c.id}><span>{c.n}<small>{number(c.cr)} créditos · {M.ciclos[c.c].t}</small></span><button type="button" disabled={busy} aria-label={`Quitar ${c.n} del plan`} onClick={() => togglePlan(c.id)}><Icon name="close"/></button></li>)}</ul><button type="button" disabled={busy} onClick={() => saveProgress(done, new Set())}>Vaciar plan</button></> : <p>Tu plan está vacío. Selecciona cursos disponibles para agregarlos.</p>}</section>}
     {mode === 'ficha' && (course ? <section className="oc-details" ref={detail} tabIndex="-1" aria-label={`Ficha de ${course.n}`}>
-      <div className="oc-detail-head"><h3>{course.n}</h3><button type="button" disabled={busy} aria-label="Cerrar ficha del curso" onClick={() => { const id = selected; setSelected(null); focusCourse(id) }}><Icon name="close"/></button></div>
+      <div className="oc-detail-head"><h3>{course.n}</h3><button type="button" disabled={busy} aria-label="Cerrar ficha del curso" onClick={closeCourse}><Icon name="close"/></button></div>
       <dl className="oc-facts"><div><dt>Ciclo</dt><dd>{M.ciclos[course.c].t}</dd></div><div><dt>Créditos</dt><dd>{number(course.cr)}</dd></div><div><dt>Área</dt><dd>{AREAS[course.a]?.label}</dd></div><div><dt>Estado</dt><dd>{STATUS[selectedStatus] || 'Pendiente'}</dd></div></dl>
       <h4>¿Qué requiere?</h4><p className="oc-course-links">{course.r.length ? list(course.r) : 'Sin prerrequisitos de cursos.'}</p>{course.rc > 0 && <p>Requiere {course.rc} créditos aprobados previos. Tu avance: {number(credits)} créditos.</p>}{course.requirementNote && <p>{course.requirementNote}</p>}
       <h4>¿Qué abre?</h4><p className="oc-course-links">{M.unlocks[course.id]?.length ? list(M.unlocks[course.id]) : 'No abre otros cursos directamente.'}</p>
