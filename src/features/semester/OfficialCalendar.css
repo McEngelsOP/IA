@@ -64,7 +64,6 @@
 .sc .sc-agenda-row{min-height:64px}.sc .sc-agenda-row b{font-size:15px;line-height:1.4}.sc .sc-agenda-row small{font-size:13px;line-height:1.5}
 @media(max-width:860px){
  #app .sc .cw{grid-template-columns:minmax(0,1fr);gap:14px}
- #app .sc.sc-editing .cside{order:-1}
  #app .sc .ch{gap:10px;flex-wrap:wrap}
  #app .sc .ch .nv{width:100%;gap:8px}
  #app .sc .cl{font-size:16px;line-height:1.4;min-width:0;text-wrap:balance}
@@ -115,3 +114,51 @@
 .sc-text-tasks button:disabled{opacity:.6;cursor:wait}
 @media(max-width:860px){.sc-proposals{grid-template-columns:1fr}#app .sc-text-tasks input,#app .sc-text-tasks textarea,#app .sc-text-tasks select{font-size:16px;min-height:44px}#app .sc-text-tasks button{min-height:44px;white-space:normal}#app .sc-text-tasks .sc-actions{grid-template-columns:1fr}#app .sc-text-tasks .sc-check input{min-height:20px}}
 
+
+/* Routine calendar actions stay reachable without stacking two full cards. */
+.sc .sc-tool-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sc .sc-tool-strip > section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sc .sc-tool-strip > section > button {
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+}
+.sc .sc-tool-strip > section > p:empty { display: none; }
+.sc .sc-tool-strip > section:has(> button[aria-expanded="true"], > p[role="alert"], > p[role="status"]:not(:empty)) {
+  grid-column: 1 / -1;
+  padding: 12px;
+  border: 1px solid var(--bar-b);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.sc .calendar-prevention { margin-top: 14px; }
+.sc .sc-task-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.sc .sc-task-heading .bt { margin: 0; }
+.sc .sc-task-range { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; }
+.sc .sc-task-range input { width: 18px; height: 18px; margin: 0; accent-color: var(--ic); }
+.sc .sc-task-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.sc .sc-task-list .sc-task { margin: 0; padding: 4px 0; border-bottom: 1px solid var(--bar-b); }
+.sc .sc-task time { display: block; margin-top: 2px; color: var(--sc-muted); font-size: 12px; }
+@media (max-width: 860px) {
+  #app .sc .sc-tool-strip > section > button { padding-inline: 8px; }
+  #app .sc .sc-task-panel > button { min-height: 44px; }
+}
+@container page (min-width: 901px) {
+  .sc .cw { grid-template-columns: 232px minmax(0, 1fr); }
+  .sc-view-week .wk { min-width: calc(48px + var(--n) * 96px); }
+}
+#page:has(.sc.sc-editing) { overflow-anchor: none; }
+.sc .sc-tool-strip > section:not(:has(> button[aria-expanded="true"], > p[role="alert"], > p[role="status"]:not(:empty))) { display: grid; }
