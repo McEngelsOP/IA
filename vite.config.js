@@ -43,7 +43,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    open: '/login'
+    open: false
   }
 })
 

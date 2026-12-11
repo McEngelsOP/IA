@@ -18,6 +18,8 @@ Grupos, Mod Focus, Recursos y Buzón están en Más herramientas. Arcade y las c
 
 ## Desarrollo y comprobaciones
 
+Para revisar apartados en `Pruebas`, usa Node.js 22 y ejecuta `npm ci` y `npm run demo -- --no-open`. Reutiliza ese servidor y una sola pestaña en `http://lyra-demo.localhost:5174/inicio` o abre directamente la ruta del apartado. El demo usa datos ficticios y sus enlaces de login llevan a Inicio. El puerto `5181` corresponde a las pruebas automatizadas del flujo normal. Si aparece el formulario durante una revisión visual, vuelve a la pestaña del demo y detén los reintentos.
+
 Requisitos: Node.js 20 o posterior y npm. El workspace raíz incluye el Worker de Geoduelo y usa un solo lockfile.
 
 ```bash

@@ -8,7 +8,7 @@ process.env.VITE_SUPABASE_ANON_KEY = 'fixture'
 const selected = process.argv.slice(2)
 const checks = selected.length ? selected : ['assistantLocal', 'esanWorkspace', 'courseCommunity', 'homeCompanion', 'initialSetup', 'webSession', 'sidebarMotion', 'systemComplete', 'universities']
 if (checks.some(name => !/^[a-zA-Z][\w-]*$/.test(name))) throw new Error('Nombre de prueba inválido')
-const server = await createServer({ root, server: { host: '127.0.0.1', port: 5181, strictPort: true } })
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 5181, strictPort: true, open: false } })
 await server.listen()
 try {
   for (const name of checks) {
