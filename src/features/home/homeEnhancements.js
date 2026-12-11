@@ -1,10 +1,12 @@
 import {createHomeBoard} from './homeBoard.js'
 import { GRADE_SCALES, parseGrade, formatGrade, evaluationResult } from '../../core/academic/grading.js';
+import { ORGANIZATION_PAGE } from '../../app/navigation.js';
 import './HomeEnhancements.css';
+import '../semester/SemesterGrades.css';
 let renderSemesterGrades;
 export function mountSemesterGrades(container){
  if(!container||!renderSemesterGrades)return;
- container.classList.add('notas');container.innerHTML=renderSemesterGrades();
+ container.classList.add('notas');container.innerHTML=renderSemesterGrades(true);
 }
 
 export function mountHomeEnhancements(api){
@@ -62,7 +64,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 window.__esanBrillo={get:function(){return{on:st.on,lv:st.lv}},set:function(o,remote){if(o&&"on"in o)st.on=!!o.on;if(o&&+o.lv>=10&&+o.lv<=100)st.lv=Math.round(+o.lv);apply();save(remote);var g=document.querySelector("#menu .gl");if(g){g.remove();ensure()}}}
 })();
  (function(){
-var DK="esan-diagnostico-v1",nv="notas",DEF=[["Evaluación continua",30],["Examen parcial",30],["Examen final",40]],MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],intro=true,pal,sel=0,list=[],prev;
+var DK="esan-diagnostico-v1",nv="notas",organizationGradesView="notas",DEF=[["Evaluación continua",30],["Examen parcial",30],["Examen final",40]],MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],intro=true,pal,sel=0,list=[],prev;
 var scale=function(){return api.scale||GRADE_SCALES.twenty},pass=function(){return scale().passing},gf=function(n){return formatGrade(n,scale())};
 var E=function(){return api},$=function(s,r){return(r||document).querySelector(s)},scoped=function(k){var a=E();return k+":"+(a&&a.x&&a.x.user&&a.x.user.id||"guest")};
 var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
@@ -163,12 +165,12 @@ function plan(D,id){return(D.p&&D.p[id])||DEF.map(function(r){return{n:r[0],w:r[
 function rowsOf(c){return[].map.call(c.querySelectorAll(".dr"),function(r){var s=r.querySelector(".ds").value;return{n:r.querySelector(".dn").value,w:Math.max(0,+r.querySelector(".dw").value||0),s:s===""?null:parseGrade(s,scale())}})}
 function calc(rows,T){var result=evaluationResult(rows,T,scale()),Wr=rows.filter(function(r){return r.s==null}).reduce(function(s,r){return s+ +r.w},0),o={W:100,Wr:Wr,n:rows.filter(function(r){return r.s==null}).length};
 if(result.kind==="invalid"){o.k="invalid";return o}if(result.kind==="final"){o.k="final";o.f=result.grade;return o}
-var need=result.needed;o.mx=scale().max;o.need=need;o.nd=Math.ceil(need*100-1e-9)/100;o.k=need<=scale().min?"safe":need>scale().max?"lost":"need";return o}
+var need=result.needed;o.mx=T+(scale().max-need)*Wr/100;o.need=need;o.nd=Math.ceil(need*100-1e-9)/100;o.k=need<=scale().min?"safe":need>scale().max?"lost":"need";return o}
 function resHTML(rows,T){var o=calc(rows,T),t=gf(T),wn=o.W&&Math.abs(o.W-100)>.01?'<small class="wn">Los pesos suman '+nf(o.W)+'%; deberían sumar 100%. Se calcula en proporción.</small>':"";
 if(o.k==="invalid")return"Revisa las notas y los pesos: deben sumar exactamente 100%.";
 if(o.k==="final")return'Nota final: <b>'+nf(o.f)+'</b> · '+(o.f>=T?"cumples tu objetivo de "+t:"no llegas a "+t)+wn;
-if(o.k==="safe")return'<b>Mínimo asegurado.</b> Aun con 0 en lo que falta ya llegas a '+t+'.'+wn;
-if(o.k==="lost")return'<b>Fuera de alcance.</b> Con '+gf(scale().max)+' en todo lo que falta llegarías a '+nf(o.mx)+', menos de '+t+'.'+wn;
+if(o.k==="safe")return'<b>Mínimo asegurado.</b> Aun con '+gf(scale().min)+' en lo que falta ya llegas a '+t+'.'+wn;
+if(o.k==="lost")return'<b>Fuera de alcance.</b> Con '+gf(scale().max)+' en todo lo que falta llegarías a '+gf(o.mx)+', menos de '+t+'.'+wn;
 var ratio=(o.nd-scale().min)/(scale().max-scale().min),lv=ratio<=.6?"Alcanzable":ratio<=.75?"Exigente":"Muy exigente";
 return'Necesitas promediar <b>'+nf(o.nd)+'</b> en el '+Math.round(o.Wr/o.W*100)+'% restante'+(o.n===1?" (la evaluación que te falta)":"")+'. <span class="h-muted">'+lv+'</span><div class="bar"><i style="width:'+Math.min(100,o.nd/scale().max*100)+'%"></i></div>'+wn}
 function rowsHTML(rows){return rows.map(function(r){return'<div class="dr"><input class="dn" value="'+esc(r.n)+'" aria-label="Nombre de la evaluación"><label><span>Peso %</span><input class="dw" type="number" min="0" max="100" step="5" value="'+(Number.isFinite(+r.w)?Math.max(0,Math.min(100,+r.w)):0)+'"></label><label><span>Nota</span><input class="ds" type="text" min="'+scale().min+'" max="'+scale().max+'" step="0.1" placeholder="—" value="'+(r.s==null?"":gf(r.s))+'"></label><button type="button" class="dx" data-cx="delev" aria-label="Quitar evaluación">×</button></div>'}).join("")}
@@ -182,19 +184,37 @@ if(!cs.length)return sum+'<p class="h-muted">Aún no hay notas registradas. Agr�
 return sum+cs.map(function(c,i){var L=by[c],gs=L.filter(function(r){return r.g!=null}).map(function(r){return r.g}),av=gs.length?nf(gs.reduce(function(a,b){return a+b},0)/gs.length):"";
 return'<details class="cy"'+(i===0?" open":"")+'><summary><span>Ciclo '+c+'</span><small>'+(av?"promedio "+av:"en curso")+'</small></summary>'+L.map(function(r){var right,bar="";
 if(r.g!=null){var no=r.g<pass();bar='<i class="'+(no?"no":"")+'" style="width:'+(r.g-scale().min)/(scale().max-scale().min)*100+'%"></i>';right='<span class="nv'+(no?" no":"")+'">'+gf(r.g)+'</span>'}
-else{var rw=D.p&&D.p[r.c.id],o=rw&&calc(rw,D.t||pass());right=o?'<span class="nv"><small>'+(o.k==="final"?"Final "+nf(o.f):o.k==="safe"?"Aprobado asegurado":o.k==="lost"?"Fuera de alcance":o.k==="need"?"Necesitas "+nf(o.nd):"En curso")+'</small></span>':'<button type="button" class="lnk" data-cx="todiag">Diagnosticar</button>'}
+else{var rw=D.p&&D.p[r.c.id],o=rw&&calc(rw,D.t??pass());right=o?'<span class="nv"><small>'+(o.k==="final"?"Final "+nf(o.f):o.k==="safe"?"Aprobado asegurado":o.k==="lost"?"Fuera de alcance":o.k==="need"?"Necesitas "+nf(o.nd):"En curso")+'</small></span>':'<button type="button" class="lnk" data-cx="todiag">Diagnosticar</button>'}
 return'<div class="nr"><div><b>'+esc(r.c.n)+'</b><small>'+nf(r.c.cr)+' créditos'+(r.a?" · en curso":"")+'</small></div><div class="nbar">'+bar+'</div>'+right+'</div>'}).join("")+'</details>'}).join("")}
-function notasHTML(){var e=E(),T=dget().t||pass(),d=e.data();
-return'<div class="rh"><h3 class="bt">'+e.icon("cap",18)+'Calificaciones</h3><div class="seg2"><button type="button" class="'+(nv==="notas"?"on":"")+'" data-cx="nv" data-v="notas">Mis notas</button><button type="button" class="'+(nv==="diag"?"on":"")+'" data-cx="nv" data-v="diag">Diagnóstico</button></div>'+(nv==="notas"?'<button type="button" class="lnk" data-cx="tab" data-t="ponderado">Editar notas</button>':"")+'</div>'+(nv==="diag"?diagHTML(d,T):misNotas(d,e.x,T))}
+function notasHTML(organization=false){
+ const e=E(),T=dget().t??pass(),d=e.data(organization?'all':undefined)
+ const view=organization?organizationGradesView:nv
+ const options=[['notas','Mis notas'],['diag','Diagnóstico']]
+ if(organization)options.push(['edit','Editar notas'])
+ const controls=options.map(([id,label])=>`<button type="button" class="${view===id?'on':''}" aria-pressed="${view===id}" data-cx="nv" data-v="${id}">${label}</button>`).join('')
+ const header=`<div class="rh"><h3 class="bt">${e.icon("cap",18)}Calificaciones</h3><div class="seg2" role="group" aria-label="Vista de calificaciones">${controls}</div>${!organization&&view==='notas'?'<button type="button" class="lnk" data-cx="tab" data-t="graficos">Editar notas</button>':''}</div>`
+ const active=d.active.length
+ const credits=d.active.reduce((sum,course)=>sum+course.cr,0)
+ const enrollment=organization?`<div class="org-grades-summary"><p>${active} ${active===1?'curso matriculado':'cursos matriculados'} · ${nf(credits)} créditos</p><button type="button" class="h-btn" data-cx="org-courses">Ver cursos actuales</button></div>`:''
+ const content=view==='edit'?e.gradeTable(d):view==='diag'?diagHTML(d,T):misNotas(d,e.x,T)
+ return header+enrollment+content
+}
 function goN(v){nv=v;board.reveal("notas");E().nav("Inicio");setTimeout(function(){var w=$('.hw[data-w="notas"]');w&&w.scrollIntoView({behavior:"smooth",block:"start"})},90)}
 renderSemesterGrades=notasHTML;
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cx]");if(!b)return;var k=b.dataset.cx,r=$(".notas");
-if(k==="nv"||k==="todiag"){nv=k==="nv"?b.dataset.v:"diag";if(r){r.innerHTML=notasHTML();var nb=$('[data-cx="nv"][data-v="'+nv+'"]',r);nb&&nb.focus({preventScroll:true})}}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cx]");if(!b)return;var k=b.dataset.cx,r=b.closest(".notas");
+if(k==="nv"||k==="todiag"){
+ if(!r)return;
+ const organization=r.id==="semester-grades",view=k==="nv"?b.dataset.v:"diag"
+ if(organization)organizationGradesView=view;else nv=view
+ r.innerHTML=notasHTML(organization)
+ $('[data-cx="nv"][data-v="'+view+'"]',r)?.focus({preventScroll:true})
+}
+else if(k==="org-courses"&&r?.id==="semester-grades"){E().nav("courses",ORGANIZATION_PAGE)}
 else if(k==="tab"){board.reveal("panel");if(!document.getElementById("h-tab-"+b.dataset.t))E().nav("Inicio");var t=document.getElementById("h-tab-"+b.dataset.t);t&&t.click()}
-else if(k==="addev"||k==="delev"){var c=b.closest(".dg"),rows=rowsOf(c);if(k==="addev")rows.push({n:"Evaluación",w:0,s:null});else rows.splice([].indexOf.call(c.querySelectorAll(".dr"),b.closest(".dr")),1);var d=dget();d.p=d.p||{};d.p[c.dataset.id]=rows;dset(d);c.querySelector(".dgr").innerHTML=rowsHTML(rows);c.querySelector(".dres").innerHTML=resHTML(rows,d.t||pass())}});
+else if(k==="addev"||k==="delev"){var c=b.closest(".dg"),rows=rowsOf(c);if(k==="addev")rows.push({n:"Evaluación",w:0,s:null});else rows.splice([].indexOf.call(c.querySelectorAll(".dr"),b.closest(".dr")),1);var d=dget();d.p=d.p||{};d.p[c.dataset.id]=rows;dset(d);c.querySelector(".dgr").innerHTML=rowsHTML(rows);c.querySelector(".dres").innerHTML=resHTML(rows,d.t??pass())}});
 document.addEventListener("input",function(e){var c=e.target.closest&&e.target.closest(".dg"),isT=e.target.id==="dg-t";if(!c&&!isT)return;var d=dget();
 if(isT){var v=parseGrade(e.target.value,scale());d.t=Number.isFinite(v)?v:pass();dset(d);[].forEach.call(document.querySelectorAll(".dg"),function(k){k.querySelector(".dres").innerHTML=resHTML(rowsOf(k),d.t)});return}
-var rows=rowsOf(c);d.p=d.p||{};d.p[c.dataset.id]=rows;dset(d);c.querySelector(".dres").innerHTML=resHTML(rows,d.t||pass())});
+var rows=rowsOf(c);d.p=d.p||{};d.p[c.dataset.id]=rows;dset(d);c.querySelector(".dres").innerHTML=resHTML(rows,d.t??pass())});
 setInterval(function(){var d=$(".hoy");if(!d||document.hidden||(d.closest(".hw")||d).contains(document.activeElement)||$(".hw.drag"))return;try{var n=hoyHTML();if(d.__h!==n){d.__h=n;d.innerHTML=n;board.refresh("hoy")}}catch(x){}},60000)
 
  })();

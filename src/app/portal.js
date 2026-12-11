@@ -85,7 +85,7 @@ function homeCounts(courses=homeCareer().cursos){
  const credits=items.filter(c=>c.cr>0).reduce((s,c)=>s+c.cr,0);
  return {items,credits,weighted:weightedGrade(items.map(c=>({grade:HOME.grades[c.id],credits:c.cr})),HOME_SCALE)};
 }
-function homeModel(){
+function homeModel(cycle=HOME.cycle){
  const career=homeCareer(),courses=career.cursos,all=homeCounts(),done=courses.filter(c=>HOME.done.has(c.id));
  const total=courses.reduce((s,c)=>s+c.cr,0),approvedCredits=done.reduce((s,c)=>s+c.cr,0);
  const cycles=Object.keys(career.ciclos).map(Number).sort((a,b)=>a-b);
@@ -95,7 +95,7 @@ function homeModel(){
  const median=grades.length?(grades.length%2?grades[Math.floor(grades.length/2)]:(grades[grades.length/2-1]+grades[grades.length/2])/2):null;
  const simple=grades.length?grades.reduce((a,b)=>a+b,0)/grades.length:null;
  const passed=grades.filter(g=>g>=HOME_PASS).length;
- const selected=courses.filter(c=>HOME.cycle==='all'||c.c===Number(HOME.cycle));
+ const selected=courses.filter(c=>cycle==='all'||c.c===Number(cycle));
  const eligible=selected.filter(c=>HOME.done.has(c.id)||HOME.statuses[c.id]?.status==='desaprobado');
  return {career,courses,total,approvedCredits,done,cycles,perCycle,active,...all,grades,median,simple,passed,eligible,selected:homeCounts(selected)};
 }
@@ -298,10 +298,13 @@ function homeGraphs(m){
  const items=m.selected.items,visible=items.slice(0,8),bins=homeBins(items),max=Math.max(1,...bins.map(b=>b.count));
  const bars=items.length?`<div class="h-bars" role="img" aria-label="Notas por curso, escala ${homeEsc(scaleLabel(HOME_SCALE))}">${visible.map(c=>`<div class="h-bar-row${HOME.grades[c.id]<HOME_PASS?' fail':''}"><span>${homeEsc(c.n)}</span><strong>${homeEsc(formatGrade(HOME.grades[c.id],HOME_SCALE))}</strong><div class="bar2"><i style="width:${(HOME.grades[c.id]-HOME_SCALE.min)/(HOME_SCALE.max-HOME_SCALE.min)*100}%"></i></div></div>`).join('')}</div><div class="h-chart-note"><i></i>Aprobado · desde ${homeEsc(formatGrade(HOME_PASS,HOME_SCALE))}<i class="h-fail-dot"></i>Desaprobado</div>${items.length>8?`<p class="h-foot">Se muestran 8 de ${items.length} cursos. La tabla incluye todos.</p>`:''}`:homeEmpty('Aún no hay notas','Registra las notas de tus cursos llevados o desaprobados en la tabla inferior.',false);
  const distribution=items.length?`<div class="h-distribution" role="img" aria-label="Distribución de notas: ${bins.map(b=>`${b.label}: ${b.count} cursos`).join('; ')}">${bins.map(b=>`<div class="h-bin"><b>${b.count}</b><i style="height:${b.count/max*115}px"></i><span>${b.label}</span></div>`).join('')}</div><p class="h-foot">${items.length} ${items.length===1?'nota registrada':'notas registradas'} · escala ${homeEsc(scaleLabel(HOME_SCALE))}</p>`:homeEmpty('Cada nota cuenta','La distribución aparecerá cuando registres tus primeras notas.',false);
+ return `<div class="h-grid"><section class="blk"><div class="h-section-head"><div><h3 class="bt">${svg('trend',18)}Notas por curso</h3><p class="h-muted">Tu rendimiento, curso a curso.</p></div>${homeCyclePicker(m)}</div>${bars}</section><section class="blk"><h3 class="bt">${svg('listc',18)}Distribución de notas</h3><p class="h-muted">Cómo se reparten tus resultados.</p>${distribution}</section>${homeGradeTable(m)}</div>`;
+}
+function homeGradeTable(m,cycle=HOME.cycle){
  const editing=HOME.mode==='live';
  const rows=m.eligible.map(c=>{const has=Number.isFinite(HOME.grades[c.id]),busy=HOME.saving.has(c.id),formId=`h-form-${c.id}`;
-  return `<tr><td>${homeEsc(c.n)}<small>${homeNum(c.cr,2).replace(/,00$/,'')} créditos · ${HOME.statuses[c.id]?.status==='desaprobado'?'Desaprobado':HOME.statuses[c.id]?.status==='convalidado'?'Convalidado':'Llevado'}</small><small id="h-feedback-${c.id}" role="status">${homeEsc(HOME.feedback[c.id]||'')}</small></td><td class="h-numeric">${c.c===0?'Pre':`C${c.c}`}</td><td><form class="h-grade" id="${formId}" data-home-grade="${c.id}"><input id="h-grade-${c.id}" name="grade" type="text" inputmode="decimal" maxlength="16" autocomplete="off" aria-label="Nota de ${homeEsc(c.n)}" aria-describedby="h-feedback-${c.id}" placeholder="—" value="${homeEsc(HOME.drafts[c.id]??(has?formatGrade(HOME.grades[c.id],HOME_SCALE):''))}"${!editing||busy?' disabled':''}><button class="h-save" type="submit" aria-label="Guardar nota de ${homeEsc(c.n)}" title="Guardar nota"${!editing||busy?' disabled':''}>${svg('tick',16)}</button></form></td></tr>`}).join('');
- return `<div class="h-grid"><section class="blk"><div class="h-section-head"><div><h3 class="bt">${svg('trend',18)}Notas por curso</h3><p class="h-muted">Tu rendimiento, curso a curso.</p></div>${homeCyclePicker(m)}</div>${bars}</section><section class="blk"><h3 class="bt">${svg('listc',18)}Distribución de notas</h3><p class="h-muted">Cómo se reparten tus resultados.</p>${distribution}</section><section class="blk h-wide"><h3 class="bt">${svg('cap',18)}Mis notas</h3><p class="h-muted">Guarda con el botón de cada curso. Deja el campo vacío para eliminar una nota.</p>${rows?`<div class="h-table-wrap"><table class="h-table"><caption class="h-muted" style="text-align:left;margin-bottom:8px">${HOME.cycle==='all'?'Todos los ciclos':HOME.cycle==='0'?'Pre-formación':`Ciclo ${HOME.cycle}`} · ${m.eligible.length} cursos llevados o desaprobados</caption><thead><tr><th scope="col">Curso</th><th scope="col">Ciclo</th><th scope="col">Nota · ${homeEsc(scaleLabel(HOME_SCALE))}</th></tr></thead><tbody>${rows}</tbody></table></div>`:homeEmpty('Sin cursos registrados en este ciclo','Marca tus cursos como llevados en tu malla o registra su estado académico en la ficha del curso. Después podrás ingresar sus notas aquí.',false)}</section></div>`;
+  return `<tr><td>${homeEsc(c.n)}<small>${homeNum(c.cr,2).replace(/,00$/,'')} créditos · ${HOME.statuses[c.id]?.status==='desaprobado'?'Desaprobado':HOME.statuses[c.id]?.status==='convalidado'?'Convalidado':'Llevado'}</small><small id="h-feedback-${c.id}" role="status">${homeEsc(HOME.feedback[c.id]||'')}</small></td><td class="h-numeric">${c.c===0?'Pre':`C${c.c}`}</td><td><form class="h-grade" id="${formId}" data-home-grade="${c.id}"><input id="h-grade-${c.id}" name="grade" type="text" inputmode="${HOME_SCALE.kind==='letters'?'text':'decimal'}" maxlength="16" autocomplete="off" aria-label="Nota de ${homeEsc(c.n)}" aria-describedby="h-feedback-${c.id}" placeholder="—" value="${homeEsc(HOME.drafts[c.id]??(has?formatGrade(HOME.grades[c.id],HOME_SCALE):''))}"${!editing||busy?' disabled':''}><button class="h-save" type="submit" aria-label="Guardar nota de ${homeEsc(c.n)}" title="Guardar nota"${!editing||busy?' disabled':''}>${svg('tick',16)}</button></form></td></tr>`}).join('');
+ return `<section class="blk h-wide"><h3 class="bt">${svg('cap',18)}Mis notas</h3><p class="h-muted">Guarda con el botón de cada curso. Deja el campo vacío para eliminar una nota.</p>${rows?`<div class="h-table-wrap"><table class="h-table"><caption class="h-muted" style="text-align:left;margin-bottom:8px">${cycle==='all'?'Todos los ciclos':cycle==='0'?'Pre-formación':`Ciclo ${cycle}`} · ${m.eligible.length} cursos llevados o desaprobados</caption><thead><tr><th scope="col">Curso</th><th scope="col">Ciclo</th><th scope="col">Nota · ${homeEsc(scaleLabel(HOME_SCALE))}</th></tr></thead><tbody>${rows}</tbody></table></div>`:homeEmpty('Sin cursos registrados en este ciclo','Marca tus cursos como llevados en tu malla o registra su estado académico en la ficha del curso. Después podrás ingresar sus notas aquí.',false)}</section>`;
 }
 function homeLine(points){
  if(!points.length)return homeEmpty('Tu evolución aparecerá aquí','Registra notas en tus ciclos para comparar los ponderados.',false);
@@ -340,9 +343,9 @@ function homeHistory(m){
  const timeline=items=>`<ol class="h-timeline">${items.map(e=>`<li class="h-event"><span class="h-event-icon">${svg(e.icon,16)}</span><div><h3>${homeEsc(e.title)}</h3><p>${homeEsc(e.detail)}</p>${e.date&&homeDate(e.date)?`<time datetime="${homeEsc(e.date)}">${homeDate(e.date)}</time>`:''}</div></li>`).join('')}</ol>`;
  return `<div class="h-grid"><section class="blk"><h3 class="bt">${svg('clock',18)}Tu historia académica</h3><p class="h-muted">Un recorrido por los ciclos y los hitos de tu malla.</p>${events.length?timeline(events):homeEmpty('Tu historia está por escribirse','Tus ciclos aparecerán cuando marques tus primeros cursos como llevados.',false)}<p class="h-foot">Ordenado por ciclo de la malla; no representa fechas de matrícula o aprobación.</p></section><section class="blk"><h3 class="bt">${svg('sparkles',18)}Momentos desbloqueados</h3><p class="h-muted">Tus logros, del más reciente al primero.</p>${achievements.length?timeline(achievements.map(([k,date])=>({icon:'sparkles',title:LOGROS[k].name,detail:LOGROS[k].desc,date}))):homeEmpty('Los primeros pasos también cuentan','Aquí aparecerán tus logros con la fecha en que los desbloqueaste.',false)}</section></div>`;
 }
-function homeEnrollment(m){
+function homeEnrollment(m,organization=false){
  const semester=SETUP.record?.preferences?.semester;
- return `<section class="blk h-enrollment"><h3 class="bt">${svg('cap',18)}Cursos del semestre actual${semester?' · semestre '+homeEsc(semester):''}</h3><p class="h-muted">${m.active.length} cursos · ${homeNum(m.active.reduce((sum,c)=>sum+c.cr,0),2)} créditos matriculados.</p>${m.active.length?`<ul class="h-enrollment-list">${m.active.map(c=>`<li><span>${homeEsc(c.n)}</span><small>${homeNum(c.cr)} créditos · ciclo ${c.c}</small></li>`).join('')}</ul>`:'<p>No tienes cursos matriculados. Actualiza el estado en Ficha del curso.</p>'}<button class="h-btn" data-a="hmalla">Actualizar matrícula</button></section>`;
+ return `<section class="blk h-enrollment"><h3 class="bt">${svg('cap',18)}Cursos del semestre actual${semester?' · semestre '+homeEsc(semester):''}</h3><p class="h-muted">${m.active.length} cursos · ${homeNum(m.active.reduce((sum,c)=>sum+c.cr,0),2)} créditos matriculados.</p>${m.active.length?`<ul class="h-enrollment-list">${m.active.map(c=>`<li><span>${homeEsc(c.n)}</span><small>${homeNum(c.cr)} créditos · ciclo ${c.c}</small></li>`).join('')}</ul>`:'<p>No tienes cursos matriculados. Actualiza el estado en Ficha del curso.</p>'}<button class="h-btn" data-a="hmalla">Actualizar matrícula</button>${organization?'<button class="h-btn" data-a="hgrades">Ver calificaciones</button>':''}</section>`;
 }
 function homeGreeting(){
  const hour=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hour12:false,timeZone:'America/Lima'}).format(new Date()))%24;
@@ -382,6 +385,7 @@ function homeTab(id){
 function homeAction(button){
  if(button.dataset.a==='hexport'){void exportAcademicRecord();return}
  if(button.dataset.a==='hmalla'){go('Mi carrera');return}
+ if(button.dataset.a==='hgrades'){go('grades',ORGANIZATION_PAGE);return}
  const action=button.dataset.a;
  if(action==='htab')homeTab(button.dataset.tab);
  else if(action==='hsetup')setupOpen();
@@ -466,7 +470,7 @@ function cal2(){
  if(!HOME.user)return '<section class="blk">'+homeEmpty('Tu calendario personal','Inicia sesión para guardar tus clases, eventos y tareas.')+'</section>';
  if(HOME.mode!=='live')return '<section class="blk">'+homeReady(homeModel())+'</section>';
  if(kid==='grades')return '<section class="blk" id="semester-grades"></section>';
- if(kid==='courses')return homeEnrollment(homeModel());
+ if(kid==='courses')return homeEnrollment(homeModel(),true);
  return '<div id="official-calendar" aria-busy="true"><p class="h-muted" role="status">Preparando tu calendario…</p></div>';
 }
 async function mountCalendar(){
@@ -1318,7 +1322,7 @@ mqM.addEventListener('change',()=>{setMenu(false);renderMobileDock();renderProfi
 renderMobileDock();
 
 systemRuntime=createSystemRuntime({client:homeClient,getUser:()=>HOME.user,getAgenda:()=>HOME_WIDGETS,apply:applySyncedPreferences});
-mountHomeEnhancements({closeMenu:()=>setMenu(false),get prefs(){return systemRuntime.sync},get scale(){return HOME_SCALE},nav_items:NAV,nav:go,icon:svg,courses:()=>homeCareer().cursos,data:homeModel,get st(){return HOME_WIDGETS},get x(){return HOME},get tab(){return HOME.tab}});
+mountHomeEnhancements({closeMenu:()=>setMenu(false),get prefs(){return systemRuntime.sync},get scale(){return HOME_SCALE},nav_items:NAV,nav:go,icon:svg,courses:()=>homeCareer().cursos,data:homeModel,gradeTable:m=>homeGradeTable(m,'all'),get st(){return HOME_WIDGETS},get x(){return HOME},get tab(){return HOME.tab}});
 mountHomeCompanion($('page'));
 homeInit();
 window.addEventListener('focus',()=>{if(HOME.mode==='profile'&&HOME.user&&!HOME.saving.size)homeLoad(HOME.user)});
