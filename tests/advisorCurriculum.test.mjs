@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
-const compiled=await build({entryPoints:[new URL('../supabase/functions/study-advisor/handler.ts',import.meta.url).pathname],bundle:true,platform:'node',format:'esm',write:false})
+const compiled=await build({entryPoints:[fileURLToPath(new URL('../supabase/functions/study-advisor/handler.ts',import.meta.url))],bundle:true,platform:'node',format:'esm',write:false})
 const {createAdvisorHandler}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'))
 const catalog=JSON.parse(readFileSync(new URL('../supabase/functions/study-advisor/catalog.json',import.meta.url)))
 let selectedPlan=[],selectedEnrolled=[]

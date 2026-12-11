@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { Miniflare } from 'miniflare'
 const origin = 'http://127.0.0.1:5173'
 export const ids = Array.from({ length: 8 }, (_, i) => `10000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`)
 export const capitals = JSON.parse(await fs.readFile(new URL('../src/capitals.json', import.meta.url)))
-const script = (await build({ entryPoints: [new URL('../src/index.js', import.meta.url).pathname], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' })).outputFiles[0].text
+const script = (await build({ entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' })).outputFiles[0].text
 export async function runtime() {
   const results = [], authCalls = [], writes = { fail: false }
   const mf = new Miniflare({ modules: true, script, compatibilityDate: '2025-10-01',

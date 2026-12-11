@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-const bundle=await build({entryPoints:[new URL('../supabase/functions/study-advisor/aiRouting.ts',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'node'})
+const bundle=await build({entryPoints:[fileURLToPath(new URL('../supabase/functions/study-advisor/aiRouting.ts',import.meta.url))],bundle:true,write:false,format:'esm',platform:'node'})
 const {loadAiRoute}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'))
 function fixture(mode,owned=[]){
   const calls=[]
