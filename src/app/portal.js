@@ -740,12 +740,21 @@ function toolSurface(tool){
  if(HOME.mode!=='live')return '<section class="blk">'+homeEmpty(tool,HOME.user?'Reintenta la carga de tu perfil para abrir esta herramienta.':'Inicia sesión para consultar esta herramienta.')+'</section>';
  return '<div id="official-tool" aria-busy="true">Cargando '+homeEsc(tool)+'…</div>';
 }
+const academicToolRoutes={
+ 'Planificar':{tool:'Brújula IA',load:()=>import('../features/planning/OfficialRoadmap.jsx')},
+ 'Asistente':{tool:'Asesor IA',load:()=>import('../features/assistant/StudyAdvisor.jsx')},
+ 'Recursos':{tool:'Recursos',load:()=>import('../features/resources/ResourceDirectory.jsx')}
+};
 async function mountTool(){
  const container=$('official-tool'),render=curriculumRender,revision=HOME.revision;
  try{
-  const {mountAcademicWorkspace}=await import('./AcademicWorkspace.jsx');
+  const {tool, load}=academicToolRoutes[cur];
+  const [{mountAcademicWorkspace},{default:View}]=await Promise.all([
+   import('./AcademicWorkspace.jsx'),
+   load()
+  ]);
   if(render!==curriculumRender||revision!==HOME.revision||!container.isConnected)return;
-  curriculumUnmount=mountAcademicWorkspace(container,{tool:cur==='Planificar'?'Brújula IA':cur==='Asistente'?'Asesor IA':'Recursos',client:homeClient,user:HOME.user,career:homeCareer(),preferences:SETUP.record?.preferences||{},statuses:HOME.statuses,done:[...HOME.done],plan:[...HOME.plan],onClose:destination=>go(destination||'Inicio'),onPlan:plan=>{if(revision===HOME.revision)HOME.plan=new Set(plan)},onBusy:value=>{if(revision===HOME.revision){if(value)HOME.saving.add('tool');else HOME.saving.delete('tool')}}});container.removeAttribute('aria-busy');
+  curriculumUnmount=mountAcademicWorkspace(container,{tool,View,client:homeClient,user:HOME.user,career:homeCareer(),preferences:SETUP.record?.preferences||{},statuses:HOME.statuses,done:[...HOME.done],plan:[...HOME.plan],onClose:destination=>go(destination||'Inicio'),onPlan:plan=>{if(revision===HOME.revision)HOME.plan=new Set(plan)},onBusy:value=>{if(revision===HOME.revision){if(value)HOME.saving.add('tool');else HOME.saving.delete('tool')}}});container.removeAttribute('aria-busy');
  }catch{if(render===curriculumRender&&container.isConnected)container.innerHTML=homeEmpty('Herramienta no disponible','Reintenta para abrirla.',false)+'<button class="h-btn" data-a="hretry">Reintentar</button>'}
 }
 

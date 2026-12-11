@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import StudyAdvisor from '../features/assistant/StudyAdvisor.jsx'
+// Keep the stylesheet order shared by the academic tools.
+import '../features/assistant/StudyAdvisor.css'
 import './AcademicWorkspace.css'
 import '../shared/styles/OfficialSurfaces.css'
-import OfficialRoadmap from '../features/planning/OfficialRoadmap.jsx'
-import ResourceDirectory from '../features/resources/ResourceDirectory.jsx'
+import '../features/resources/ResourceDirectory.css'
 import { buildMalla, validPlan, enrolledIds } from '../core/academic/curriculumGraph.js'
-function AcademicWorkspace({ tool, client, user, career, preferences = {}, statuses = {}, done, plan, onClose, onPlan, onBusy }) {
+
+function AcademicWorkspace({ tool, View, client, user, career, preferences = {}, statuses = {}, done, plan, onClose, onPlan, onBusy }) {
   const [message, setMessage] = useState(''), [busy, setBusy] = useState(false), lock = useRef(false), currentPlan = useRef(plan)
   const [savedPlan, setSavedPlan] = useState(plan)
   async function savePlan(courses) {
@@ -24,9 +25,56 @@ function AcademicWorkspace({ tool, client, user, career, preferences = {}, statu
     finally { lock.current = false; setBusy(false); onBusy(false) }
   }
   const close = () => { if (!lock.current) onClose() }
-  return <section className="official-tools">
-    {tool === 'Asesor IA' ? <StudyAdvisor key={user.id} userId={user.id} client={client} embedded="web" careerId={career.key} careerVersion={career.version} enrolledCourseIds={[...enrolledIds(statuses)]} currentSemester={preferences.semester} completedCredits={career.cursos.filter(c => done.includes(c.id)).reduce((sum,c) => sum+c.cr,0)} careerName={career.nombre} planCourses={career.cursos.filter(c => plan.includes(c.id) && !done.includes(c.id) && statuses[c.id]?.status !== 'matriculado').map(c => ({ id: c.id, name: c.n, credits: c.cr, prerequisites: c.r.map(id => ({id, name: career.cursos.find(c => c.id === id)?.n || id, completed: done.includes(id)})), requirementNote: c.requirementNote || '', requiredCompletedCredits: c.rc || 0 }))} onClose={close} onConfigure={()=>onClose('Mi IA')}/> : tool === 'Brújula IA' ? <><p className="b-status" role="status">{busy ? 'Guardando tu plan…' : message}</p><OfficialRoadmap inProgressIds={[...enrolledIds(statuses)]} currentSemester={preferences.semester} habitualCredits={preferences.credits} courses={career.cursos} completedIds={done} plan={savedPlan} onEditPlan={() => onClose('Mi carrera')} onAddFirstSemester={savePlan} busy={busy}/></> : <ResourceDirectory client={client} user={user} onBusy={onBusy}/>}
-  </section>
+
+  let content
+  if (tool === 'Asesor IA') {
+    const planCourses = career.cursos
+      .filter(course => plan.includes(course.id) && !done.includes(course.id) && statuses[course.id]?.status !== 'matriculado')
+      .map(course => ({
+        id: course.id,
+        name: course.n,
+        credits: course.cr,
+        prerequisites: course.r.map(id => ({
+          id,
+          name: career.cursos.find(prerequisite => prerequisite.id === id)?.n || id,
+          completed: done.includes(id),
+        })),
+        requirementNote: course.requirementNote || '',
+        requiredCompletedCredits: course.rc || 0,
+      }))
+    content = <View
+      key={user.id}
+      userId={user.id}
+      client={client}
+      embedded="web"
+      careerId={career.key}
+      careerVersion={career.version}
+      enrolledCourseIds={[...enrolledIds(statuses)]}
+      currentSemester={preferences.semester}
+      completedCredits={career.cursos.filter(course => done.includes(course.id)).reduce((sum, course) => sum + course.cr, 0)}
+      careerName={career.nombre}
+      planCourses={planCourses}
+      onClose={close}
+      onConfigure={() => onClose('Mi IA')}
+    />
+  } else if (tool === 'Brújula IA') {
+    content = <>
+      <p className="b-status" role="status">{busy ? 'Guardando tu plan…' : message}</p>
+      <View
+        inProgressIds={[...enrolledIds(statuses)]}
+        currentSemester={preferences.semester}
+        habitualCredits={preferences.credits}
+        courses={career.cursos}
+        completedIds={done}
+        plan={savedPlan}
+        onEditPlan={() => onClose('Mi carrera')}
+        onAddFirstSemester={savePlan}
+        busy={busy}
+      />
+    </>
+  } else {
+    content = <View client={client} user={user} onBusy={onBusy}/>
+  }
+  return <section className="official-tools">{content}</section>
 }
 export function mountAcademicWorkspace(container, props) { const root = createRoot(container); root.render(<AcademicWorkspace {...props}/>); return () => root.unmount() }
-
