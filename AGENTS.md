@@ -106,6 +106,14 @@ Operating rules:
 - axe-core is an optional additional accessibility check, not a replacement for manual keyboard, contrast and responsive checks. Work/Product Design is optional and does not replace implementation or actual screenshots.
 - Never install new repository dependencies, commit tool-generated configuration, enable external hooks, request payment information or add a paid integration without maintainer authorization. If an optional tool is unavailable, use existing tools and record the limitation. Do not delay independent work for optional tooling.
 
-## 9. Completion summary
+## 9. Authorized test-account access
+
+- The maintainer has designated a Lyra sign-in account for authorized authenticated UI inspection. Obtain its current credentials directly from the maintainer via an approved secure channel or a local secret store, never from Git, issues, shared prompts or screenshots.
+- Before use, confirm that the account is isolated from real student records, has minimum required privileges, and points to a test backend. If its isolation or privileges are unknown, use guest mode or mocked authenticated fixtures instead. Do not use a production or administrator account for routine redesign tests.
+- When authorized, enter credentials only into the legitimate Lyra sign-in form for the approved environment. Do not export sessions, persist cookies in the repository, print credentials in logs, or include passwords in agent instructions, VITE_* variables, screenshots or commits.
+- Optional local browser-test credentials may be provided securely by the maintainer at runtime (for example, LYRA_TEST_USERNAME and LYRA_TEST_PASSWORD in a local secret store). These names are a convention, not an existing application feature; do not add code or alter the test harness solely to enable them. Existing fixture tests remain the default.
+- Report missing or unverified test access as a limitation, not a reason to block independent visual work. Do not perform real writes or privileged operations against a production account.
+
+## 10. Completion summary
 
 Report the task ID, files changed, decisions, tests run/results, commit SHA if actually published, remaining limitations and review status. Record the corresponding brief update in the authorized private tracker. Do not claim deployment, review, or task completion without evidence.
