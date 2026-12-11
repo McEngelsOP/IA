@@ -3,10 +3,18 @@ import { GRADE_SCALES, parseGrade, formatGrade, evaluationResult } from '../../c
 import { ORGANIZATION_PAGE } from '../../app/navigation.js';
 import './HomeEnhancements.css';
 import '../semester/SemesterGrades.css';
-let renderSemesterGrades;
+let renderSemesterGrades, renderSemesterGradesView;
 export function mountSemesterGrades(container){
  if(!container||!renderSemesterGrades)return;
  container.classList.add('notas');container.innerHTML=renderSemesterGrades(true);
+}
+export function announceSemesterGradeSave(container,message){
+ if(!container)return;
+ const view=container.querySelector('.org-grades-view');
+ if(container.querySelector('[data-v="notas"][aria-pressed="true"]')&&!view.contains(document.activeElement)){
+  view.innerHTML=renderSemesterGradesView('notas');
+ }
+ container.querySelector('.org-grades-status').textContent=message;
 }
 
 export function mountHomeEnhancements(api){
@@ -186,6 +194,9 @@ return'<details class="cy"'+(i===0?" open":"")+'><summary><span>Ciclo '+c+'</spa
 if(r.g!=null){var no=r.g<pass();bar='<i class="'+(no?"no":"")+'" style="width:'+(r.g-scale().min)/(scale().max-scale().min)*100+'%"></i>';right='<span class="nv'+(no?" no":"")+'">'+gf(r.g)+'</span>'}
 else{var rw=D.p&&D.p[r.c.id],o=rw&&calc(rw,D.t??pass());right=o?'<span class="nv"><small>'+(o.k==="final"?"Final "+nf(o.f):o.k==="safe"?"Aprobado asegurado":o.k==="lost"?"Fuera de alcance":o.k==="need"?"Necesitas "+nf(o.nd):"En curso")+'</small></span>':'<button type="button" class="lnk" data-cx="todiag">Diagnosticar</button>'}
 return'<div class="nr"><div><b>'+esc(r.c.n)+'</b><small>'+nf(r.c.cr)+' créditos'+(r.a?" · en curso":"")+'</small></div><div class="nbar">'+bar+'</div>'+right+'</div>'}).join("")+'</details>'}).join("")}
+function gradeViewHTML(e,d,T,view){
+ return view==='edit'?e.gradeTable(d):view==='diag'?diagHTML(d,T):misNotas(d,e.x,T)
+}
 function notasHTML(organization=false){
  const e=E(),T=dget().t??pass(),d=e.data(organization?'all':undefined)
  const view=organization?organizationGradesView:nv
@@ -196,18 +207,32 @@ function notasHTML(organization=false){
  const active=d.active.length
  const credits=d.active.reduce((sum,course)=>sum+course.cr,0)
  const enrollment=organization?`<div class="org-grades-summary"><p>${active} ${active===1?'curso matriculado':'cursos matriculados'} · ${nf(credits)} créditos</p><button type="button" class="h-btn" data-cx="org-courses">Ver cursos actuales</button></div>`:''
- const content=view==='edit'?e.gradeTable(d):view==='diag'?diagHTML(d,T):misNotas(d,e.x,T)
- return header+enrollment+content
+ const content=gradeViewHTML(e,d,T,view)
+ return organization?`${header}<p class="org-grades-status" role="status"></p>${enrollment}<div class="org-grades-view">${content}</div>`:header+content
 }
 function goN(v){nv=v;board.reveal("notas");E().nav("Inicio");setTimeout(function(){var w=$('.hw[data-w="notas"]');w&&w.scrollIntoView({behavior:"smooth",block:"start"})},90)}
 renderSemesterGrades=notasHTML;
+renderSemesterGradesView=view=>{
+ const e=E();return gradeViewHTML(e,e.data('all'),dget().t??pass(),view)
+};
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-cx]");if(!b)return;var k=b.dataset.cx,r=b.closest(".notas");
 if(k==="nv"||k==="todiag"){
  if(!r)return;
  const organization=r.id==="semester-grades",view=k==="nv"?b.dataset.v:"diag"
- if(organization)organizationGradesView=view;else nv=view
- r.innerHTML=notasHTML(organization)
- $('[data-cx="nv"][data-v="'+view+'"]',r)?.focus({preventScroll:true})
+ if(organization){
+  organizationGradesView=view;
+  r.querySelectorAll('[data-cx="nv"]').forEach(control=>{
+   const selected=control.dataset.v===view;
+   control.classList.toggle('on',selected);
+   control.setAttribute('aria-pressed',String(selected));
+  });
+  $('.org-grades-view',r).innerHTML=renderSemesterGradesView(view);
+  if(k==='todiag')$('[data-cx="nv"][data-v="diag"]',r)?.focus({preventScroll:true});
+ }else{
+  nv=view;
+  r.innerHTML=notasHTML();
+  $('[data-cx="nv"][data-v="'+view+'"]',r)?.focus({preventScroll:true});
+ }
 }
 else if(k==="org-courses"&&r?.id==="semester-grades"){E().nav("courses",ORGANIZATION_PAGE)}
 else if(k==="tab"){board.reveal("panel");if(!document.getElementById("h-tab-"+b.dataset.t))E().nav("Inicio");var t=document.getElementById("h-tab-"+b.dataset.t);t&&t.click()}

@@ -14,7 +14,7 @@ import { LOGROS } from '../features/home/logros.js';
 import { buildMalla, validPlan } from '../core/academic/curriculumGraph.js';
 import { createWebNavigation } from '../shared/lib/webNavigation.js';
 import { loginPath, promotionalPath } from '../shared/lib/appPaths.js';
-import { mountHomeEnhancements, mountSemesterGrades } from '../features/home/homeEnhancements.js';
+import { mountHomeEnhancements, mountSemesterGrades, announceSemesterGradeSave } from '../features/home/homeEnhancements.js';
 import { homeCompanion, mountHomeCompanion } from '../features/home/homeCompanion.js';
 import { lyraLogo } from '../shared/lib/lyraBrand.js';
 import './SidebarMotion.css';
@@ -421,8 +421,23 @@ async function homeSaveGrade(form){
  if(HOME.mode!=='live'||!HOME.user||!homeClient){feedback.textContent='Inicia sesión para guardar tu nota.';return}
  if(value===null&&!Object.hasOwn(HOME.grades,id)){feedback.textContent='No hay una nota que eliminar.';return}
  const revision=HOME.revision,user=HOME.user,mode=HOME.mode;
- HOME.saving.add(id);input.disabled=true;form.querySelector('button').disabled=true;
+ const organization=form.closest('#semester-grades'),button=form.querySelector('button');
+ HOME.saving.add(id);
+ if(organization){
+  organization.querySelector('.org-grades-status').textContent='';
+  input.readOnly=true;button.setAttribute('aria-disabled','true');
+ }else{input.disabled=true;button.disabled=true}
  feedback.textContent='Guardando…';
+ function restoreOrganizationForm(message){
+  const container=$('semester-grades'),field=container?.querySelector('#'+CSS.escape('h-grade-'+id));
+  if(field){
+   const save=field.form.querySelector('button');
+   field.readOnly=false;field.disabled=false;
+   save.removeAttribute('aria-disabled');save.disabled=false;
+   $('h-feedback-'+id).textContent=message;
+  }
+  return field;
+ }
  try{
   if(mode==='live'){
    const verified=await homeClient.auth.getUser();if(verified.error||verified.data.user?.id!==user.id)throw new Error('session');
@@ -431,16 +446,30 @@ async function homeSaveGrade(form){
   }
   if(revision!==HOME.revision)return;
   if(value===null)delete HOME.grades[id];else HOME.grades[id]=value;
-  void homeSnapshot();delete HOME.drafts[id];HOME.error='';HOME.saving.delete(id);homeRender();
+  void homeSnapshot();delete HOME.drafts[id];HOME.error='';HOME.saving.delete(id);
   const message=value===null?'Nota eliminada':'Nota guardada';
-  HOME.feedback[id]=message;const status=$('h-feedback-'+id);if(status)status.textContent=message;
-  $('h-grade-'+id)?.focus({preventScroll:true});toast(message);
+  if(organization){
+   delete HOME.feedback[id];
+   const field=restoreOrganizationForm('');
+   if(field)field.value=value===null?'':formatGrade(value,HOME_SCALE);
+   announceSemesterGradeSave($('semester-grades'),message);
+  }else{
+   homeRender();
+   HOME.feedback[id]=message;const status=$('h-feedback-'+id);if(status)status.textContent=message;
+   $('h-grade-'+id)?.focus({preventScroll:true});toast(message);
+  }
  }catch{
   if(revision!==HOME.revision)return;
   HOME.saving.delete(id);
   // Conservar el borrador y los datos anteriores cuando la escritura falla.
   HOME.feedback[id]='No se pudo guardar. Tu nota anterior se conserva; reintenta.';
-  if(form.isConnected){input.disabled=false;form.querySelector('button').disabled=false;feedback.textContent=HOME.feedback[id];input.focus()}
+  if(organization){
+   if(!restoreOrganizationForm(HOME.feedback[id])){
+    const status=$('semester-grades')?.querySelector('.org-grades-status');
+    if(status)status.textContent=HOME.feedback[id];
+   }
+  }
+  else if(form.isConnected){input.disabled=false;button.disabled=false;feedback.textContent=HOME.feedback[id];input.focus()}
   else{HOME.error=HOME.feedback[id];homeRender()}
  }
 }

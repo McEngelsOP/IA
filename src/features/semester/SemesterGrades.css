@@ -8,7 +8,15 @@
   margin-bottom: 16px;
   border-bottom: 1px solid var(--bar-b);
 }
-#semester-grades > .h-wide { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#semester-grades .org-grades-view > .h-wide { padding: 0; border: 0; background: transparent; box-shadow: none; }
+#semester-grades .org-grades-status { margin: 0; }
+#semester-grades .org-grades-status:not(:empty) {
+  margin-bottom: 12px;
+  color: var(--txt);
+  font-size: 13px;
+  font-weight: 600;
+}
+#semester-grades .h-save[aria-disabled="true"] { opacity: .45; cursor: wait; }
 #semester-grades .org-grades-summary p { margin: 0; font-size: 13px; }
 #semester-grades .seg2 button:focus-visible,
 #semester-grades .h-btn:focus-visible { outline: 2px solid var(--ic); outline-offset: 2px; }

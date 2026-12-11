@@ -11,6 +11,7 @@ const scenarios = [
   { scale: GRADE_SCALES.hundred, width: 360, height: 640, theme: 'dark', initial: 80, next: '90', saved: 90, max: '100', minimum: '0', cap: '70' },
   { scale: GRADE_SCALES.letters, width: 360, height: 640, theme: 'light', initial: 3, next: 'A', saved: 4, max: 'A', minimum: 'F', cap: '2.80 / 4' },
 ]
+scenarios.push(...['light', 'dark'].map(theme => ({ ...scenarios[0], width: 320, height: 600, theme })))
 
 async function fixture({ scale, width, height, theme, initial }) {
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce' })
@@ -77,14 +78,32 @@ try {
       assert.equal(await registered.getAttribute('inputmode'), scenario.scale.kind === 'letters' ? 'text' : 'decimal')
       assert.equal(await grades.getByLabel('Nota de Física I', { exact: true }).count(), 0)
       await registered.fill(scenario.next)
-      await grades.getByRole('button', { name: 'Guardar nota de Cálculo I', exact: true }).click()
-      await grades.getByText('Nota guardada', { exact: true }).waitFor()
+      const save = grades.getByRole('button', { name: 'Guardar nota de Cálculo I', exact: true })
+      const confirmation = grades.locator('.org-grades-status')
+      const liveRegion = await confirmation.elementHandle()
+      assert.equal(await confirmation.getAttribute('role'), 'status')
+      await save.click()
+      await confirmation.getByText('Nota guardada', { exact: true }).waitFor()
+      assert(await save.evaluate(button => button === document.activeElement), 'saving must preserve focus')
+      const diagnosticButton = grades.getByRole('button', { name: 'Diagnóstico', exact: true })
+      await diagnosticButton.click()
+      assert.equal(await diagnosticButton.getAttribute('aria-pressed'), 'true')
+      assert(await diagnosticButton.evaluate(button => button === document.activeElement), 'the selector must retain focus')
+      assert(await confirmation.evaluate((element, original) => element === original, liveRegion), 'the live region must survive view changes')
+      await liveRegion.dispose()
+      await confirmation.getByText('Nota guardada', { exact: true }).waitFor()
+      assert.equal(await page.locator('#toast').getByText('Nota guardada', { exact: true }).count(), 0)
+      const [notice, title, selector] = await Promise.all([
+        confirmation.boundingBox(), grades.locator('.rh .bt').boundingBox(), grades.locator('.seg2').boundingBox(),
+      ])
+      assert(notice.height > 0 && notice.y >= 0 && notice.y + notice.height <= scenario.height, 'confirmation must be visible in the viewport')
+      assert(notice.y >= Math.max(title.y + title.height, selector.y + selector.height), 'confirmation must sit below the title and selector')
       assert.equal(new URL(page.url()).pathname, gradesPath)
       assert.deepEqual(writes.map(row => row.grade), [scenario.saved])
       await grades.getByRole('button', { name: 'Mis notas', exact: true }).click()
       assert.match(await grades.locator('.ns').innerText(), new RegExp('Ponderado\\s+' + scenario.saved))
 
-      await grades.getByRole('button', { name: 'Diagnóstico', exact: true }).click()
+      await diagnosticButton.click()
       const target = grades.getByLabel('Nota que buscas')
       await target.fill(scenario.max)
       await grades.locator('.dg .ds').first().fill(scenario.minimum)
@@ -101,5 +120,5 @@ try {
       assert.deepEqual(errors, [])
     } finally { await context.close() }
   }
-  console.log('PASS: organization grades and current courses; grade ownership, weighted result, numeric and letter scales, zero targets, simulation isolation and reload.')
+  console.log('PASS: organization grades and current courses; save focus and confirmation at 320×600 and 360×640 in both themes, grade ownership, numeric and letter scales, zero targets, simulation isolation and reload.')
 } finally { await browser.close() }
