@@ -105,6 +105,7 @@ function homeReset(mode='guest',clearFocus=true){
  setupClose(false);SETUP.record=null;SETUP.error='';SETUP.owner=null;
  if(clearFocus)SETUP.deferred=false;
  HOME.revision++;HOME.mode=mode;HOME.user=null;HOME.career='ia';HOME.catalog=null;HOME.careerDraft='';HOME.profile=null;
+ applySidebarAppearance(mode==='guest'?readGuestSidebarAppearance():undefined);
  HOME.cycle='all';HOME.done=new Set();HOME.plan=new Set();HOME.grades={};HOME.drafts={};HOME.feedback={};HOME.statuses={};HOME.achievements={};HOME.error='';HOME.saving=new Set();
  HOME_WIDGETS.calendar_events=[];HOME_WIDGETS.calendar_tasks=[];HOME_WIDGETS.focus=[];
  HOME_WIDGETS.calendarLoading=mode==='loading';HOME_WIDGETS.focusLoading=mode==='loading';HOME_WIDGETS.calendarError=false;HOME_WIDGETS.focusError=false;
@@ -126,9 +127,13 @@ async function homeLoad(user){
   if(revision!==HOME.revision)return;
   if(results.some(r=>r.error))throw new Error('read_failed');
   const [profile,progress,grades,statuses,achievements]=results.map(r=>r.data);
-  if(profile?.institution_id&&profile.institution_id!=='esan'&&!profile.custom_curriculum_id){HOME.mode='institution';HOME.profile=profile;homeRender();renderProfile();return}
-  if(!profile||(!profile.custom_curriculum_id&&!CARRERAS[profile.carrera])){
-   HOME.mode=profile?.carrera?'unsupported':'profile';HOME.profile=profile;homeRender();return;
+  const outsideEsan=profile?.institution_id&&profile.institution_id!=='esan';
+  if(!profile?.custom_curriculum_id&&(outsideEsan||!CARRERAS[profile?.carrera])){
+   HOME.mode=outsideEsan?'institution':profile?.carrera?'unsupported':'profile';
+   HOME.profile=profile;homeRender();
+   await systemRuntime.start(user.id);
+   if(revision===HOME.revision)renderProfile();
+   return;
   }
   const rules=await homeClient.from('institution_rules').select('grade_scale').eq('institution_id',profile.institution_id||'esan').maybeSingle();
   if(revision!==HOME.revision)return;
@@ -853,14 +858,41 @@ let tt;
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1400)};
 const mq=matchMedia('(prefers-color-scheme: dark)');let ttm;
 const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mq.matches;
+const GUEST_SIDEBAR_APPEARANCE='lyra-guest-sidebar-appearance';
+function readGuestSidebarAppearance(){
+ try{return localStorage.getItem(GUEST_SIDEBAR_APPEARANCE)}catch{return null}
+}
+function applySidebarAppearance(value){
+ const colorful=value==='colorful';
+ app.dataset.sidebarAppearance=colorful?'colorful':'monochrome';
+ const option=$('menu').querySelector('[data-a="sidebar-appearance"]');
+ if(!option)return;
+ option.setAttribute('aria-checked',String(colorful));
+ option.querySelector('.sidebar-appearance-value').textContent=colorful?'Colorido':'Monocromático';
+}
+function canChooseSidebarAppearance(){
+ return HOME.mode==='guest'||['live','institution','profile','unsupported'].includes(HOME.mode);
+}
+function toggleSidebarAppearance(){
+ if(!canChooseSidebarAppearance())return;
+ const value=app.dataset.sidebarAppearance==='colorful'?'monochrome':'colorful';
+ if(HOME.mode==='guest'){
+  try{localStorage.setItem(GUEST_SIDEBAR_APPEARANCE,value)}catch{/* La elección se conserva en la vista actual. */}
+ }else systemRuntime.sync.set('sidebarAppearance',value);
+ applySidebarAppearance(value);
+}
 /* Selector de tema: el indicador se estira hacia la opción elegida (el borde que avanza va primero) */
 function renderProfile(){const d=isDark();$('uni').innerHTML=`<div class="um">${svg('landmark',20)}</div><div><b>${homeEsc(HOME.profile?.university_name||((HOME.profile?.institution_id==='esan'||CARRERAS[HOME.profile?.carrera])?'Universidad ESAN':'Lyra'))}</b><span>Tu espacio académico en Lyra</span></div>`;
   $('menu').innerHTML=`<div class="tg" data-s="${d?'dark':'light'}" role="radiogroup" aria-label="Tema"><span class="thm" aria-hidden="true"></span>${[['dark','moon','Oscuro'],['light','sun','Claro']].map(t=>`<button class="tgb ${t[0]}" role="radio" aria-checked="${(t[0]==='dark')===d}" data-t="${t[0]}">${svg(t[1],16)}<span>${t[2]}</span></button>`).join('')}</div>`
-  +[...(HOME.user?[['profile','user','Mi perfil']]:[]),...(HOME.mode==='live'?[['preferences','wrench','Preferencias'],...((moderationAccess.admin||moderationAccess.scopes.length)?[['admin','lock','Administración']]:[]),['personal-ai','sparkles','Mi IA · claves personales']]:[]),...(mqM.matches?[]:[['arcade','gamepad','ARCADE']]),...(HOME.mode==='live'&&SETUP.owner===HOME.user?.id&&!SETUP.record?.completed_at?[['setup','wrench','Configuración inicial']]:[]),...(HOME.user?[['export','copy','Exportar registro académico']]:[]),['out','logout','Cerrar sesión']].map(r=>`<button class="it" role="menuitem" data-a="${r[0]}">${ic(r[1])}<span class="l">${r[2]}</span></button>`).join('')}
+  +(canChooseSidebarAppearance()?'<button type="button" class="it" role="menuitemcheckbox" aria-label="Barra lateral colorida" data-a="sidebar-appearance"><span class="l">Barra lateral</span><span class="sidebar-appearance-value" aria-hidden="true"></span></button>':'')
+  +[...(HOME.user?[['profile','user','Mi perfil']]:[]),...(HOME.mode==='live'?[['preferences','wrench','Preferencias'],...((moderationAccess.admin||moderationAccess.scopes.length)?[['admin','lock','Administración']]:[]),['personal-ai','sparkles','Mi IA · claves personales']]:[]),...(mqM.matches?[]:[['arcade','gamepad','ARCADE']]),...(HOME.mode==='live'&&SETUP.owner===HOME.user?.id&&!SETUP.record?.completed_at?[['setup','wrench','Configuración inicial']]:[]),...(HOME.user?[['export','copy','Exportar registro académico']]:[]),['out','logout','Cerrar sesión']].map(r=>`<button class="it" role="menuitem" data-a="${r[0]}">${ic(r[1])}<span class="l">${r[2]}</span></button>`).join('');
+  applySidebarAppearance(app.dataset.sidebarAppearance);
+}
 function syncTg(){const g=$('menu').querySelector('.tg');if(!g)return;const d=isDark();g.dataset.s=d?'dark':'light';g.querySelectorAll('.tgb').forEach(b=>b.setAttribute('aria-checked',(b.dataset.t==='dark')===d))}
 function setTheme(dark){try{localStorage.setItem('lyra-theme',dark?'dark':'light')}catch{}if(dark===isDark()){root.dataset.theme=dark?'dark':'light';return;}root.classList.add('tt');root.dataset.theme=dark?'dark':'light';syncTg();clearTimeout(ttm);ttm=setTimeout(()=>root.classList.remove('tt'),900)}
 $('menu').onclick=e=>{const t=e.target.closest('.tgb');if(t){setTheme(t.dataset.t==='dark');systemRuntime?.sync.set('theme',t.dataset.t);return}
   const b=e.target.closest('.it');if(!b)return;const a=b.dataset.a;
+  if(a==='sidebar-appearance'){toggleSidebarAppearance();return}
   if(a==='profile'){setMenu(false);go('Mi perfil');return}
   if(a==='preferences'||a==='admin'){setMenu(false);go(a==='admin'?'Administración':'Preferencias');return}
   if(a==='personal-ai'){setMenu(false);go('Mi IA');return}
@@ -874,7 +906,7 @@ mq.addEventListener('change',renderProfile);
 let profileCloseTimer=0;
 function setMenu(o,restoreFocus){
   const menu=$('menu');clearTimeout(profileCloseTimer);
-  if(o)setDrawer(false);
+  if(o){setDrawer(false);renderProfile();}
   menu.inert=!o;menu.setAttribute('aria-hidden',!o);
   $('act').setAttribute('aria-expanded',o);
   $('act').setAttribute('aria-label',o?'Cerrar perfil':'Abrir perfil');
@@ -1288,7 +1320,10 @@ function legacyPreferences(id){
  const values={};try{const layout=JSON.parse(localStorage.getItem('lyra-home-layout-v1:'+id));if(layout)values.homeLayout=layout;const order=JSON.parse(localStorage.getItem('esan-inicio-orden-v1:'+id));if(order)values.homeOrder=order;const diagnosis=JSON.parse(localStorage.getItem('esan-diagnostico-v1:'+id));if(diagnosis)values.diagnosis=diagnosis;const glow=JSON.parse(localStorage.getItem('esan-brillo-v1'));if(glow)values.glow=glow}catch{}return values;
 }
 function applySyncedPreferences(values){
- if(!HOME.user)return;let changed=false;
+ if(!HOME.user)return;
+ applySidebarAppearance(values.sidebarAppearance);
+ if(HOME.mode!=='live')return;
+ let changed=false;
  for(const [key,prefix] of [['homeOrder','esan-inicio-orden-v1:'],['diagnosis','esan-diagnostico-v1:']])if(key in values){const k=prefix+HOME.user.id,v=JSON.stringify(values[key]);if(localStorage.getItem(k)!==v){localStorage.setItem(k,v);changed=true}}
  if(values.homeLayout){const k='lyra-home-layout-v1:'+HOME.user.id,v=JSON.stringify(values.homeLayout);if(localStorage.getItem(k)!==v){localStorage.setItem(k,v);window.dispatchEvent(new Event('lyra-home-layout-updated'))}}
  if(values.theme)setTheme(values.theme==='dark');

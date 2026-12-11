@@ -93,3 +93,52 @@
   #app #side,#app #top,#app #page,#app #bgfx,
   #app #side *, :root.tt #app #side{transition:none!important}
 }
+
+/* La apariencia de navegación es independiente del tema y de su movimiento. */
+#app:not([data-sidebar-appearance=colorful]){
+  --sidebar-surface:light-dark(#fbfbfb,#18181a);
+  --sidebar-icon-surface:light-dark(#ebebeb,#2a2a2c);
+  --sidebar-hover:light-dark(#dedede,#38383a);
+  --sidebar-selected:var(--on);
+  --sidebar-selected-text:var(--on-t);
+}
+#app:not([data-sidebar-appearance=colorful]) #side{
+  background-color:var(--sidebar-surface);
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .it .ic{
+  background-color:var(--sidebar-icon-surface);
+  color:var(--ic);
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .it:is(.sel,:hover):not(.cur){
+  background-color:var(--sidebar-hover);
+  box-shadow:none;
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .it.cur{
+  background:var(--sidebar-selected);
+  color:var(--sidebar-selected-text);
+  box-shadow:none;
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .it.cur .ic{
+  background:transparent;
+  color:inherit;
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .it:focus-visible{
+  outline-color:currentColor;
+}
+#app:not([data-sidebar-appearance=colorful]) #nav .sub>div{
+  border-left-color:var(--bar-b);
+}
+#app:not([data-sidebar-appearance=colorful]) #mobile-tabs button{
+  color:var(--ic);
+}
+#app:not([data-sidebar-appearance=colorful]) #mobile-tabs button[aria-current=page]{
+  color:var(--sidebar-selected-text);
+}
+#app:not([data-sidebar-appearance=colorful]) #mobile-dock .mobile-ind{
+  background:var(--sidebar-selected);
+  box-shadow:none;
+}
+.sidebar-appearance-value{
+  flex-shrink:0;
+  font-size:12px;
+}

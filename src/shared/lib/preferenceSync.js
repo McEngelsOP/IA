@@ -1,5 +1,5 @@
 import {normalizeLayout} from '../../features/home/homeLayout.js'
-const keys = ['homeLayout','homeOrder', 'glow', 'diagnosis', 'theme', 'sidebar', 'focus', 'notifications']
+const keys = ['homeLayout','homeOrder', 'glow', 'diagnosis', 'theme', 'sidebar', 'sidebarAppearance', 'focus', 'notifications']
 const safe = value => value && typeof value === 'object' && !Array.isArray(value)
 export function normalizePreferences(input) {
   if (!safe(input)) return {}
@@ -7,6 +7,7 @@ export function normalizePreferences(input) {
   if(safe(input.homeLayout))result.homeLayout=normalizeLayout(input.homeLayout)
   if (['light','dark'].includes(input.theme)) result.theme = input.theme
   if (['full','rail'].includes(input.sidebar)) result.sidebar = input.sidebar
+  if (['monochrome','colorful'].includes(input.sidebarAppearance)) result.sidebarAppearance = input.sidebarAppearance
   if (Array.isArray(input.homeOrder)) result.homeOrder = [...new Set(input.homeOrder.filter(k => ['hero','hoy','stats','notas','racha','semestre','panel'].includes(k)))]
   if (safe(input.glow)) result.glow = { on: input.glow.on !== false, lv: Math.max(10, Math.min(100, Number(input.glow.lv) || 100)) }
   if (safe(input.focus)) result.focus = Object.fromEntries(Object.entries(input.focus).filter(([k,v]) => ({ method:['p25','p45','p90','custom'], companion:['cat','rabbit','owl'], clockStyle:['ring','arc','dots','digital'] })[k]?.includes(v)))

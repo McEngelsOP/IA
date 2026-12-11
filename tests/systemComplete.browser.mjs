@@ -13,13 +13,13 @@ const session={access_token:`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:id
 let preferences={},reports=[];const errors=[]
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const events=[{id:'a',student_id:id,title:'Física',date,start_time:'08:00',end_time:'09:00',event_type:'clase'},{id:'b',student_id:id,title:'Biología',date,start_time:'08:30',end_time:'09:30',event_type:'clase'}]
-async function fixture(width=1440,admin=false){
+async function fixture(width=1440,admin=false,career='ia'){
  const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'})
  await context.addInitScript(({authKey,session,sessionId,now})=>{localStorage.setItem(authKey,JSON.stringify(session));localStorage.setItem(`${authKey}:web-activity:v1:${sessionId}`,JSON.stringify({at:now}))},{authKey,session,sessionId,now})
  await context.route('https://setup-fixture.supabase.co/**',async route=>{
   const path=new URL(route.request().url()).pathname,method=route.request().method(),body=route.request().postDataJSON();let data=[],status=200
   if(path==='/auth/v1/user')data=user
-  else if(path.endsWith('/profiles'))data=[{id,carrera:'ia',alias:'Engels',institution_id:'esan',curriculum_version:CARRERAS.ia.version}]
+  else if(path.endsWith('/profiles'))data=[{id,carrera:career,alias:'Engels',institution_id:'esan',curriculum_version:CARRERAS.ia.version}]
   else if(path.endsWith('/progress'))data=[{done:['calc1'],plan:[]}]
   else if(path.endsWith('/grades'))data=[{course_id:'calc1',grade:16}]
   else if(path.endsWith('/course_status'))data=[{course_id:'fis1',status:'matriculado'}]
@@ -37,12 +37,25 @@ async function fixture(width=1440,admin=false){
   if(route.request().headers()['accept']?.includes('application/vnd.pgrst.object'))data=Array.isArray(data)?data[0]||null:data
   await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)})
  })
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/pagina.html');await page.locator('.hoy').waitFor();return{context,page}
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack||e.message));await page.goto(base+'/pagina.html');
+ await (career?page.locator('.hoy'):page.getByRole('heading',{name:'Completa tu perfil'})).waitFor();
+ return{context,page}
 }
 try{
  const first=await fixture();await first.page.getByRole('button',{name:'Personalizar Inicio'}).click();await first.page.locator('.hw[data-w="hoy"] .w-grip').focus();await first.page.locator('.hw[data-w="hoy"] .w-grip').press('ArrowDown');await first.page.waitForTimeout(700)
  assert.equal(preferences.homeLayout.order.filter(id=>id!=='hero')[0],'stats')
+ assert.equal(await first.page.locator('#app').getAttribute('data-sidebar-appearance'),'monochrome')
+ await first.page.locator('#act').click()
+ const syncedAppearance=first.page.waitForResponse(response=>response.url().endsWith('/rpc/save_lyra_preferences')&&response.request().postDataJSON()?.p_patch?.sidebarAppearance==='colorful')
+ await first.page.getByRole('menuitemcheckbox',{name:'Barra lateral colorida'}).click()
+ assert.equal(await first.page.locator('#app').getAttribute('data-sidebar-appearance'),'colorful')
+ assert((await syncedAppearance).ok())
+ await first.page.keyboard.press('Escape')
  const second=await fixture(390);assert.equal(await second.page.locator('.hw').first().getAttribute('data-w'),'stats')
+ await second.page.waitForFunction(()=>document.querySelector('#app').dataset.sidebarAppearance==='colorful')
+ const incomplete=await fixture(1366,false,null)
+ await incomplete.page.waitForFunction(()=>document.querySelector('#app').dataset.sidebarAppearance==='colorful')
+ await incomplete.context.close()
  await second.page.locator('#act').click();await second.page.locator('[data-a="preferences"]').click();await second.page.getByRole('heading',{name:'Tu cuenta, en cada dispositivo'}).waitFor()
  await second.page.getByLabel('Qué ocurrió').fill('No puedo encontrar un curso dentro de mi malla.');await second.page.getByRole('button',{name:'Enviar reporte'}).click();await second.page.getByText('Reporte enviado al panel de atención.').waitFor();assert.equal(reports.length,1)
  assert.equal(await second.page.locator('[data-a="admin"]').count(),0)
@@ -61,5 +74,5 @@ try{
  await first.page.goto(base+'/offline.html');await first.page.getByRole('heading',{name:'Consulta sin conexión pendiente'}).waitFor()
  assert.deepEqual(errors,[])
  await Promise.all([first.context.close(),second.context.close(),admin.context.close()])
- console.log('PASS: two devices share home ordering; preferences and report lifecycle; restricted administration; calendar conflicts; offline remains disabled by default; desktop/mobile.')
+ console.log('PASS: two devices share home ordering and sidebar appearance; preferences and report lifecycle; restricted administration; calendar conflicts; offline remains disabled by default; desktop/mobile.')
 }finally{await browser.close()}

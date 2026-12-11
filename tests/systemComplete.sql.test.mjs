@@ -17,6 +17,15 @@ test('server validation, account isolation, scoped moderation and lossless versi
   assert.deepEqual((await db.query('select values from student_preferences')).rows[0].values,{theme:'light',homeOrder:['stats','hero']})
   await assert.rejects(()=>db.query("insert into student_preferences(student_id) values($1)",[admin]),/row-level security/)
   await assert.rejects(()=>db.query('select save_lyra_preferences($1,$2)',[{is_admin:true},student]),/INVALID_PREFERENCES/)
+  await db.exec('reset role')
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261211050413_sidebar_appearance_preference.sql',import.meta.url),'utf8'))
+  await as(student)
+  await assert.rejects(()=>db.query('select save_lyra_preferences($1,$2)',[{sidebarAppearance:'colorful'},admin]),/NO_AUTH/)
+  for(const sidebarAppearance of [null,'sepia']){
+   await assert.rejects(()=>db.query('select save_lyra_preferences($1,$2)',[{sidebarAppearance},student]),/INVALID_SIDEBAR_APPEARANCE/)
+  }
+  await db.query('select save_lyra_preferences($1,$2)',[{sidebarAppearance:'colorful'},student])
+  assert.deepEqual((await db.query('select values from student_preferences')).rows[0].values,{theme:'light',homeOrder:['stats','hero'],sidebarAppearance:'colorful'})
   for(const call of ['service_dashboard()','set_moderator($1,\'esan\',\'academic\',true)']) await assert.rejects(()=>db.query('select '+call,call.includes('$1')?[student]:[]),/FORBIDDEN/)
   await db.query("insert into incident_reports(student_id,institution_id,category,body) values($1,'esan','academic','Curso que necesita revisión')",[student])
   await as(moderator)
