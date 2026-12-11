@@ -43,7 +43,8 @@
  #app .official-tools .a-bm{gap:8px}.official-tools .a-bm>.a-rep{min-width:0}
  #app .official-tools .bj-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
  #app .official-tools .bj-line{display:none}
- #app .official-tools .bj-st{min-height:64px;padding:10px 8px;gap:8px;text-align:left;min-width:0}
+ #app .official-tools .official-roadmap .bj-st{flex-direction:row;min-height:52px;padding:6px 8px;gap:8px;text-align:left;min-width:0}
+ #app .official-tools .official-roadmap .bj-n{width:28px;height:28px;flex-shrink:0}
  #app .official-tools .bj-st b{font-size:13px}.official-tools .bj-st small{font-size:11px;line-height:1.4}
  #app .official-tools .b-grid,#app .official-tools .b-cycles{grid-template-columns:minmax(0,1fr)}
  #app .official-tools .bj-hero{flex-wrap:wrap;gap:16px;padding:18px}
