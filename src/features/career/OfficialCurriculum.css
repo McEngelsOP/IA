@@ -49,11 +49,11 @@
 .oc-scroller:active{cursor:grabbing}
 .oc-canvas{position:relative;transform-origin:0 0;user-select:none}
 .oc-edges{position:absolute;inset:0;pointer-events:none}
-.oc-edge{fill:none;stroke:var(--area-color);stroke-width:1.4;opacity:.65;transition:opacity .15s,stroke .15s}
-.oc-edge.is-chain{stroke-width:2.5;opacity:1}
-.oc-edge.is-chain.open{stroke:var(--oc-green)}
-.oc-edge.is-chain.req{stroke:var(--oc-amber)}
-.oc-edge.is-muted{opacity:.09}
+.oc-edge{fill:none;stroke:color-mix(in srgb,var(--area-color) 58%,var(--txt));stroke-width:1.6;transition:opacity .15s,stroke .15s}
+.oc-edge.is-muted{opacity:.4}
+.oc-edge.is-chain{stroke-width:3;opacity:1}
+.oc-edge.is-chain.open{stroke:var(--oc-opened)}
+.oc-edge.is-chain.req{stroke:var(--oc-required);stroke-dasharray:6 3}
 .oc-column{position:absolute;top:18px;width:200px;font-size:12px;font-weight:600}
 .oc-column span{display:block;margin-top:4px;color:var(--oc-muted);font-size:11px;font-weight:400}
 .oc button.oc-node{position:absolute;width:200px;height:58px;padding:6px 11px;text-align:left;border:1px solid var(--bar-b);border-radius:12px;box-shadow:0 2px 5px var(--sh);background:var(--cut);display:flex;flex-direction:column;justify-content:center;gap:3px}
@@ -168,8 +168,8 @@
 .oc-node.is-planned .oc-credits{color:var(--oc-muted)}
 .oc button.oc-node.is-unavailable:not(.is-enrolled):not(.is-done){border-style:dashed}
 .oc button.oc-node.is-muted:not(.is-selected){background:var(--bg);border-color:var(--bar-b);color:var(--oc-muted);box-shadow:none}
-.oc button.oc-node.is-selected{background:#254c3f!important;color:#fff!important;border:2px solid #143428!important;outline:2px solid var(--ic);outline-offset:2px}
-.oc-node.is-selected .oc-credits{color:#fff!important}
+.oc .oc-course-list button.oc-node.is-selected{background:#254c3f;color:#fff;border:2px solid #143428;outline:2px solid var(--ic);outline-offset:2px}
+.oc-course-list .oc-node.is-selected .oc-credits{color:#fff}
 .oc [hidden]{display:none!important}
 .oc-semester-number{margin-top:16px;flex-wrap:wrap}
 :root[data-theme=dark] .oc button.oc-node.is-enrolled{border-color:#8dbef0}
@@ -189,3 +189,89 @@
 .oc-professor-votes button{display:flex;gap:10px;align-items:center;min-height:44px}
 .oc-professor-votes span{font-variant-numeric:tabular-nums}
 .oc-professor-votes button[aria-pressed=true]{background:var(--on);color:var(--on-t);font-weight:600}
+
+/* Graph colors derive from the portal theme. State labels and strokes reinforce them. */
+.oc-graph {
+  --oc-ink-muted: color-mix(in srgb, var(--txt) 76%, var(--cut));
+  --oc-outline: color-mix(in srgb, var(--txt) 46%, var(--cut));
+  --oc-passed: light-dark(#17633d, #84d9a9);
+  --oc-enrolled: light-dark(#215990, #a3cdff);
+  --oc-planned: light-dark(#854800, #ffc67a);
+  --oc-available: light-dark(#674398, #d6b7ff);
+  --oc-failed: light-dark(#982e43, #ffa9b7);
+  --oc-opened: light-dark(#11705c, #79ddc0);
+  --oc-required: light-dark(#895100, #ffce89);
+}
+.oc-graph .oc-legend > .passed::before { background: var(--oc-passed); }
+.oc-graph .oc-legend > .enrolled::before { background: var(--oc-enrolled); }
+.oc-graph .oc-legend > .planned::before { background: var(--oc-planned); }
+.oc-graph .oc-legend > .failed::before { background: var(--oc-failed); }
+.oc-graph .oc-legend > .available::before { background: var(--oc-available); }
+.oc-graph .oc-legend > .unavailable::before { border: 1px dashed var(--oc-outline); }
+.oc-graph .oc-legend > :is(.opened, .required)::before {
+  width: 16px;
+  height: 0;
+  border-top: 3px solid var(--oc-opened);
+}
+.oc-graph .oc-legend > .required::before { border-top: 3px dashed var(--oc-required); }
+
+.oc-graph .oc-scroller { background: var(--bg); }
+.oc-graph .oc-column { top: 14px; font-size: 13px; font-weight: 650; }
+.oc-graph .oc-column span { color: var(--oc-ink-muted); font-size: 12px; }
+.oc .oc-canvas button.oc-node {
+  border: 1px solid var(--oc-node-accent, var(--oc-outline));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--oc-node-accent, var(--cut)) 10%, var(--cut));
+  color: var(--txt);
+  box-shadow: none;
+  padding: 4px 9px;
+  gap: 2px;
+}
+.oc .oc-canvas .oc-node.is-available { --oc-node-accent: var(--oc-available); }
+.oc .oc-canvas .oc-node.is-failed { --oc-node-accent: var(--oc-failed); }
+.oc .oc-canvas .oc-node.is-planned { --oc-node-accent: var(--oc-planned); }
+.oc .oc-canvas .oc-node.is-enrolled { --oc-node-accent: var(--oc-enrolled); }
+.oc .oc-canvas .oc-node.is-done { --oc-node-accent: var(--oc-passed); }
+.oc .oc-canvas .oc-node.is-unavailable:not(.is-enrolled, .is-done) { border-style: dashed; }
+.oc .oc-canvas button.oc-node.is-muted:not(.is-selected) {
+  background: var(--bg);
+  border-color: var(--oc-outline);
+  color: var(--oc-ink-muted);
+}
+.oc .oc-canvas button.oc-node.is-opened { border: 2px solid var(--oc-opened); }
+.oc .oc-canvas button.oc-node.is-required { border: 2px dashed var(--oc-required); }
+.oc .oc-canvas button.oc-node.is-selected,
+.oc .oc-canvas button.oc-node.is-match { box-shadow: inset 0 0 0 2px var(--ic); }
+.oc .oc-canvas button.oc-node.is-match { outline: none; }
+.oc .oc-canvas button.oc-node:hover { border-color: var(--ic); }
+.oc .oc-canvas button.oc-node:focus-visible { outline: 2px solid var(--ic); outline-offset: 2px; }
+.oc-graph .oc-canvas .oc-name {
+  padding-right: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.oc-graph .oc-node-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  white-space: nowrap;
+}
+.oc-graph .oc-canvas .oc-credits { color: var(--oc-ink-muted); font-size: 11px; }
+.oc-graph .oc-node-state { color: var(--oc-node-accent, var(--oc-ink-muted)); font-size: 11px; font-weight: 650; }
+.oc-graph .is-opened .oc-node-state { color: var(--oc-node-accent, var(--oc-opened)); }
+.oc-graph .is-required .oc-node-state { color: var(--oc-node-accent, var(--oc-required)); }
+
+.oc-graph .oc-tools { gap: 8px; }
+.oc-graph :is(.oc-search, .oc-zoom) { border: 1px solid var(--oc-outline); border-radius: 10px; }
+.oc-graph .oc-zoom button + button { border-left: 1px solid var(--oc-outline); }
+.oc-graph .oc-zoom button:disabled { cursor: default; }
+.oc-graph .oc-search input::placeholder { color: var(--oc-ink-muted); }
+
+@media (max-width: 860px) {
+  .oc-graph .oc-tools { flex-wrap: nowrap; }
+  .oc-graph .oc-search { flex: 1; }
+  .oc-graph .oc-legend { gap: 6px 12px; }
+}

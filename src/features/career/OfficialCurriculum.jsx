@@ -232,13 +232,19 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
     setZoom(z)
     requestAnimationFrame(() => { if (node.isConnected) { node.scrollLeft = left; node.scrollTop = top } })
   }
-  function nodeClass(c) {
+  function availabilityClass(c) {
+    if (mode !== 'noreq' && mode !== 'plan') return ''
+    const eligible = mode === 'plan' ? canPlan(M, c, done, statuses) : canTake(c, done, credits, statuses)
+    return eligible ? 'is-available' : done.has(c.id) ? '' : 'is-unavailable'
+  }
+  function nodeClass(c, availability = availabilityClass(c)) {
     const classes = ['oc-node']
     if (done.has(c.id)) classes.push('is-done')
     else if (statuses[c.id]?.status === 'matriculado') classes.push('is-enrolled')
     if (selected === c.id) classes.push('is-selected')
     if (chain.has(c.id)) classes.push(mode === 'req' ? 'is-required' : 'is-opened')
-    if (['noreq', 'plan'].includes(mode)) classes.push((mode === 'plan' ? canPlan(M, c, done, statuses) : canTake(c, done, credits, statuses)) ? 'is-available' : done.has(c.id) ? '' : 'is-unavailable')
+    if (availability) classes.push(availability)
+    if (statuses[c.id]?.status === 'desaprobado') classes.push('is-failed')
     if (cleanPlan.has(c.id)) classes.push('is-planned')
     if (mode === 'semester' && semesterDraft.has(c.id)) classes.push('is-selected')
     if (area && c.a !== area) classes.push('is-muted')
@@ -260,7 +266,7 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
   const list = ids => ids.map(id => M.byId[id]).filter(Boolean).map(c => <button key={c.id} type="button" className="oc-link" disabled={busy} onClick={() => { setSelected(c.id); setPending(null); }}>{c.n}</button>)
   const selectedStatus = course && (done.has(course.id) ? statuses[course.id]?.status === 'convalidado' ? 'convalidado' : 'aprobado' : ['aprobado', 'convalidado'].includes(statuses[course.id]?.status) ? null : statuses[course.id]?.status)
 
-  return <section className="oc" ref={surface} aria-label="Malla curricular interactiva" onKeyDown={e => {
+  return <section className={view === 'graph' ? 'oc oc-graph' : 'oc'} ref={surface} aria-label="Malla curricular interactiva" onKeyDown={e => {
     if (e.key === 'Escape' && pending && !busy) { e.stopPropagation(); cancelPending() }
     else if (e.key === 'Escape' && selected && !busy) { e.stopPropagation(); const id = selected; setSelected(null); focusCourse(id) }
   }}>
@@ -288,7 +294,20 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       {view === 'graph' && <div className="oc-zoom" role="group" aria-label="Tamaño del grafo"><button type="button" onClick={() => adjustZoom(zoom - 0.15)} disabled={zoom <= 0.6} aria-label="Alejar grafo">−</button><button type="button" onClick={() => adjustZoom(1)} aria-label="Restablecer tamaño del grafo">{Math.round(zoom * 100)}%</button><button type="button" onClick={() => adjustZoom(zoom + 0.15)} disabled={zoom >= 1.8} aria-label="Acercar grafo">+</button></div>}
     </div>
     <div className="oc-area-row"><span>Áreas</span><button type="button" className="oc-arrow" aria-label="Áreas anteriores" onClick={() => areas.current.scrollBy({ left: -240, behavior: 'auto' })}><Icon name="left"/></button><div className="oc-areas" ref={areas} role="group" aria-label="Áreas de Matemáticas a Electivos"><button type="button" aria-pressed={!area} onClick={() => setArea(null)}>Todas</button>{Object.entries(AREAS).filter(([key]) => M.cursos.some(c => c.a === key)).map(([key, a]) => <button key={key} type="button" aria-pressed={area === key} onClick={() => setArea(area === key ? null : key)}><i style={{ background: a.color }} aria-hidden="true"/>{a.label}</button>)}</div><button type="button" className="oc-arrow" aria-label="Áreas siguientes" onClick={() => areas.current.scrollBy({ left: 240, behavior: 'auto' })}><Icon name="right"/></button></div>
-    <div className="oc-legend" aria-label="Estados de cursos"><span className="passed">Aprobado</span><span className="enrolled">En curso</span><span className="planned">Plan futuro</span><label><input type="checkbox" checked={onlyRelated && hasFilter} disabled={!hasFilter || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label></div>
+    <div className="oc-legend" aria-label="Estados de cursos">
+      <span className="passed">Aprobado</span>
+      <span className="enrolled">En curso</span>
+      <span className="planned">Plan futuro</span>
+      {view === 'graph' && <>
+        {Object.values(statuses).some(row => row?.status === 'desaprobado') && <span className="failed">Desaprobado</span>}
+        {['noreq', 'plan'].includes(mode) && <>
+          <span className="available">{mode === 'plan' ? 'Para planificar' : 'Disponible'}</span>
+          <span className="unavailable">No disponible</span>
+        </>}
+        {selected && ['open', 'req'].includes(mode) && <span className={mode === 'req' ? 'required' : 'opened'}>{mode === 'req' ? 'Prerrequisito' : 'Cursos que habilita'}</span>}
+      </>}
+      <label><input type="checkbox" checked={onlyRelated && hasFilter} disabled={!hasFilter || busy} onChange={e => setOnlyRelated(e.target.checked)}/>Ocultar cursos fuera del filtro</label>
+    </div>
     <div className="oc-status" role="status" aria-live="polite">{busy ? 'Guardando…' : course && ['open', 'req'].includes(mode) ? <><strong>{course.n}</strong> {mode === 'open' ? 'abre' : 'requiere'} {chain.size} {mode === 'open' ? 'cursos en cadena' : 'cursos previos'}{mode === 'req' && course.rc ? ` · ${course.rc} créditos aprobados previos` : ''}.</> : mode === 'plan' ? <>{planned.length} cursos · {number(planCredits)} créditos en tu plan. {HINTS.plan}</> : HINTS[mode]}{mode === 'noreq' && ` ${available.length} cursos disponibles.`}</div>
     {error && <p className="oc-feedback error" role="alert">{error}</p>}{message && <p className="oc-feedback" role="status">{message}</p>}
     {mode === 'semester' && <section className="oc-details oc-semester" aria-label="Matrícula de este semestre">
@@ -320,9 +339,27 @@ export function OfficialCurriculum({ career, catalog, user, client, sessionMode,
       <div style={{ width: M.W * zoom, height: M.H * zoom }}><div className="oc-canvas" style={{ width: M.W, height: M.H, transform: `scale(${zoom})` }}>
         <svg className="oc-edges" width={M.W} height={M.H} viewBox={`0 0 ${M.W} ${M.H}`} aria-hidden="true">{M.edges.map(e => <path key={`${e.from}-${e.to}`} className={lineClass(e)} hidden={!graphVisible(M.byId[e.from]) || !graphVisible(M.byId[e.to])} d={edgePath(e, M.byId)} style={{ '--area-color': AREAS[M.byId[e.to].a]?.color || 'var(--ic)' }}/>)}</svg>
         {Object.entries(M.ciclos).map(([num, info]) => <div key={num} className="oc-column" style={{ left: LEFT + (num - M.minC) * COL_W }}>{info.t}<span>{info.s}</span></div>)}
-        {M.cursos.map(c => <button type="button" data-course={c.id} key={c.id} className={nodeClass(c)} hidden={!graphVisible(c)} style={{ left: c.x, top: c.y }} title={`${c.n} · ${c.cr} créditos${c.rc ? ` · Requiere ${c.rc} créditos previos` : ''}`} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} disabled={busy || (mode === 'plan' && !canPlan(M, c, done, statuses))} onClick={() => selectCourse(c.id)}>
-          {(done.has(c.id) || plan.has(c.id)) && <span className="oc-check"><Icon name="tick"/></span>}<span className="oc-name">{c.n}</span><span className="oc-credits">{number(c.cr)} créd{c.rc ? ` · ${c.rc} previos` : ''}{done.has(c.id) ? ' · Aprobado' : statuses[c.id]?.status === 'matriculado' ? ' · En curso' : cleanPlan.has(c.id) ? ' · Plan futuro' : ''}</span>
-        </button>)}
+        {M.cursos.map(c => {
+          const availability = availabilityClass(c)
+          const status = done.has(c.id) ? 'Aprobado'
+            : statuses[c.id]?.status === 'matriculado' ? 'En curso'
+            : cleanPlan.has(c.id) ? 'Plan futuro'
+            : statuses[c.id]?.status === 'desaprobado' ? 'Desaprobado' : ''
+          let context = ''
+          if (chain.has(c.id)) context = mode === 'req' ? 'Prerrequisito' : 'En cadena'
+          else if (availability === 'is-available') context = mode === 'plan' ? 'Para planificar' : 'Disponible'
+          else if (availability === 'is-unavailable' && status !== 'En curso') context = 'No disponible'
+          const creditsLabel = `${number(c.cr)} créditos${c.rc ? ` · Requiere ${c.rc} créditos previos` : ''}`
+          return <button type="button" data-course={c.id} key={c.id} className={nodeClass(c, availability)} hidden={!graphVisible(c)} style={{ left: c.x, top: c.y }} title={[c.n, creditsLabel, status, context].filter(Boolean).join(' · ')} aria-pressed={mode === 'done' ? done.has(c.id) : mode === 'plan' ? plan.has(c.id) : mode === 'semester' ? semesterDraft.has(c.id) : selected === c.id} disabled={busy || (mode === 'plan' && availability !== 'is-available')} onClick={() => selectCourse(c.id)}>
+            <span className="oc-name">{c.n}</span>
+            <span className="oc-node-meta">
+              <span className="oc-credits" aria-hidden="true">{number(c.cr)} cr.{c.rc ? ` · ${c.rc} prev.` : ''}</span>
+              <span className="oc-sr">{creditsLabel}</span>
+              {(status || context) && <span className="oc-node-state">{status || context}</span>}
+              {status && context && <span className="oc-sr">{context}</span>}
+            </span>
+          </button>
+        })}
       </div></div>
     </div>
     </>}
