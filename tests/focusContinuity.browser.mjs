@@ -85,9 +85,10 @@ async function exercise(width, height, colorScheme, authenticated) {
     const timer = page.locator('#kt')
     const pause = page.getByRole('button', { name: 'Pausa', exact: true })
     const resume = page.getByRole('button', { name: 'Reanudar', exact: true })
+    const evidence = `${screenshots}/${width}x${height}-${colorScheme}-${authenticated ? 'cuenta' : 'invitado'}`
     await pause.waitFor()
     assert.equal(await timer.innerText(), '25:00')
-    if (screenshots) await page.screenshot({ path: `${screenshots}/${width}x${height}-${colorScheme}-${authenticated ? 'cuenta' : 'invitado'}.png`, animations: 'disabled' })
+    if (screenshots) await page.screenshot({ path: `${evidence}.png`, animations: 'disabled' })
 
     await navigate('Inicio')
     await page.clock.runFor(4000)
@@ -101,14 +102,38 @@ async function exercise(width, height, colorScheme, authenticated) {
     await pause.waitFor()
     await page.clock.runFor(3000)
     assert.equal(await timer.innerText(), '24:53')
+    const nextTheme = colorScheme === 'dark' ? 'light' : 'dark'
+    await page.locator('#act').click()
+    const themeOption = page.getByRole('radio', { name: nextTheme === 'dark' ? 'Oscuro' : 'Claro', exact: true })
+    assert.equal(await themeOption.getAttribute('aria-checked'), 'false')
+    await themeOption.click()
+    assert.equal(await page.locator('html').getAttribute('data-theme'), nextTheme)
+    await page.keyboard.press('Escape')
+    assert.equal(await timer.innerText(), '24:53')
+    await page.clock.runFor(2000)
+    assert.equal(await timer.innerText(), '24:51')
+    if (screenshots) await page.screenshot({ path: `${evidence}-tema-${nextTheme}.png`, animations: 'disabled' })
+
     if (authenticated) {
       await pause.click()
       await resume.waitFor()
       await page.reload()
       await resume.waitFor()
-      assert.equal(await timer.innerText(), '24:53')
+      assert.equal(await timer.innerText(), '24:51')
+      assert.match(await page.locator('#k-focus-label').innerText(), /^Física I · 25:00$/i)
+      // Exercise the foreground refresh before advancing the resumed clock.
+      const previousTimer = await timer.elementHandle()
+      const snapshotResponse = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/focus_session_snapshot'))
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await snapshotResponse
+      await previousTimer.waitForElementState('hidden')
+      await resume.click()
+      await pause.waitFor()
+      await page.clock.runFor(3000)
+      assert.equal(await timer.innerText(), '24:48')
+      if (screenshots) await page.screenshot({ path: `${evidence}-reanudado.png`, animations: 'disabled' })
     }
-    assert.deepEqual(actions, authenticated ? ['start', 'pause', 'resume', 'pause'] : [])
+    assert.deepEqual(actions, authenticated ? ['start', 'pause', 'resume', 'pause', 'resume'] : [])
     assert.deepEqual(errors, [])
   } finally {
     await context.close()
@@ -122,7 +147,7 @@ try {
       await exercise(width, height, theme, true)
     }
   }
-  console.log('PASS Focus continuity: navigation, paused time, authenticated reload, resume and enrolled course in four viewport/theme combinations.')
+  console.log('PASS Focus continuity: navigation, theme switch, pause, authenticated reload and resume with an enrolled course.')
 } finally {
   await browser.close()
 }
