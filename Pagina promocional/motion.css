@@ -1,0 +1,83 @@
+:root {
+  --motion-feedback: 140ms;
+  --motion-state: 220ms;
+  --motion-scene: 500ms;
+  --motion-ease: cubic-bezier(.18, .8, .22, 1);
+  --motion-exit-ease: cubic-bezier(.4, 0, 1, 1);
+}
+
+:where(.button, .menu-toggle, .platforms a, .question-options button,
+  .companion-action, .appearance-row button, .accent-options button) {
+  transition: background-color var(--motion-feedback) ease-out,
+    border-color var(--motion-feedback) ease-out,
+    color var(--motion-feedback) ease-out,
+    scale var(--motion-feedback) var(--motion-ease),
+    translate var(--motion-feedback) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.button, .menu-toggle, .companion-action):active:not(:disabled) {
+    scale: .985;
+    translate: 0 1px;
+  }
+
+  #navigation.is-open {
+    animation: lyra-menu-open var(--motion-state) var(--motion-ease);
+  }
+
+  .faq-list summary svg {
+    transition: transform var(--motion-state) var(--motion-ease);
+  }
+
+  .faq-list details[open] > :not(summary),
+  .task-results > li {
+    animation: lyra-result-in var(--motion-state) var(--motion-ease);
+  }
+
+  #demo-notch {
+    position: relative;
+  }
+
+  /* The frame acknowledges entry by link or keyboard. */
+  #demo-notch:is(:target, :focus-within)::after {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: clamp(20px, 6vw, 68px);
+    z-index: 1;
+    height: 2px;
+    pointer-events: none;
+    content: '';
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: lyra-desktop-power-on var(--motion-scene) var(--motion-ease) both;
+  }
+
+  @keyframes lyra-menu-open {
+    from { opacity: .72; translate: 0 -5px; }
+    to { opacity: 1; translate: 0; }
+  }
+
+  @keyframes lyra-result-in {
+    from { opacity: .72; }
+    to { opacity: 1; }
+  }
+
+  @keyframes lyra-desktop-power-on {
+    0% { opacity: 0; scale: .16 1; }
+    24% { opacity: .7; }
+    100% { opacity: 0; scale: 1 1; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :where(.button, .menu-toggle, .companion-action):hover:not(:active):not(:disabled) {
+    translate: 0 -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-feedback: 0ms;
+    --motion-state: 0ms;
+    --motion-scene: 0ms;
+  }
+}

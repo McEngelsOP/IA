@@ -13,24 +13,16 @@ colors:
   accent-hover: "#ffc0fc"
   lavender: "#292132"
   rose: "#342338"
-  benefit-band: "#eeb1ef"
-  benefit-ink: "#2c1730"
-  platform-bg: "#251c29"
-  platform-line: "#614667"
-  notch-dark: "#09090b"
-  notch-dark-panel: "#18181a"
-  notch-light: "#f5f5f5"
-  notch-light-panel: "#eae6ec"
-  notch-light-ink: "#111113"
+  benefit-band: "#19151b"
   notch-lavender: "#cab2f9"
   notch-mint: "#a9e4cc"
 typography:
   display:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(3.05rem, 7.25vw, 6rem)"
+    fontSize: "clamp(2.55rem, 4.25vw, 4.25rem)"
     fontWeight: 600
-    lineHeight: .99
-    letterSpacing: "-.034em"
+    lineHeight: 1.01
+    letterSpacing: "-.037em"
   headline:
     fontFamily: "Rubik, Arial, sans-serif"
     fontSize: "clamp(2.2rem, 4.3vw, 3.65rem)"
@@ -39,7 +31,7 @@ typography:
     letterSpacing: "-.034em"
   title:
     fontFamily: "Rubik, Arial, sans-serif"
-    fontSize: "clamp(1.4rem, 2.55vw, 2rem)"
+    fontSize: "clamp(1.45rem, 2.7vw, 2.4rem)"
     fontWeight: 600
     lineHeight: 1.08
     letterSpacing: "-.034em"
@@ -54,62 +46,42 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
 rounded:
-  surface: "18px"
-  demo: "13px"
+  surface: "16px"
   field: "9px"
-  capsule: "999px"
-  notch-compact: "19px"
-  notch-glance: "27px"
-  notch-panel: "37px"
+  action: "10px"
 spacing:
-  section: "clamp(64px, 8vw, 112px)"
-  hero-demo-gap: "clamp(25px, 4vw, 50px)"
-  tool-padding: "clamp(17px, 3vw, 29px)"
-  demo-padding: "clamp(12px, 2vw, 19px)"
-  content-max: "1120px"
+  section: "clamp(52px, 7.3vw, 108px)"
+  hero-demo-gap: "clamp(28px, 5.4vw, 76px)"
+  tool-padding: "clamp(22px, 4vw, 48px)"
+  demo-padding: "clamp(16px, 3vw, 28px)"
+  content-max: "1240px"
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.accent-ink}"
     typography: "{typography.button}"
-    rounded: "{rounded.capsule}"
-    padding: "10px 20px"
+    rounded: "{rounded.action}"
+    padding: "10px 18px"
   button-outline:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     typography: "{typography.button}"
-    rounded: "{rounded.capsule}"
-    padding: "10px 20px"
+    rounded: "{rounded.action}"
+    padding: "10px 18px"
   platform-link:
-    backgroundColor: "{colors.platform-bg}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.capsule}"
-    padding: "5px 13px"
+    textColor: "{colors.muted}"
+    padding: "0 4px"
   text-field:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.bg}"
     textColor: "{colors.ink}"
     rounded: "{rounded.field}"
     padding: "9px 10px"
     width: "100%"
-  tool-card:
+  demo-card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.surface}"
-    padding: "{spacing.tool-padding}"
-  demo-card:
-    backgroundColor: "{colors.bg}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.demo}"
     padding: "{spacing.demo-padding}"
-  notch-island:
-    backgroundColor: "{colors.notch-dark}"
-    textColor: "{colors.ink}"
-    rounded: "0 0 37px 37px"
-  notch-summary:
-    backgroundColor: "{colors.notch-dark-panel}"
-    textColor: "{colors.ink}"
-    rounded: "11px"
-    padding: "9px 12px"
 ---
 
 # Design System: Lyra — Página promocional
@@ -118,22 +90,22 @@ components:
 
 **Creative North Star: "Tu semestre, siempre a mano"**
 
-La página combina la identidad del portal de Lyra con una apertura centrada. Bajo el titular, los accesos a la web, Windows y Android preceden a un escritorio interactivo con el paisaje del portal, la paloma y Lyra Notch.
+El titular y los accesos a la web, Windows y Android acompañan al escritorio interactivo. El paisaje del portal enmarca la demo de Windows, con el notch del prototipo anclado al borde superior.
 
-La franja rosa da paso al relato académico. Las tarjetas de herramientas reúnen una explicación y un ejemplo. La personalización presenta las poses de Cat v2 junto al selector de tema y acento del notch.
+La franja de beneficios lleva a una captura real de la malla en el modo invitado. Cada fila de herramientas reúne una explicación y un ejemplo. La personalización permite interactuar con Cat v2 y elegir el tema y el acento del notch.
 
 **Key Characteristics:**
 
 - Fondo casi negro y acento rosa de Lyra.
-- Apertura centrada con descargas y una escena de escritorio interactiva.
+- Apertura asimétrica en escritorio con descargas y una escena interactiva.
 - Marca, paisaje y paloma del repositorio. Cat v2 del prototipo.
-- Cuatro tarjetas académicas en una cuadrícula y controles de apariencia del notch.
+- Cuatro demostraciones académicas en filas y controles de apariencia del notch.
 
 ## Colors
 
 ### Primary
 
-El rosa marca la segunda línea del titular, las acciones principales y el foco de la página. La franja rosa clara separa el escritorio del relato académico.
+El rosa marca la segunda línea del titular, las acciones principales y el foco de la página. En la franja carbón, los marcadores rosas identifican los beneficios.
 
 ### Secondary
 
@@ -149,24 +121,24 @@ Rubik usa archivos WOFF locales de pesos 400 y 600, con Arial como respaldo. Los
 
 ## Layout
 
-El contenedor tiene un máximo de 1120px. Los márgenes laterales son de 48px en escritorio, 32px hasta 960px, 18px hasta 760px y 14px hasta 520px. El titular y los accesos se centran sobre una escena que ocupa todo el contenedor. La barra de navegación es fija al llegar al borde superior.
+El contenedor tiene un máximo de 1240px. Los márgenes laterales son de 48px en escritorio, 28px hasta 960px y 18px hasta 780px. El titular y los accesos quedan a la izquierda de la escena a partir de 961px. En tamaños más estrechos aparecen encima. La barra de navegación permanece visible al llegar al borde superior.
 
-Las herramientas forman una cuadrícula de 12 columnas con tarjetas alternadas de 7 y 5 columnas. Hasta 760px las herramientas, la personalización, el índice de funciones y la FAQ pasan a una columna. Hasta 520px también se apilan pasos y descargas, y los beneficios quedan en dos columnas. La altura mínima de la escena varía entre 360 y 505px en escritorio y es de 390px hasta 760px.
+Las herramientas usan filas con la descripción a la izquierda y el ejemplo a la derecha. Hasta 780px, las herramientas, la captura de la malla, la personalización, el índice de funciones y la FAQ pasan a una columna. Hasta 520px, los pasos y las descargas también se apilan y los beneficios quedan en dos columnas. El marco del escritorio mide de 410 a 465px de alto y, hasta 520px de ancho, de 445 a 505px.
 
 ## Elevation & Depth
 
-El marco, la barra superior y un degradado sobre el paisaje definen el escritorio. La sombra del notch lo separa de la escena. El ancho y las esquinas del notch cambian en .32s con la curva `cubic-bezier(.16, 1, .3, 1)`. El ajuste de movimiento reducido deja las transiciones en 0s y conserva el desplazamiento inmediato.
+El marco, el sombreado del paisaje y la barra inferior definen el escritorio. El notch conserva la transición de tamaño del prototipo. La página y la demo respetan la preferencia de movimiento reducido.
 
 ## Shapes
 
-Las acciones y los controles de tamaño adoptan forma de cápsula. Las tarjetas exteriores usan un radio de 18px y las demos interiores, de 13px. El notch se ancla bajo la barra del escritorio y amplía sus esquinas inferiores al pasar de En reposo a Resumen y Panel.
+Las acciones usan un radio de 10px y los controles de tamaño, de 9px. Las superficies de las demos académicas y el marco del escritorio usan 16px. El notch se ancla al borde superior del escritorio y adapta sus esquinas inferiores al pasar de En reposo a Resumen y Panel.
 
 ## Components
 
-- **Acciones y navegación.** Botón principal rosa, variante delineada y enlaces de descarga con iconos de Windows y Android. Hasta 760px, el botón Menú abre la navegación. Escape la cierra y devuelve el foco al botón.
-- **Escritorio y Lyra Notch.** Empieza en En reposo. La cabecera recorre sus tres tamaños y el ratón permite previsualizar el resumen. Los accesos del escritorio abren Hoy, Horario o Focus directamente. Escape pliega el panel y restaura el foco en la cabecera.
-- **Demostraciones.** Malla, asesor, Focus y pendientes aparecen como tarjetas visibles, con resultados y controles propios. Focus comparte su cuenta regresiva entre la tarjeta y el notch.
-- **Personalización.** Los botones de tema y color usan `aria-pressed` y aplican los cambios a la muestra y al notch. La página conserva el fondo oscuro en ambos temas del panel.
+- **Acciones y navegación.** Botón principal rosa, variante delineada y enlaces de descarga con iconos de Windows y Android. Hasta 780px, el botón Menú abre la navegación. Escape la cierra y devuelve el foco al botón.
+- **Escritorio y Lyra Notch.** Empieza en En reposo. La cabecera recorre sus tres tamaños y el ratón permite previsualizar el resumen. Los accesos del escritorio abren Mi carrera, Mi semestre, Mod Focus y Asistente. Escape pliega el panel y restaura el foco en la cabecera.
+- **Demostraciones.** Malla, asesor, Focus y pendientes aparecen como demostraciones en filas, con resultados y controles propios. Focus comparte su cuenta regresiva entre la demostración y el notch.
+- **Personalización.** Acariciar, Estudiar y Celebrar cambian la vista de Cat v2. Los botones de tema y color usan `aria-pressed` y aplican los cambios a la muestra y al notch. La página conserva el fondo oscuro en ambos temas del panel.
 - **Preguntas frecuentes.** Las respuestas usan `details` y `summary`. El icono de suma gira al abrirse y el foco permanece visible.
 
 ## Do's and Don'ts
@@ -174,7 +146,7 @@ Las acciones y los controles de tamaño adoptan forma de cápsula. Las tarjetas 
 ### Do:
 
 - Conserva la marca, el paisaje y la paloma del portal y las poses Cat v2 del prototipo.
-- Mantén el escritorio debajo del titular y de los accesos a Windows y Android.
+- Mantén el escritorio junto al titular y los accesos en escritorio. En pantallas estrechas, sitúalo debajo del texto.
 - Conserva el foco visible, el texto de estado y los atributos de selección.
 
 ### Don't:

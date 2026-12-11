@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lyra Notch interactivo</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Adaptado de Lyra-Notch-v24-Cat-v2-y-punto (1).html, prototipo proporcionado por el usuario. -->
+  <script>
+    // Keep interactive demo state inside this frame and reset it on reload.
+    const lyraDemoState = new Map();
+    const lyraDemoStorage = {
+      getItem: key => lyraDemoState.get(key) ?? null,
+      setItem: (key, value) => lyraDemoState.set(key, String(value)),
+      removeItem: key => lyraDemoState.delete(key),
+    };
+  </script>
+  <!-- Exportación de la versión b1cf309 -->
+<script>
+const lyraPaths = {
+  "hoy": "M3 11 11 4l4 3 3-3v6l3 2v8h-7v-6h-4v6H4v-9",
+  "tareas": "M3 4h7v7H3zM4.5 7l1.7 1.6L10 4.5M14 6h7m-7 4h5M3 15h7v6H3zM14 16h7m-7 4h4",
+  "focus": "M9 5V2l3 1 3-1v3M12 6a7.6 7.6 0 1 1-.01 0M12 14l3-3M18 7l1.5-1.5",
+  "horario": "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 3v4m10-4v4M3 10h18M9 17q3-6 6 0zM9 13h.1m3-1h.1m3 1h.1",
+  "malla": "M5 4l2 1 2-1v5H4V4zM7 9v6h7m1-2 2 1 3-1v6h-6v-6z",
+  "asistente": "m11 3 2.3 6.6L19 12l-5.7 2.4L11 21l-2.3-6.6L3 12l5.7-2.4zM17 5l3-2m-2 5 3-.5",
+  "notas": "M5 3h9l5 5v12H5zM14 3v6l3-2M8 13h8m-8 4h5",
+  "herramientas": "M3 3h7v7H3zM14 3l3 2 4-2v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  "ajustes": "M3 7h5m5 0h8M3 17h10m5 0h3M8 4h4v6H8zM13 14h4v6h-4zM14 4l3-1m2 12 2-1",
+  "quick": "M3 7h5m5 0h8M3 17h10m5 0h3M8 4h4v6H8zM13 14h4v6h-4zM14 4l3-1",
+  "media": "M8 17V6l12-3v12M8 9l12-3M8 17c0 4-6 5-6 2s6-5 6-2Zm12-2c0 4-6 5-6 2s6-5 6-2Z",
+  "bluetooth": "M6 7l12 10-6 4V3l6 5L6 18M3 12l3 1",
+  "clipboard": "M8 5H5v16h14V5h-3M9 3l3 1 3-1v4H9zM8 12h8m-8 4h6",
+  "weather": "M5 8l-2-1m6-3V2m5 4 2-2M5 12a5 5 0 1 1 9-3M8 19c-5 0-5-6-1-6 1-6 10-6 11 0 5-1 5 6 0 6h-7q-2 0-3 2",
+  "stats": "M2 13h4l3-8 4 14 3-9 2 3h4M18 17l3-1",
+  "capture": "M3 8h4l2-3h6l2 3h4v12H3zM15.5 13.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M17.5 10.5h1",
+  "target": "M18 8a8 8 0 1 1-5-4M12 12l7-7m-2-2v4h4",
+  "edit": "m4 16 11-11 4 4L8 20l-5 1zM13 7l4 4",
+  "delete": "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
+  "check": "m4 12 5 5L20 6m-3 1 3-1-.5 3",
+  "urgent": "m12 3 10 17H2zM12 9v5m0 3h.01",
+  "all": "M4 5h16M4 12h13M4 19h16",
+  "day": "M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5h4",
+  "week": "M3 6h18v14H3zM3 10h18m-12 0v10m6-10v10M7 3v4m10-4v4",
+  "month": "M3 6h18v14H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1m-10 3h2m3 0h2",
+  "plus": "M12 4v16m-8-8h16",
+  "minus": "M4 12h16",
+  "dots": "M4 12h1m6 0h1m6 0h1",
+  "download": "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  "upload": "M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5",
+  "play": "m7 4 12 8-12 8z",
+  "pause": "M8 4v16m8-16v16",
+  "next": "m9 5 7 7-7 7",
+  "prev": "m15 5-7 7 7 7",
+  "up": "m5 15 7-7 7 7",
+  "down": "m5 9 7 7 7-7",
+  "sound": "M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m2-9q6 6 0 12",
+  "mute": "M3 9h4l5-5v16l-5-5H3zM16 9l5 6m0-6-5 6",
+  "cup": "M3 10h13v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM16 11h2a3 3 0 0 1 0 6h-2M7 7q4-1 2-4m3 4q3-1 2-4",
+  "lab": "M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2l-6-10V3M7 15h10",
+  "heart": "M12 20 4 12C-1 4 8 1 12 7c4-6 13-3 8 5z",
+  "pin": "M8 3h8l-1 6 3 5H6l3-5zM12 14v7",
+  "hist": "M4 11a8 8 0 1 1 2 7M3 5v6h5M12 7v5l4 2",
+  "in_progress": "M12 3a9 9 0 1 0 9 9M12 3v9h9",
+  "available": "M4 19v-8h14v9H4m3-9V7a4 4 0 0 1 8-2",
+  "style": "M4 6h16v13H4zM8 10h8m-8 4h5",
+  "reset": "M4 11a8 8 0 1 1 2 7M3 5v6h5"
+};
+function lyraGlyph(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [key, value] of Object.entries({class: 'lyra-glyph', viewBox:'0 0 24 24', width:18, height:18, fill:'none', stroke:'currentColor', 'stroke-width':1.75, 'stroke-linecap':'round', 'stroke-linejoin':'round', 'aria-hidden':true})) svg.setAttribute(key,value);
+  const path = document.createElementNS(ns,'path');
+  path.setAttribute('d',lyraPaths[name] || lyraPaths.check);
+  svg.append(path);
+  return svg;
+}
+</script>
+    <!-- LYRA_DEMO_STYLE -->
+  </head>
+<body class="win11-wallpaper">
+
+
+  <!-- ===================================================================== -->
+  <!-- OVERLAY SUPERIOR TRANSPARENTE (PUENTE TAURI 2 + ACCESIBILIDAD)        -->
+  <!-- ===================================================================== -->
+  <header id="tauriTransparentOverlay" class="tauri-overlay-header">
+    <svg class="notch-shoulder left" viewBox="0 0 50 30" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0C27 0 48.5 10 48.5 30H50V0Z"/>
+      <path d="M0 0C27 0 48.5 10 48.5 30"/>
+    </svg>
+    <svg class="notch-shoulder right" viewBox="0 0 50 30" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0C27 0 48.5 10 48.5 30H50V0Z"/>
+      <path d="M0 0C27 0 48.5 10 48.5 30"/>
+    </svg>
+    <div
+      id="lyraNotch"
+      role="button"
+      tabindex="0"
+      aria-expanded="false"
+      aria-label="Lyra Campus Dynamic Notch. Pulsa Enter o Alt + L para abrir."
+      aria-describedby="lyraActivityText"
+      class="lyra-notch level-0 size-balanced"
+    >
+      <!-- OVERLAY DRAG & DROP MAGNÉTICO (NIVEL 0 / NIVEL 1) -->
+      <div id="viewDragDropCompact" class="view-drag-compact hidden">
+        <div class="drag-dropzone-box">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+            <div id="catCanvasDropSlot" class="cat-hover-slot"></div>
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="status-dot dot-lime animate-ping"></span>
+                <span style="font-size:12px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  Suelta aquí tu horario (.xlsx / .csv) para sincronizar con Lyra
+                </span>
+              </div>
+              <p class="font-mono-tech" style="margin:2px 0 0;font-size:10px;color:#7dd3fc;">
+                Los horarios se revisan en este equipo.
+              </p>
+            </div>
+          </div>
+          <div style="width:32px;height:32px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;color:#6ee7b7;flex-shrink:0;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- BANNER SUPERIOR DRAG & DROP EN NIVEL 2 -->
+      <div id="level2DropBanner" class="hidden" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:70;width:92%;padding:8px 14px;border-radius:14px;border:1px dashed var(--border-subtle);background:var(--bg-card);display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;">
+        <span style="font-size:12px;font-weight:500;color:#f8fafc;">Suelta aquí tu horario (.xlsx / .csv) para importar bloques</span>
+        <span class="chip-mono" style="color:#7dd3fc;">XLSX / CSV</span>
+      </div>
+
+      <!-- NOTIFICACIÓN DEL NOTCH -->
+      <div id="notchNotice" class="view-notice" aria-hidden="true">
+        <div id="catCanvasNoticeSlot" class="cat-placement-slot"></div>
+        <span id="noticeIcon" class="notice-icon"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6m-3 1 3-1-.5 3"/></svg></span>
+        <div class="notice-body">
+          <div id="noticeTitle" class="notice-title">Lyra</div>
+          <div id="noticeText" class="notice-text"></div>
+        </div>
+        <button type="button" id="noticeActionBtn" class="btn-add-suggestion hidden">Deshacer</button>
+        <span class="notice-progress"></span>
+      </div>
+      <span id="noticeLiveRegion" class="sr-only" role="status" aria-live="polite"></span>
+      <span id="lyraActivityText" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+
+      <!-- NIVEL 0: PÍLDORA COMPACTA -->
+      <div id="viewLevel0" class="view-level-0">
+        <span id="pillFocusTrack" class="pill-focus-track hidden" aria-hidden="true"><i id="pillFocusFill" class="pill-focus-fill"></i></span>
+        <div class="pill-left-group">
+          <div id="catCanvasMiniSlot" class="cat-mini-slot">
+            <button type="button" id="catTopButton" aria-label="Acciones de Cat_v2" aria-describedby="lyraActivityText" aria-controls="catContextMenu" aria-expanded="false"></button>
+          </div>
+          <span id="dotLevel0" class="status-dot lyra-activity-dot" aria-hidden="true"></span>
+        </div>
+        <span id="labelLevel0" class="pill-label-text">14:00 · IA Apl.</span>
+        <button type="button" id="btnPinFromLevel0" class="btn-icon-soft pill-pin" aria-pressed="false" aria-label="Fijar la píldora" title="Fijar la píldora"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3H8v2l2 2v5l-3 3v2h4v4l1 1 1-1v-4h4v-2l-3-3V7l2-2V3z"/></svg></button>
+      </div>
+
+      <!-- NIVEL 1: BARRA HOVER INTERMEDIA CON ACCIONES RÁPIDAS -->
+      <div id="viewLevel1" class="view-level-1 hidden">
+        <div class="level1-info-wrap">
+          <div id="catCanvasHoverSlot" class="cat-hover-slot" title="Acariciar o despertar a Cat_v2"></div>
+          <div style="min-width:0;flex:1;">
+            <div class="level1-title-row">
+              <span id="dotLevel1" class="status-dot lyra-activity-dot" aria-hidden="true"></span>
+              <span id="titleLevel1" class="level1-title">Observando tu entorno</span>
+              <span class="badge-net badge-net-offline">LOCAL</span>
+              <span id="urgentBadgeLevel1" class="badge-net badge-urgent-l1 hidden">0 URG</span>
+            </div>
+            <p id="summaryLevel1" class="level1-summary">Inteligencia Artificial Aplicada · 14:00 – 16:00</p>
+            <div id="level1FocusMiniTrack" class="level1-mini-track hidden">
+              <div id="level1FocusMiniProgress" class="level1-mini-fill"></div>
+            </div>
+          </div>
+        </div>
+        <div class="level1-actions">
+          <button type="button" id="btnLevel1QuickFocus" title="Iniciar o pausar Mod Focus rápidamente" class="btn-icon-soft"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg> <span>Focus</span></button>
+          <button type="button" id="btnPinFromLevel1" aria-label="Fijar el resumen" aria-pressed="false" title="Fijar el resumen" class="btn-icon-soft">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3H8v2l2 2v5l-3 3v2h4v4l1 1 1-1v-4h4v-2l-3-3V7l2-2V3z"/></svg>
+          </button>
+          <span class="level1-open-hint">Abrir · Alt+L</span>
+        </div>
+      </div>
+
+      <!-- NIVEL 2: PANEL COMPLETO EXPANDIDO -->
+      <div id="viewLevel2" class="view-level-2 hidden" data-sidebar-mode="full">
+
+        <!-- Pantalla de bloqueo por privacidad / inactividad -->
+        <div id="sessionLockedOverlay" class="session-locked-overlay hidden">
+          <div style="width:44px;height:44px;border-radius:14px;background:var(--bg-card);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;color:#a5b4fc;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div>
+            <h3 style="margin:0;font-size:14px;font-weight:700;">Sesión protegida por privacidad</h3>
+            <p id="sessionLockedSubtitle" style="margin:4px auto 0;font-size:12px;color:var(--text-muted);max-width:330px;">
+              Tus datos académicos de Lyra Campus están ocultos y Cat_v2 entró en reposo de 0% CPU.
+            </p>
+          </div>
+          <button type="button" id="btnReactivateSession" class="btn-primary">Reactivar sesión</button>
+        </div>
+
+        <!-- Paleta de Comandos Rápidos (Ctrl+K / Alt+K) -->
+        <div id="commandPaletteOverlay" class="cmd-palette-overlay hidden" role="dialog" aria-modal="true" aria-label="Paleta de comandos rápidos">
+          <div class="cmd-palette-box">
+            <div class="cmd-palette-input-row">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="commandPaletteInput" type="text" class="cmd-palette-input" placeholder="Ir a sección o ejecutar acción (Focus, Horario, Tamaño...)" />
+              <kbd class="kbd-chip">Esc</kbd>
+            </div>
+            <div id="commandPaletteList" class="cmd-palette-list"></div>
+          </div>
+        </div>
+
+        <!-- Menú contextual rápido de Cat_v2 (clic derecho) -->
+        <div id="catContextMenu" class="cat-context-menu hidden" role="group" aria-label="Acciones de Cat_v2">
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="read">Leer esta vista</button>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="curious">Modo curioso</button>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="pet">Acariciar a Cat_v2</button>
+          <details class="cat-scene-picker">
+            <summary class="cat-ctx-btn">Probar las 12 reacciones</summary>
+            <div class="cat-scene-options" role="group" aria-label="Muestras de animación">
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="escribe">Escribe una nota</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="tacha">Tacha una tarea</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="medalla">Saca una medalla</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="colmillos">Sonríe con colmillos</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="curioso">Mira con lupa</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="lee">Lee un cuaderno</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="escucha">Orienta la oreja</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="cruce">Detecta un cruce</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="atrapa">Atrapa un archivo</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="deshace">Deshace con la pata</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="pausa">Se estira al pausar</button>
+              <button type="button" class="cat-ctx-btn" data-cat-cmd="preview" data-cat-preview="requisito">Ilumina un requisito</button>
+            </div>
+          </details>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="cozy">☁️ Modo esponjoso (vapor)</button>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="sleep">Tomar una siesta</button>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="focus25">Focus rápido 25 min</button>
+          <button type="button" class="cat-ctx-btn" data-cat-cmd="sidebar">◧ Cambiar vista lateral</button>
+        </div>
+
+        <!-- SIDEBAR IZQUIERDO: Cat_v2 y barra de opciones -->
+        <aside class="notch-sidebar">
+          <div class="sidebar-mascot-block">
+            <div id="catCanvasMainSlot" class="cat-main-slot" title="Hover: acariciar · Agitar: marear · Doble clic: esponjoso · Clic derecho: menú">
+              <span id="ecoSleepBadge" class="eco-sleep-badge hidden">0% CPU</span>
+              <span id="catBondChip" class="cat-bond-chip"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 4 12C-1 4 8 1 12 7c4-6 13-3 8 5z"/></svg> 0</span>
+            </div>
+
+            <h2 class="sidebar-title">Lyra · Cat_v2</h2>
+
+            <div id="sidebarStatusRow" class="sidebar-status-row">
+              <span id="dotLevel2" class="status-dot lyra-activity-dot" aria-hidden="true"></span>
+              <span id="statusLevel2" class="sidebar-status-text">Observando tu entorno</span>
+            </div>
+
+            <span class="sidebar-local" title="Datos guardados en este dispositivo">
+              <span class="status-dot dot-zinc" aria-hidden="true" style="width:6px;height:6px;"></span>
+              <span id="networkToggleLabel">Datos locales</span>
+            </span>
+          </div>
+
+          <div id="sidebarOptionsDrawer" class="sidebar-nav-wrap">
+            <button type="button" id="toggleOptionsBarBtn" class="options-drawer-toggle" aria-label="Barra de opciones" aria-expanded="true" aria-controls="sidebarNav" title="Expandir o contraer la barra de opciones">
+              <span class="drawer-toggle-label">Barra de opciones</span>
+              <svg class="options-drawer-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            <nav id="sidebarNav" class="sidebar-nav" aria-label="Secciones de Lyra Campus">
+              <button type="button" data-tab="hoy" title="Hoy (Alt+1)" aria-label="Hoy" class="nav-btn active" aria-current="page">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/><path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/></svg>
+                  <span class="nav-label">Hoy</span>
+                </span>
+              </button>
+
+              <button type="button" data-tab="tareas" title="Tareas (Alt+2)" aria-label="Tareas" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+                  <span class="nav-label">Tareas</span>
+                </span>
+                <span id="taskCounterBadge" class="nav-badge-count">3</span>
+              </button>
+
+              <button type="button" data-tab="focus" title="Mod Focus (Alt+3)" aria-label="Mod Focus" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                  <span class="nav-label">Mod Focus</span>
+                </span>
+                <span id="focusNavMini" class="font-mono-tech nav-meta" style="font-size:10px;color:var(--text-dim);">15:00</span>
+              </button>
+
+              <button type="button" data-tab="horario" title="Horario (Alt+4)" aria-label="Horario" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  <span class="nav-label">Horario</span>
+                </span>
+                <span id="scheduleModeTag" class="font-mono-tech nav-meta" style="font-size:9px;color:var(--text-dim);">Día</span>
+              </button>
+
+              <button type="button" data-tab="malla" title="Malla curricular (Alt+5)" aria-label="Malla curricular" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5l2.5 8M15.5 7.5l-2.5 8"/></svg>
+                  <span class="nav-label">Malla curricular</span>
+                </span>
+              </button>
+
+              <button type="button" data-tab="asistente" title="Asistente IA (Alt+6)" aria-label="Asistente IA" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+                  <span class="nav-label">Asistente IA</span>
+                </span>
+              </button>
+
+              <button type="button" data-tab="ajustes" title="Ajustes (Alt+7)" aria-label="Ajustes" class="nav-btn">
+                <span class="nav-btn-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span class="nav-label">Ajustes</span>
+                </span>
+                <span id="sizeTagNav" class="font-mono-tech nav-meta" style="font-size:9px;color:var(--text-dim);">Equil.</span>
+              </button>
+            </nav>
+          </div>
+        </aside>
+
+        <!-- COLUMNA DERECHA: Topbar dedicada + Contenido Dinámico -->
+        <div class="level2-right-col">
+          <header class="level2-topbar">
+            <div class="topbar-left">
+              <nav id="compactTabStrip" class="compact-tab-strip" aria-label="Secciones (vista compacta)"></nav>
+              <button type="button" id="btnCommandPalette" class="btn-topbar-search" title="Paleta de comandos (Ctrl+K)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="topbar-search-label">Comandos rápidos…</span>
+                <kbd class="kbd-chip">Ctrl+K</kbd>
+              </button>
+            </div>
+
+            <div class="level2-top-controls">
+              <div id="catToolbarSlot" class="cat-placement-slot"></div>
+              <span id="dotLevel2Top" class="status-dot lyra-activity-dot" aria-hidden="true"></span>
+              <button type="button" id="btnSidebarMode" class="btn-collapse-circle" title="Cambiar vista lateral" aria-label="Cambiar vista lateral">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+              </button>
+              <button type="button" id="btnQuickLock" class="btn-collapse-circle" title="Ocultar y bloquear sesión por privacidad" aria-label="Bloquear sesión">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </button>
+              <button type="button" id="pinNotchBtn" class="btn-pill-control" aria-pressed="false" aria-label="Fijar el panel completo" title="Fijar el panel completo">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3H8v2l2 2v5l-3 3v2h4v4l1 1 1-1v-4h4v-2l-3-3V7l2-2V3z"/></svg>
+                <span id="pinNotchLabel">Anclar</span>
+              </button>
+              <button type="button" id="btnCollapseNotch" class="btn-collapse-circle" title="Contraer Notch (Esc)" aria-label="Contraer Notch">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 15l-6-6-6 6"/></svg>
+              </button>
+            </div>
+          </header>
+
+          <main class="notch-main">
+            <!-- SECCIÓN 1: HOY -->
+            <section id="tab-hoy" class="tab-panel">
+              <div class="panel-header-row">
+                <div>
+                  <div class="hoy-welcome"><div id="catHomeSlot" class="cat-placement-slot"></div><div><h1 id="hoyGreetingTitle" class="panel-title">Hoy</h1>
+                  <p id="hoyDateSubtitle" class="panel-subtitle">Resumen académico inmediato</p></div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="hoyDailyFocusChip" class="chip-mono hide-compact" style="color:#d9f99d;">0/60m Focus</span>
+                  <span id="hoyClockReferenceChip" class="chip-mono hide-tiny">Ref · 14:00</span>
+                </div>
+              </div>
+
+              <div class="hoy-grid">
+                <div id="cardHoyPending" class="lyra-card interactive">
+                  <div class="card-top-row">
+                    <span class="card-label">Tareas pendientes</span>
+                    <span class="status-dot dot-indigo"></span>
+                  </div>
+                  <div id="hoyPendingNumber" class="hoy-big-number">3</div>
+                  <div id="hoyPendingBreakdown" class="hoy-card-subnote">1 alta · al día</div>
+                </div>
+
+                <div id="cardHoyNextTask" class="lyra-card interactive">
+                  <div class="card-top-row">
+                    <span class="card-label">Siguiente entrega</span>
+                    <span id="hoyNextTaskPriorityBadge" class="prio-badge prio-alta">ALTA</span>
+                  </div>
+                  <div>
+                    <div id="hoyNextTaskTitle" class="hoy-card-title">Entregar informe de Redes Neuronales</div>
+                    <div id="hoyNextTaskDeadline" class="hoy-card-meta">Hoy · 18:00</div>
+                    <div class="hoy-card-action">
+                      <button type="button" id="btnHoyFocusNextTask" class="btn-task-mini" ><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg> Estudiar esta tarea</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="cardHoyFocus" class="lyra-card interactive">
+                  <div class="card-top-row"><span class="card-label">Focus de hoy</span><span class="status-dot dot-emerald"></span></div>
+                  <div class="hx-ring"><div id="hoyFocusNumber" class="hoy-big-number">0m</div></div>
+                  <div class="class-progress-track"><div id="hoyFocusBar" class="class-progress-fill" style="width:0%;"></div></div>
+                  <div id="hoyFocusNote" class="hoy-card-subnote">Meta diaria</div>
+                </div>
+
+                <div id="cardHoyNextClass" class="lyra-card interactive" data-state="upcoming">
+                  <div class="card-top-row">
+                    <span id="hoyNextClassLabel" class="card-label">Siguiente clase</span>
+                    <span id="hoyNextClassDot" class="status-dot dot-emerald"></span>
+                  </div>
+                  <aside class="class-day" id="classDay" hidden aria-label="Clases de hoy"><strong id="classDayCount"></strong><span class="day-ruler" id="classDayRuler"></span><span class="day-hours" id="classDayHours"></span></aside>
+                  <div>
+                    <div id="hoyNextClassCount" class="nc-count"><b id="hoyNextClassCountValue">—</b><span id="hoyNextClassCountLabel"></span></div>
+                    <div id="hoyNextClassName" class="hoy-card-title">Inteligencia Artificial Aplicada</div>
+                    <div id="hoyNextClassTime" class="hoy-card-meta emerald">14:00 – 16:00</div>
+                    <div id="hoyNextClassChips" class="nc-chips"></div>
+                    <div id="hoyNextClassSubnote" class="hoy-card-subnote hidden"></div>
+                    <div id="hoyNextClassProgressWrap" class="class-progress-track hidden">
+                      <div id="hoyNextClassProgressBar" class="class-progress-fill" style="width:0%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="hoyTimelineStrip" class="hoy-pulse-strip">
+                <div id="hoyTimelineContent" class="hoy-pulse-chips"></div>
+                <button type="button" id="btnHoyStartGapFocus" class="btn-ghost-chip"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 12 8-12 8z"/></svg> Iniciar Focus</button>
+              </div>
+            </section>
+
+            <!-- SECCIÓN 2: TAREAS -->
+            <section id="tab-tareas" class="tab-panel fill hidden">
+              <div class="nt-wrap"><div class="nt-layout">
+                <aside class="nt-focus" aria-label="Focus actual">
+                  <div class="nt-focus-meter">
+                    <svg class="nt-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle id="ntRingArc" cx="32" cy="32" r="26" fill="none" stroke="#e4e4e7" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 32 32)"/></svg>
+                    <span id="ntRingNum" class="nt-ring-num">0</span>
+                  </div>
+                  <div class="nt-focus-info"><span class="nt-focus-tag">Focus</span><div id="ntFocusTitle" class="nt-focus-title">Estudio libre</div><div id="ntFocusSub" class="nt-focus-sub"></div></div>
+                  <div class="nt-focus-btns"><button type="button" id="ntFocusToggle" class="nt-btn">Iniciar</button><button type="button" id="ntFocusDone" class="nt-btn blue"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6m-3 1 3-1-.5 3"/></svg> Hecho</button></div>
+                </aside>
+                <div class="nt-main">
+                  <div class="nt-head">
+                    <div id="taskFilterGroup" class="segmented-group" role="group" aria-label="Filtrar tareas">
+                      <button type="button" data-tfilter="pending" class="seg-btn active" title="Pendientes" aria-label="Pendientes"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h7v7H3zM4.5 7l1.7 1.6L10 4.5M14 6h7m-7 4h5M3 15h7v6H3zM14 16h7m-7 4h4"/></svg><span class="rail-caption">Pendientes</span></button>
+                      <button type="button" data-tfilter="urgent" class="seg-btn" title="Urgentes" aria-label="Urgentes"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 17H2zM12 9v5m0 3h.01"/></svg><span class="rail-caption">Urgentes</span></button>
+                      <button type="button" data-tfilter="done" class="seg-btn" title="Hechas" aria-label="Hechas"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6m-3 1 3-1-.5 3"/></svg><span class="rail-caption">Hechas</span></button>
+                      <button type="button" data-tfilter="all" class="seg-btn" title="Todas" aria-label="Todas"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h13M4 19h16"/></svg><span class="rail-caption">Todas</span></button>
+                    </div>
+                    <span id="taskInsight" class="nt-count"></span>
+                    <button type="button" id="ntMoreBtn" class="nt-more" aria-label="Más opciones" aria-expanded="false"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h1m6 0h1m6 0h1"/></svg></button>
+                  </div>
+                  <div id="ntMenu" class="nt-menu">
+                    <input id="taskSearchInput" type="search" placeholder="Buscar tarea…" class="lyra-input" />
+                    <select id="taskSortSelect" class="lyra-select" aria-label="Ordenar tareas">
+                      <option value="smart">Orden: Inteligente</option><option value="deadline">Orden: Entrega</option>
+                      <option value="priority">Orden: Prioridad</option><option value="recent">Orden: Recientes</option>
+                    </select>
+                    <button type="button" id="btnClearDoneTasks" class="btn-ghost-chip hidden">Limpiar hechas</button>
+                  </div>
+                  <div id="taskList" class="tasks-scroll"></div>
+                  <form id="addTaskForm" class="nt-add">
+                    <div class="nt-add-row">
+                      <span class="nt-plus" aria-hidden="true">+</span>
+                      <input id="newTaskInput" aria-label="Nueva tarea" type="text" placeholder="Añadir una tarea…" class="nt-add-input" autocomplete="off" />
+                      <button type="button" id="ntAddOptsBtn" class="nt-more" aria-label="Opciones de la tarea" aria-expanded="false"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3M8 4h4v6H8zM13 14h4v6h-4zM14 4l3-1m2 12 2-1"/></svg></button>
+                      <button type="submit" id="btnAddTask" class="nt-btn blue">Añadir</button>
+                    </div>
+                    <div id="ntAddOpts" class="nt-add-opts">
+                      <select id="newTaskPriority" class="lyra-select" aria-label="Prioridad"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select>
+                      <select id="newTaskCourse" class="lyra-select" aria-label="Curso vinculado"><option value="">Sin curso</option></select>
+                      <input id="newTaskDeadline" type="datetime-local" aria-label="Fecha límite" class="lyra-input font-mono-tech" />
+                    </div>
+                  </form>
+                </div>
+              </div></div>
+            </section>
+
+            <!-- SECCIÓN 3: MOD FOCUS -->
+            <section id="tab-focus" class="tab-panel hidden">
+              <div class="panel-header-row">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <h1 class="panel-title">Mod Focus</h1>
+                  <span id="focusSuperGoalHint" class="chip-mono hide-compact" style="color:#d9f99d;">Meta de sesión · 25 min</span>
+                  <span id="focusSpeedActiveChip" class="chip-mono hidden" style="color:#fde68a;border-color:var(--border-subtle);">30x QA</span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="btnFocusConfigToggle" class="btn-ghost-chip" aria-expanded="true" aria-controls="focusCustomGrid"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3M8 4h4v6H8zM13 14h4v6h-4zM14 4l3-1m2 12 2-1"/></svg>
+                    <span class="cfg-label">Ocultar ajustes</span>
+                  </button>
+                  <button type="button" id="fxStyleCycle" class="btn-ghost-chip" title="Cambiar el estilo del reloj (también en Ajustes · Apariencia · Mod Focus)">Anillo</button>
+                  <button type="button" id="focusSoundToggleBtn" class="btn-ghost-chip" title="Campana suave al cambiar fase"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m2-9q6 6 0 12"/></svg></button>
+                  <button type="button" id="focusDailyGoalBtn" class="daily-goal-bar-wrap" title="Clic para cambiar tu meta diaria">
+                    <span id="dailyStudyProgressText">Hoy: 0/60m</span>
+                    <div class="daily-goal-track">
+                      <div id="dailyStudyProgressFill" class="daily-goal-fill" style="width:0%;"></div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="focus-layout">
+                <div class="focus-stage-card">
+                  <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+                    <span id="focusActivePhasePill" class="focus-phase-pill study">
+                      <span id="focusActivePhaseDot" class="status-dot dot-lime" style="width:6px;height:6px;"></span>
+                      <span id="focusActivePhaseLabel">Fase 1/3 · Estudio (1ª mitad)</span>
+                    </span>
+                    <span id="focusCycleRemainingChip" class="chip-mono">Restante ciclo: 36:00</span>
+                    <span id="fxClassicCompanion" class="focus-web fxs-host" aria-hidden="true" hidden></span>
+                  </div>
+                  <div class="fx-dial" id="fxDial" role="button" tabindex="0" aria-label="Iniciar o pausar Focus"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fx-track" cx="50" cy="50" r="45" fill="none" stroke-width="4.5"/><circle id="fxArc" class="fx-arc" cx="50" cy="50" r="45" fill="none" stroke-width="4.5" stroke-linecap="round"/></svg><div class="fx-center"><div id="pomodoroDisplay" class="pomodoro-digits">15:00</div><span id="fxSub" class="fx-sub">en pausa</span></div></div>
+                  <div id="fxStyleHost" class="focus-web fxs-host" hidden></div>
+                  <div id="focusProactiveAlertBox" class="focus-alert-callout hidden">
+                    <span id="focusProactiveAlertDot" class="status-dot dot-amber" style="width:7px;height:7px;"></span>
+                    <span id="focusProactiveAlertText">Aviso de Cat_v2</span>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;">
+                    <button type="button" id="pomodoroToggleBtn" class="btn-primary">Iniciar</button>
+                    <button type="button" id="pomodoroAdd5Btn" class="btn-secondary" title="Añadir 5 minutos a esta fase">+5m</button>
+                    <button type="button" id="pomodoroSkipBreakBtn" class="btn-secondary hidden">Saltar descanso</button>
+                    <button type="button" id="pomodoroResetBtn" class="btn-secondary">Reiniciar</button>
+                  </div>
+                  <div id="focusHistoryList" class="font-mono-tech" style="font-size:10px;color:var(--text-dim);"></div>
+                </div>
+                <div id="focusSettingsScroll" class="focus-settings-scroll" role="region" aria-label="Ajustes y resumen de Mod Focus" tabindex="0">
+                  <div class="focus-settings-top">
+                    <!-- Meta diaria rápida popover (inline oculto) -->
+                    <div id="dailyGoalEditorRow" class="settings-row hidden" style="padding:8px 11px;">
+                      <span style="font-size:11px;color:var(--text-muted);">Meta diaria de estudio:</span>
+                      <div id="dailyGoalPresetsGroup" class="segmented-group">
+                        <button type="button" data-goal-min="30" class="seg-btn">30m</button>
+                        <button type="button" data-goal-min="60" class="seg-btn active">60m</button>
+                        <button type="button" data-goal-min="90" class="seg-btn">90m</button>
+                        <button type="button" data-goal-min="120" class="seg-btn">120m</button>
+                        <button type="button" data-goal-min="180" class="seg-btn">180m</button>
+                      </div>
+                    </div>
+
+                    <!-- Objetivo de sesión vinculada a tarea/curso -->
+                    <div class="form-row" style="padding:7px 11px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-subtle);">
+                      <span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">Objetivo:</span>
+                      <select id="focusTargetTaskSelect" class="lyra-select" style="flex:1;" aria-label="Tarea objetivo de Focus">
+                        <option value="">Estudio libre (sin tarea vinculada)</option>
+                      </select>
+                    </div>
+
+                    <div id="focusCustomGrid" class="focus-custom-grid">
+                      <div class="focus-config-card fcfg fcfg-study">
+                        <div class="fcfg-head"><span class="fcfg-title">Estudio</span><span id="studySplitBadge" class="fcfg-badge font-mono-tech">15:00 + 15:00</span></div>
+                        <div class="focus-presets-row fcfg-seg" id="studyPresetsRow" role="group" aria-label="Minutos de estudio">
+                          <button type="button" data-study-min="15" class="focus-preset-chip">15m</button>
+                          <button type="button" data-study-min="25" class="focus-preset-chip">25m</button>
+                          <button type="button" data-study-min="30" class="focus-preset-chip super-goal">30m </button>
+                          <button type="button" data-study-min="45" class="focus-preset-chip super-goal">45m </button>
+                          <button type="button" data-study-min="60" class="focus-preset-chip super-goal">60m </button>
+                        </div>
+                        <div class="fcfg-custom"><span class="fcfg-other">Otro</span>
+                          <button type="button" class="fcfg-step" data-dir="-1" aria-label="Restar 5 min">−</button>
+                          <span class="fcfg-val"><input id="customStudyMinutesInput" type="number" inputmode="numeric" min="1" max="180" value="30" aria-label="Minutos de estudio" class="focus-min-input" /><span class="fcfg-unit">min</span></span>
+                          <button type="button" class="fcfg-step" data-dir="1" aria-label="Sumar 5 min">+</button></div>
+                      </div>
+                      <div class="focus-config-card fcfg fcfg-break">
+                        <div class="fcfg-head"><span class="fcfg-title">Descanso</span>
+                          <span style="display:inline-flex;align-items:center;gap:6px;"><span id="breakOptionalStateLabel" class="fcfg-badge font-mono-tech">Opcional · ON</span>
+                            <button type="button" id="breakOptionalToggleBtn" class="switch-pill on" aria-label="Activar o desactivar descanso intermedio"><span class="switch-knob"></span></button></span></div>
+                        <div id="breakPresetsRow" class="focus-presets-row fcfg-seg" role="group" aria-label="Minutos de descanso">
+                          <button type="button" data-break-min="5" class="focus-preset-chip">5m</button>
+                          <button type="button" data-break-min="6" class="focus-preset-chip">6m</button>
+                          <button type="button" data-break-min="10" class="focus-preset-chip">10m</button>
+                          <button type="button" data-break-min="15" class="focus-preset-chip">15m</button>
+                        </div>
+                        <div class="fcfg-custom"><span class="fcfg-other">Otro</span>
+                          <button type="button" class="fcfg-step" data-dir="-1" aria-label="Restar 1 min">−</button>
+                          <span class="fcfg-val"><input id="customBreakMinutesInput" type="number" inputmode="numeric" min="1" max="60" value="6" aria-label="Minutos de descanso" class="focus-min-input" /><span class="fcfg-unit">min</span></span>
+                          <button type="button" class="fcfg-step" data-dir="1" aria-label="Sumar 1 min">+</button></div>
+                      </div>
+                    </div>
+
+                    <div class="focus-timeline-box">
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">
+                        <span id="focusTotalFormulaText" class="font-mono-tech" style="font-size:11px;color:var(--text-primary);font-weight:600;">
+                          Estudio (30 min) + Descanso mitad (6 min) = Total: 36 min
+                        </span>
+                        <span id="focusDistributionHint" style="font-size:10.5px;color:var(--text-muted);">
+                          Uniforme: 15:00 estudio → 06:00 café → 15:00 estudio
+                        </span>
+                      </div>
+                      <div class="focus-segments-track" aria-label="Distribución uniforme de estudio y descanso">
+                        <div id="segSlotPart1" class="focus-seg-slot" style="flex-grow:15;"><div id="segFillPart1" class="focus-seg-fill study"></div></div>
+                        <div id="segSlotBreak" class="focus-seg-slot" style="flex-grow:6;"><div id="segFillBreak" class="focus-seg-fill coffee"></div></div>
+                        <div id="segSlotPart2" class="focus-seg-slot" style="flex-grow:15;"><div id="segFillPart2" class="focus-seg-fill study"></div></div>
+                      </div>
+                      <div class="focus-segments-legend" id="focusSegmentsLegend">
+                        <span id="legendPart1">1ª mitad: 15:00</span>
+                        <span id="legendBreak" style="color:#fde68a;">Descanso mitad: 06:00</span>
+                        <span id="legendPart2">2ª mitad: 15:00</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECCIÓN 4: HORARIO -->
+            <section id="tab-horario" class="tab-panel fill hidden">
+              <div class="panel-header-row">
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                    <h1 class="panel-title">Horario</h1>
+                    <span id="activeScheduleFileBadge" class="chip-mono" style="color:#6ee7b7;">Horario Base ESAN</span>
+                  </div>
+                  <p id="scheduleSubtitle" class="panel-subtitle">Vista del día</p>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <div id="scheduleViewSwitcher" class="segmented-group">
+                    <button type="button" data-sview="day" class="seg-btn active" title="Día" aria-label="Día"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM8 3v5m8-5v5M4 10h16m-11 5h4"/></svg><span class="rail-caption">Día</span></button>
+                    <button type="button" data-sview="week" class="seg-btn" title="Semana" aria-label="Semana"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v14H3zM3 10h18m-12 0v10m6-10v10M7 3v4m10-4v4"/></svg><span class="rail-caption">Semana</span></button>
+                    <button type="button" data-sview="month" class="seg-btn" title="Mes" aria-label="Mes"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v14H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1m-10 3h2m3 0h2"/></svg><span class="rail-caption">Mes</span></button>
+                  </div>
+                  <button type="button" id="btnToggleAddClassForm" class="btn-ghost-chip" title="Añadir clase" aria-label="Añadir clase"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-8-8h16"/></svg></button>
+                  <button type="button" id="btnExportCsvSchedule" class="btn-ghost-chip hide-compact" title="Exportar CSV" aria-label="Exportar CSV"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+                  <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv,.tsv" class="hidden" />
+                  <button type="button" id="btnTriggerExcelPicker" class="btn-import-excel" title="Importar horario" aria-label="Importar horario"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></svg></button>
+                </div>
+              </div>
+
+              <!-- Subbarra selector de día (en vista Día) o navegación de mes (en vista Mes) -->
+              <div id="scheduleDayPickerRow" class="form-row" style="justify-content:space-between;">
+                <div id="scheduleDayPicker" class="segmented-group seg-wrap"></div>
+                <button type="button" id="btnScheduleTodayDay" class="btn-ghost-chip">Ir a hoy</button>
+              </div>
+              <div id="scheduleMonthNavRow" class="form-row hidden" style="justify-content:space-between;">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" id="btnPrevMonth" class="btn-ghost-chip" aria-label="Mes anterior" title="Mes anterior"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                  <span id="scheduleMonthLabel" class="font-mono-tech" style="font-size:11.5px;font-weight:600;">Diciembre 2026</span>
+                  <button type="button" id="btnNextMonth" class="btn-ghost-chip" aria-label="Mes siguiente" title="Mes siguiente"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+                </div>
+                <button type="button" id="btnResetCurrentMonth" class="btn-ghost-chip">Mes actual</button>
+              </div>
+
+              <!-- Formulario manual + Clase / Edición -->
+              <div id="manualAddClassBox" class="form-box hidden">
+                <div class="form-row">
+                  <input id="manualClassCode" type="text" placeholder="Código (ej. AIA-301)" class="lyra-input" style="max-width:115px;" />
+                  <input id="manualClassName" type="text" placeholder="Nombre del curso..." class="lyra-input" />
+                  <input id="manualClassRoom" type="text" placeholder="Aula (ej. C-304)" class="lyra-input" style="max-width:110px;" />
+                </div>
+                <div class="form-row">
+                  <select id="manualClassDay" class="lyra-select" aria-label="Día de la clase">
+                    <option value="Lun">Lunes</option><option value="Mar">Martes</option><option value="Mié">Miércoles</option>
+                    <option value="Jue">Jueves</option><option value="Vie">Viernes</option><option value="Sáb">Sábado</option><option value="Dom">Domingo</option>
+                  </select>
+                  <input id="manualClassStart" type="time" value="14:00" class="lyra-input font-mono-tech" style="max-width:105px;padding:5px 7px;" />
+                  <span style="font-size:11px;color:var(--text-muted);">a</span>
+                  <input id="manualClassEnd" type="time" value="16:00" class="lyra-input font-mono-tech" style="max-width:105px;padding:5px 7px;" />
+                  <button type="button" id="btnSaveManualClass" class="btn-primary">Guardar bloque</button>
+                  <button type="button" id="btnDeleteManualClass" class="btn-secondary hidden" style="color:#fda4af;">Eliminar</button>
+                  <button type="button" id="btnCancelManualClass" class="btn-secondary">Cancelar</button>
+                </div>
+              </div>
+
+              <div id="scheduleImportBanner" class="schedule-banner ok hidden">
+                <span id="scheduleImportText">Escaneando archivo...</span>
+                <span class="font-mono-tech" style="font-size:10px;">OOXML/CSV</span>
+              </div>
+
+              <div id="scheduleHero" class="sched-hero" data-state="empty" aria-live="polite">
+                <div class="sched-ring">
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20"/><circle id="shArc" class="arc" cx="24" cy="24" r="20"/></svg>
+                  <b id="shRing">—</b>
+                </div>
+                <div class="sh-main">
+                  <div class="sh-tag"><span class="sh-dot"></span><span id="shTag">Siguiente clase</span></div>
+                  <div id="shName" class="sh-name">—</div>
+                  <div id="shMeta" class="sh-meta"></div>
+                </div>
+                <div class="sh-actions">
+                  <button type="button" id="shFocus" class="btn-add-suggestion hidden">Focus</button>
+                  <button type="button" id="shGo" class="btn-ghost-chip hidden">Ver día</button>
+                </div>
+                <div id="shBar" class="sh-bar"></div>
+              </div>
+              <div id="scheduleContent" class="schedule-scroll"></div>
+            </section>
+
+            <!-- SECCIÓN 5: MALLA CURRICULAR INTERACTIVA -->
+            <section id="tab-malla" class="tab-panel hidden">
+              <div class="panel-header-row">
+                <div>
+                  <h1 class="panel-title">Malla curricular</h1>
+                  <p id="mallaNodeInsight" class="panel-subtitle">Plan de ejemplo · Ingeniería en Inteligencia Artificial</p>
+                </div>
+                <span id="mallaProgressLabel" class="chip-mono" style="color:#6ee7b7;">0/45 cr · 0%</span>
+              </div>
+
+              <div class="form-row">
+                <button type="button" id="btnImportLyraCurriculum" class="btn-secondary">Importar Markdown</button>
+                <input type="file" id="lyraCurriculumFile" class="hidden" accept=".md,.markdown,text/markdown" />
+                <button type="button" id="btnRestoreDemoCurriculum" class="btn-secondary hidden">Volver al ejemplo</button>
+              </div>
+              <p id="lyraCurriculumNotice" class="malla-source-note" role="status"></p>
+              <div id="importedLyraCurriculum" class="malla-imported hidden"></div>
+
+              <div id="demoCurriculum" class="malla-demo">
+                <div class="malla-progress-track">
+                  <div id="mallaProgressBarFill" class="malla-progress-fill" style="width:0%;"></div>
+                </div>
+
+                <div class="form-row" style="justify-content:space-between;">
+                  <div id="mallaFilterGroup" class="segmented-group">
+                    <button type="button" data-mfilter="all" class="seg-btn active" title="Todos" aria-label="Todos"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h13M4 19h16"/></svg><span class="rail-caption">Todos</span></button>
+                    <button type="button" data-mfilter="in_progress" class="seg-btn" title="En curso" aria-label="En curso"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9"/></svg><span class="rail-caption">En curso</span></button>
+                    <button type="button" data-mfilter="available" class="seg-btn" title="Disponibles" aria-label="Disponibles"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19v-8h14v9H4m3-9V7a4 4 0 0 1 8-2"/></svg><span class="rail-caption">Disponibles</span></button>
+                    <button type="button" data-mfilter="approved" class="seg-btn" title="Aprobados" aria-label="Aprobados"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6m-3 1 3-1-.5 3"/></svg><span class="rail-caption">Aprobados</span></button>
+                  </div>
+                  <span class="font-mono-tech hide-compact" style="font-size:10px;color:var(--text-dim);">5 ciclos · 12 cursos</span>
+                </div>
+
+                <div class="lyra-card malla-card">
+                  <svg id="curriculumGraph" viewBox="0 0 710 245"></svg>
+                </div>
+
+                <div id="mallaInspectorCard" class="malla-inspector">
+                  <div style="min-width:0;flex:1;">
+                    <div id="mallaInspectorTitle" style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Selecciona un curso del grafo</div>
+                    <div id="mallaInspectorMeta" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Podrás cambiar su estado (Aprobado / En curso / Pendiente) y ver qué cursos desbloquea.</div>
+                  </div>
+                  <div id="mallaInspectorActions" class="form-row hidden">
+                    <button type="button" data-set-status="approved" class="btn-task-mini" style="color:#6ee7b7;">Aprobado</button>
+                    <button type="button" data-set-status="in_progress" class="btn-task-mini" style="color:#a5b4fc;">En curso</button>
+                    <button type="button" data-set-status="pending" class="btn-task-mini">Pendiente</button>
+                    <button type="button" id="btnMallaCreateTask" class="btn-add-suggestion">+ Tarea</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- SECCIÓN 6: ASISTENTE IA -->
+            <section id="tab-asistente" class="tab-panel fill hidden" data-mood="idle">
+              <div class="panel-header-row ai-head">
+                <div class="ai-id">
+                  <div id="aiCatHeader" class="ai-orb ai-orb-lg"></div>
+                  <div>
+                    <h1 class="panel-title">Asistente básico</h1>
+                    <p id="aiMoodText" class="panel-subtitle" aria-live="polite">Listo para ayudarte</p>
+                  </div>
+                </div>
+                <div class="ai-head-actions">
+                  <button type="button" id="btnChatHistory" class="ai-icon-btn" aria-pressed="false" title="Chats anteriores" aria-label="Chats anteriores"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 7M3 5v6h5M12 7v5l4 2"/></svg></button>
+                  <button type="button" id="btnClearChat" class="ai-icon-btn" title="Nuevo chat" aria-label="Nuevo chat"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-8-8h16"/></svg></button>
+                </div>
+              </div>
+
+              <div id="chatMessages" class="chat-history-box" role="log" aria-label="Conversación"></div>
+
+              <div id="aiHistory" class="ai-history" hidden>
+                <div id="aiHistoryList" class="ai-history-list"></div>
+                <p class="ai-history-note">Consulta hasta 20 chats de esta visita.</p>
+              </div>
+
+              <div id="advisorChipsRow" class="ai-chips">
+                <button type="button" data-prompt="¿Qué debo priorizar hoy?" class="chip-prompt-btn">¿Qué priorizo hoy?</button>
+                <button type="button" data-prompt="Buscar hueco libre para estudiar" class="chip-prompt-btn">Hueco libre</button>
+                <button type="button" data-prompt="Resumen de mi carga semanal" class="chip-prompt-btn">Mi semana</button>
+                <button type="button" data-prompt="¿Cómo va mi malla curricular?" class="chip-prompt-btn">Mi malla</button>
+              </div>
+
+              <form id="assistantForm" class="ai-composer">
+                <input id="assistantInput" maxlength="1200" type="text" placeholder="Pregúntale a Lyra…" aria-label="Pregunta para el asistente" autocomplete="off" />
+                <button type="submit" class="ai-send" aria-label="Enviar" title="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+              </form>
+            </section>
+
+            <!-- SECCIÓN 7: AJUSTES + LAB QA COLAPSABLE -->
+            <section id="tab-ajustes" class="tab-panel hidden">
+              <h1 class="panel-title">Ajustes</h1>
+
+              <div class="settings-box" id="hoyWidgetsBox">
+                <div id="hoyWidgetsList" class="hw-list"></div>
+              </div>
+
+              <!-- 1. Escala de Espacio Visual (6 presets reales) -->
+              <div class="settings-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-size:12px;font-weight:600;">Tamaños disponibles</span>
+                  <span id="currentSizeDimensionsBadge" class="font-mono-tech" style="font-size:10px;">820 × 465 px</span>
+                </div>
+                <div id="sizePresetsContainer" class="size-presets-grid">
+                  <button type="button" data-sizepreset="mini" class="size-preset-btn"><div style="font-size:11px;font-weight:600;">Mini</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">500×320</div></button>
+                  <button type="button" data-sizepreset="subtle" class="size-preset-btn"><div style="font-size:11px;font-weight:600;">Sutil</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">620×380</div></button>
+                  <button type="button" data-sizepreset="light" class="size-preset-btn"><div style="font-size:11px;font-weight:600;">Ligero</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">720×420</div></button>
+                  <button type="button" data-sizepreset="balanced" class="size-preset-btn active"><div style="font-size:11px;font-weight:600;">Equilibrado</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">820×465</div></button>
+                  <button type="button" data-sizepreset="comfort" class="size-preset-btn"><div style="font-size:11px;font-weight:600;">Confort</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">910×505</div></button>
+                  <button type="button" data-sizepreset="panoramic" class="size-preset-btn"><div style="font-size:11px;font-weight:600;">Panorámico</div><div class="font-mono-tech" style="font-size:9px;color:var(--text-muted);margin-top:2px;">1020×555</div></button>
+                </div>
+              </div>
+
+              <!-- 2. Barra lateral y tamaño de Cat_v2 -->
+              <div class="settings-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span style="font-size:12px;font-weight:600;">Barra lateral <span style="font-weight:400;color:var(--text-muted);">· scroll fluido con mouse/touchpad</span></span>
+                  <span id="sidebarModeBadge" class="font-mono-tech" style="font-size:10px;color:#bef264;">Auto · Completa</span>
+                </div>
+                <div id="sidebarModeGroup" class="segmented-group seg-wrap" role="group" aria-label="Vista de la barra lateral">
+                  <button type="button" data-sidebar-mode="auto" class="seg-btn active">Auto</button>
+                  <button type="button" data-sidebar-mode="full" class="seg-btn">Completa</button>
+                  <button type="button" data-sidebar-mode="rail" class="seg-btn">Compacta</button>
+                  <button type="button" data-sidebar-mode="cat" class="seg-btn">Solo gato</button>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                  <span style="font-size:12px;font-weight:600;">Tamaño de Cat_v2</span>
+                  <span id="catSizeBadge" class="font-mono-tech" style="font-size:10px;color:#bef264;">112 px</span>
+                </div>
+                <div id="catSizeGroup" class="segmented-group seg-wrap" role="group" aria-label="Tamaño de Cat_v2">
+                  <button type="button" data-cat-size="auto" class="seg-btn active">Auto</button>
+                  <button type="button" data-cat-size="sm" class="seg-btn">Pequeño</button>
+                  <button type="button" data-cat-size="md" class="seg-btn">Mediano</button>
+                  <button type="button" data-cat-size="lg" class="seg-btn">Grande</button>
+                </div>
+              </div>
+
+              <!-- 3. Preferencias de producto -->
+              <div class="settings-toggles-grid">
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Comentarios Cat_v2</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);">Frases y píldora completa</div>
+                  </div>
+                  <button type="button" id="catCommentsToggleBtn" role="switch" class="switch-pill on" aria-label="Mostrar u ocultar comentarios de Cat_v2"><span class="switch-knob"></span></button>
+                </div>
+
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Ajuste de altura</div>
+                    <div style="font-size:11px;color:var(--text-muted);">Adapta el panel al contenido</div>
+                  </div>
+                  <div id="sizeModeGroup" class="segmented-group" role="group" aria-label="Tamaño del notch">
+                    <button type="button" data-dyn="1" class="seg-btn active">Dinámico</button>
+                    <button type="button" data-dyn="0" class="seg-btn">Fijo</button>
+                  </div>
+                </div>
+
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Cerrar automáticamente</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);">Al retirar el cursor</div>
+                  </div>
+                  <button type="button" id="autoCollapseToggleBtn" role="switch" class="switch-pill on" aria-label="Alternar auto-contracción"><span class="switch-knob"></span></button>
+                </div>
+
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Movimiento reducido</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);">Simplifica las animaciones de toda la interfaz</div>
+                  </div>
+                  <button type="button" id="reducedMotionToggleBtn" role="switch" class="switch-pill" aria-label="Alternar movimiento reducido"><span class="switch-knob"></span></button>
+                </div>
+
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Sonidos de Focus</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);">Aviso al finalizar una fase</div>
+                  </div>
+                  <button type="button" id="focusSoundSettingBtn" role="switch" class="switch-pill on" aria-label="Alternar sonidos Focus"><span class="switch-knob"></span></button>
+                </div>
+
+                <div class="settings-toggle-card">
+                  <div>
+                    <div style="font-size:11.5px;font-weight:600;">Bloqueo por inactividad</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);">Oculta tus datos al dejar de usar Lyra</div>
+                  </div>
+                  <select id="inactivityTimeoutSelect" aria-label="Tiempo antes del bloqueo" class="lyra-select font-mono-tech" style="font-size:10.5px;">
+                    <option value="0">Desactivado</option>
+                    <option value="15">15 minutos</option>
+                    <option value="30" selected>30 minutos</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="form-row" style="justify-content:space-between;">
+                  <span style="font-size:11px;color:var(--text-muted);">Contexto de pantalla:</span>
+                  <div id="ctxModeGroup" class="segmented-group" role="group" aria-label="Contexto de pantalla">
+                    <button type="button" data-ctx="desk" class="seg-btn active">Escritorio</button>
+                    <button type="button" data-ctx="app" class="seg-btn">App abierta</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. Respaldo y datos -->
+              <div class="settings-row">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <button type="button" id="btnExportJsonBackup" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Exportar JSON</button>
+                  <input id="jsonBackupInput" type="file" accept=".json" class="hidden" />
+                  <button type="button" id="btnImportJsonBackup" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Importar JSON</button>
+                </div>
+                <button type="button" id="btnResetDemoData" class="btn-secondary" style="padding:5px 10px;font-size:11px;">Restaurar datos demo</button>
+              </div>
+
+              <!-- 5. LAB / PRUEBAS QA (Colapsable y oculto por defecto) -->
+              <div class="qa-lab-box">
+                <button type="button" id="qaLabToggleBtn" class="qa-lab-trigger" aria-expanded="false" aria-controls="qaLabPanel">
+                  <span><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2l-6-10V3M7 15h10"/></svg> Laboratorio de pruebas</span>
+                  <span id="qaLabChevron" style="font-size:11px;color:var(--text-muted);">Mostrar</span>
+                </button>
+                <div id="qaLabPanel" class="qa-lab-body hidden">
+                  <div class="form-row" style="justify-content:space-between;">
+                    <span style="font-size:11px;color:var(--text-muted);">Reloj simulado:</span>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <select id="simulatedDaySelect" class="lyra-select font-mono-tech" style="font-size:10.5px;">
+                        <option value="realtime">Día real</option>
+                        <option value="Lun">Lunes</option><option value="Mar">Martes</option><option value="Mié">Miércoles</option>
+                        <option value="Jue">Jueves</option><option value="Vie">Viernes</option><option value="Sáb">Sábado</option><option value="Dom">Domingo</option>
+                      </select>
+                      <select id="simulatedClockSelect" class="lyra-select font-mono-tech" style="font-size:10.5px;">
+                        <option value="realtime">Hora real</option>
+                        <option value="08:30">08:30 (Mañana)</option>
+                        <option value="14:45">14:45 (En clase)</option>
+                        <option value="22:15">22:15 (Noche)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="form-row" style="justify-content:space-between;">
+                    <span style="font-size:11px;color:var(--text-muted);">Velocidad temporizador Focus:</span>
+                    <div class="segmented-group">
+                      <button type="button" id="focusSpeed1xBtn" class="seg-btn active">1x Real</button>
+                      <button type="button" id="focusSpeed30xBtn" class="seg-btn">30x Demo</button>
+                    </div>
+                  </div>
+                  <div class="form-row" style="justify-content:space-between;">
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                      <button type="button" id="btnSim25m" class="chip-prompt-btn font-mono-tech">Aviso 25m</button>
+                      <button type="button" id="btnSim30m" class="chip-prompt-btn font-mono-tech" style="color:#fecdd3;border-color:var(--border-subtle);">Bloqueo 30m</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- ESCRITORIO WINDOWS 11 LIMPIO                                          -->
+  <!-- ===================================================================== -->
+  <main id="win11DesktopArea" class="win11-desktop">
+    <div class="desktop-icons-grid">
+      <div class="desktop-file-item" data-desktop-action="noop">
+        <div class="desktop-icon-box" style="background:var(--bg-card);border:1px solid var(--border-subtle);color:#7dd3fc;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        </div>
+        <span class="desktop-icon-label">Este equipo</span>
+      </div>
+
+      <div class="desktop-file-item" data-desktop-action="open-hoy">
+        <div class="desktop-icon-box" style="background:#09090b;border:1px solid var(--border-subtle);">
+          <svg viewBox="0 0 64 56" width="34" height="30" aria-hidden="true">
+            <g transform="translate(32,30) rotate(-5)">
+              <ellipse cx="0" cy="1" rx="18" ry="15" fill="#fafafa"/>
+              <polygon points="-14,-6 -9,-22 -1,-11" fill="#fafafa"/>
+              <polygon points="2,-11 13,-22 16,-4" fill="#fafafa"/>
+              <polygon points="5,-10 12,-17 13,-6 10,-8 12,-10 9,-11" fill="#09090b"/>
+              <polygon points="-10,13 -7,19 -4,14" fill="#fafafa"/>
+              <polygon points="3,15 6,20 9,14" fill="#fafafa"/>
+              <line x1="-16" y1="-2" x2="-25" y2="-5" stroke="#fafafa" stroke-width="2"/>
+              <line x1="-17" y1="3" x2="-26" y2="3" stroke="#fafafa" stroke-width="2"/>
+              <line x1="-15" y1="8" x2="-24" y2="11" stroke="#fafafa" stroke-width="2"/>
+              <line x1="16" y1="-2" x2="25" y2="-5" stroke="#fafafa" stroke-width="2"/>
+              <line x1="17" y1="3" x2="26" y2="3" stroke="#fafafa" stroke-width="2"/>
+              <line x1="15" y1="8" x2="24" y2="11" stroke="#fafafa" stroke-width="2"/>
+              <ellipse cx="-6.5" cy="1" rx="3.4" ry="4.1" fill="#09090b"/>
+              <ellipse cx="6.2" cy="1" rx="3.9" ry="4.2" fill="#09090b"/>
+            </g>
+          </svg>
+        </div>
+        <span class="desktop-icon-label" style="font-weight:600;">Lyra Campus</span>
+      </div>
+
+      <div id="desktopValidScheduleFile" draggable="true" data-sim-file="Horario_ESAN_2026_2.csv" data-desktop-action="open-horario" title="Arrastra Horario_ESAN_2026_2.csv hacia el Notch" class="desktop-file-item draggable">
+        <div class="desktop-icon-box" style="background:var(--bg-card);border:1px solid var(--border-subtle);color:#6ee7b7;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+          <span class="font-mono-tech" style="font-size:8px;font-weight:700;margin-top:2px;">XLSX/CSV</span>
+        </div>
+        <span class="desktop-icon-label">Horario_2026_2.csv</span>
+      </div>
+
+      <div id="desktopInvalidFile" draggable="true" data-sim-file="Apuntes_Sin_Horario.pdf" data-desktop-action="noop" title="Arrastra al Notch para probar rechazo de archivo inválido" class="desktop-file-item draggable">
+        <div class="desktop-icon-box" style="background:var(--bg-card);border:1px solid var(--border-subtle);color:#fda4af;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+          <span class="font-mono-tech" style="font-size:8px;font-weight:700;margin-top:2px;">PDF</span>
+        </div>
+        <span class="desktop-icon-label">Apuntes_IA.pdf</span>
+      </div>
+    </div>
+
+    <!-- Barra de pruebas QA del escritorio: oculta por defecto -->
+    <div id="desktopHelperBar" class="desktop-helper-bar hidden">
+      <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span class="status-dot dot-lime animate-pulse" style="width:7px;height:7px;"></span>
+        <span>Pruebas rápidas de importación:</span>
+      </span>
+      <button type="button" id="btnDownloadCsvTemplate" class="helper-pill-btn sky">Descargar plantilla .csv</button>
+      <button type="button" id="btnSimulateValidDrop" class="helper-pill-btn emerald">Simular Drop válido</button>
+      <button type="button" id="btnSimulateInvalidDrop" class="helper-pill-btn rose">Simular Drop inválido</button>
+    </div>
+  </main>
+
+  <!-- MENÚ INICIO FLOTANTE WINDOWS 11 (con las 7 secciones) -->
+  <div id="win11StartMenu" class="win-start-menu hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:12px;font-weight:600;">Anclado · Windows 11</span>
+      <span class="font-mono-tech" style="font-size:10px;color:var(--text-muted);">ESAN · Lyra</span>
+    </div>
+    <div id="startMenuGrid" class="start-menu-grid">
+      <button type="button" data-start-tab="hoy" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 11 4l4 3 3-3v6l3 2v8h-7v-6h-4v6H4v-9"/></svg><span>Hoy</span></button>
+      <button type="button" data-start-tab="tareas" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h7v7H3zM4.5 7l1.7 1.6L10 4.5M14 6h7m-7 4h5M3 15h7v6H3zM14 16h7m-7 4h4"/></svg><span>Tareas</span></button>
+      <button type="button" data-start-tab="focus" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V2l3 1 3-1v3M12 6a7.6 7.6 0 1 1-.01 0M12 14l3-3M18 7l1.5-1.5"/></svg><span>Focus</span></button>
+      <button type="button" data-start-tab="horario" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 3v4m10-4v4M3 10h18M9 17q3-6 6 0zM9 13h.1m3-1h.1m3 1h.1"/></svg><span>Horario</span></button>
+      <button type="button" data-start-tab="malla" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l2 1 2-1v5H4V4zM7 9v6h7m1-2 2 1 3-1v6h-6v-6z"/></svg><span>Malla</span></button>
+      <button type="button" data-start-tab="asistente" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 3 2.3 6.6L19 12l-5.7 2.4L11 21l-2.3-6.6L3 12l5.7-2.4zM17 5l3-2m-2 5 3-.5"/></svg><span>Asistente</span></button>
+      <button type="button" data-start-tab="ajustes" class="start-tile-btn"><svg class="lyra-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3M8 4h4v6H8zM13 14h4v6h-4zM14 4l3-1m2 12 2-1"/></svg><span>Ajustes</span></button>
+    </div>
+  </div>
+
+  <!-- BARRA DE TAREAS INFERIOR WINDOWS 11 -->
+  <footer class="win11-taskbar">
+    <div style="display:flex;align-items:center;gap:8px;padding:4px 8px;">
+      <div style="width:14px;height:14px;border-radius:9999px;background:#fbbf24;"></div>
+      <div style="line-height:1.1;">
+        <div style="font-size:11px;font-weight:500;">21°C</div>
+        <div style="font-size:10px;color:var(--text-muted);">Lima · ESAN</div>
+      </div>
+    </div>
+
+    <div class="taskbar-center">
+      <button type="button" id="btnTaskbarStart" title="Inicio de Windows 11" class="taskbar-btn">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px;width:16px;height:16px;">
+          <span style="background:#38bdf8;border-radius:1px;"></span><span style="background:#38bdf8;border-radius:1px;"></span>
+          <span style="background:#0ea5e9;border-radius:1px;"></span><span style="background:#0ea5e9;border-radius:1px;"></span>
+        </div>
+      </button>
+
+      <button type="button" id="btnTaskbarSearch" style="display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:9999px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.08);font-size:11px;color:var(--text-muted);">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Consultar Study Advisor...</span>
+      </button>
+
+      <button type="button" id="btnTaskbarLyra" title="Lyra Campus (Alt + L)" class="taskbar-btn active-app">
+        <svg viewBox="0 0 64 56" width="24" height="20" aria-hidden="true">
+          <g transform="translate(32,30) rotate(-5)">
+            <ellipse cx="0" cy="1" rx="18" ry="15" fill="#fafafa"/>
+            <polygon points="-14,-6 -9,-22 -1,-11" fill="#fafafa"/>
+            <polygon points="2,-11 13,-22 16,-4" fill="#fafafa"/>
+            <polygon points="5,-10 12,-17 13,-6 10,-8 12,-10 9,-11" fill="#09090b"/>
+            <polygon points="-10,13 -7,19 -4,14" fill="#fafafa"/>
+            <polygon points="3,15 6,20 9,14" fill="#fafafa"/>
+            <ellipse cx="-6.5" cy="1" rx="3.4" ry="4.1" fill="#09090b"/>
+            <ellipse cx="6.2" cy="1" rx="3.9" ry="4.2" fill="#09090b"/>
+          </g>
+        </svg>
+        <span style="width:12px;height:2px;border-radius:9999px;background:#f8fafc;position:absolute;bottom:3px;"></span>
+      </button>
+
+      <button type="button" id="taskbarFocusChip" class="chip-mono hidden" style="color:#d9f99d;border-color:var(--border-subtle);cursor:pointer;">Focus 15:00</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;text-align:right;">
+      <span id="networkStatus" role="img" aria-label="Estado de red">
+        <svg id="taskbarWifiIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/>
+        </svg>
+      </span>
+      <div style="line-height:1.15;padding:4px 8px;">
+        <div id="winClockTime" style="font-size:11px;font-weight:500;">Mar, 8 dic 07:00</div>
+        <div id="winClockDate" style="font-size:10px;color:var(--text-muted);">08/12/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+window.LyraLanguage = (() => {
+  const languages = [
+    ['es-PE', 'Español'], ['en-US', 'English'], ['ru-RU', 'Русский'],
+    ['it-IT', 'Italiano'], ['pt-BR', 'Português (Brasil)'], ['zh-Hans', '简体中文'],
+    ['fr-FR', 'Français']
+  ];
+  const strings = new Map([
+    ["Acciones de Cat_v2",["Cat_v2 actions","Действия Cat_v2","Azioni di Cat_v2","Ações de Cat_v2","Cat_v2 操作","Actions de Cat_v2"]],
+    ["Leer esta vista",["Read this view","Озвучить этот экран","Leggi questa vista","Ler esta tela","读取此视图","Lire cette vue"]],
+    ["Modo curioso",["Curious mode","Любопытный режим","Modalità curiosa","Modo curioso","好奇模式","Mode curieux"]],
+    ["Focus en curso",["Focus running","Фокус включён","Focus in corso","Foco em andamento","专注中","Focus en cours"]],
+    ["Requiere atención",["Needs attention","Требует внимания","Richiede attenzione","Requer atenção","需要处理","Demande votre attention"]],
+    ["Conflicto de horario",["Schedule conflict","Конфликт расписания","Conflitto di orario","Conflito de horários","课表冲突","Conflit d’horaires"]],
+    ["Sesión bloqueada",["Session locked","Сеанс заблокирован","Sessione bloccata","Sessão bloqueada","会话已锁定","Session verrouillée"]],
+    ["En pausa",["Paused","На паузе","In pausa","Em pausa","已暂停","En pause"]],
+    ["En reposo",["Resting","Отдых","A riposo","Em repouso","休息中","Au repos"]],
+    ["Pensando",["Thinking","Думаю","Sto pensando","Pensando","思考中","Réflexion"]],
+    ["Escuchando",["Listening","Слушаю","In ascolto","Ouvindo","正在聆听","À l’écoute"]],
+    ["Importando horario",["Importing schedule","Импорт расписания","Importazione orario","Importando horário","正在导入课表","Importation de l’emploi du temps"]],
+    ["Sincronizando cuenta",["Syncing account","Синхронизация аккаунта","Sincronizzazione account","Sincronizando conta","正在同步账户","Synchronisation du compte"]],
+    ["Idioma", ["Language", "Язык", "Lingua", "Idioma", "语言", "Langue"]],
+    ["Idioma de la interfaz", ["Interface language", "Язык интерфейса", "Lingua dell’interfaccia", "Idioma da interface", "界面语言", "Langue de l’interface"]],
+    ["Ajustes", ["Settings", "Настройки", "Impostazioni", "Configurações", "设置", "Paramètres"]],
+    ["General", ["General", "Общие", "Generali", "Geral", "常规", "Général"]],
+    ["Apariencia", ["Appearance", "Внешний вид", "Aspetto", "Aparência", "外观", "Apparence"]],
+    ["Forma del notch", ["Notch shape", "Форма панели", "Forma del notch", "Forma do notch", "缺口形状", "Forme du notch"]],
+    ["Forma y movimiento", ["Shape and motion", "Форма и анимация", "Forma e movimento", "Forma e animação", "形状和动画", "Forme et animation"]],
+    ["Módulos", ["Modules", "Модули", "Moduli", "Módulos", "模块", "Modules"]],
+    ["Privacidad y datos", ["Privacy and data", "Конфиденциальность и данные", "Privacy e dati", "Privacidade e dados", "隐私与数据", "Confidentialité et données"]],
+    ["Cuenta", ["Account", "Аккаунт", "Account", "Conta", "账号", "Compte"]],
+    ["Categorías de ajustes", ["Settings categories", "Категории настроек", "Categorie delle impostazioni", "Categorias de configurações", "设置类别", "Catégories de paramètres"]],
+    ["Secciones principales", ["Main sections", "Основные разделы", "Sezioni principali", "Seções principais", "主要板块", "Sections principales"]],
+    ["Inicio", ["Home", "Главная", "Home", "Início", "首页", "Accueil"]],
+    ["Tareas", ["Tasks", "Задачи", "Attività", "Tarefas", "任务", "Tâches"]],
+    ["Mod Focus", ["Focus mode", "Режим фокуса", "Modalità Focus", "Modo Foco", "专注模式", "Mode Focus"]],
+    ["Horario", ["Schedule", "Расписание", "Orario", "Horário", "课表", "Emploi du temps"]],
+    ["Malla curricular", ["Curriculum", "Учебный план", "Piano di studi", "Grade curricular", "培养方案", "Programme d’études"]],
+    ["Malla", ["Curriculum", "План", "Piano", "Grade", "课程", "Programme"]],
+    ["Asistente IA", ["AI assistant", "ИИ-помощник", "Assistente IA", "Assistente de IA", "AI 助手", "Assistant IA"]],
+    ["Notas rápidas", ["Quick notes", "Быстрые заметки", "Note rapide", "Notas rápidas", "便签", "Notes rapides"]],
+    ["Notas", ["Notes", "Заметки", "Note", "Notas", "笔记", "Notes"]],
+    ["Herramientas", ["Tools", "Инструменты", "Strumenti", "Ferramentas", "工具", "Outils"]],
+    ["Herramientas de Lyra", ["Lyra tools", "Инструменты Lyra", "Strumenti di Lyra", "Ferramentas da Lyra", "Lyra 工具", "Outils Lyra"]],
+    ["Ajustes de Lyra", ["Lyra settings", "Настройки Lyra", "Impostazioni di Lyra", "Configurações da Lyra", "Lyra 设置", "Paramètres de Lyra"]],
+    ["Apagar Notch", ["Turn off Notch", "Выключить панель", "Spegni Notch", "Desligar Notch", "关闭缺口面板", "Éteindre le notch"]],
+    ["Anclar", ["Pin", "Закрепить", "Fissa", "Fixar", "固定", "Épingler"]],
+    ["Desanclar", ["Unpin", "Открепить", "Sblocca", "Desafixar", "取消固定", "Désépingler"]],
+    ["Encender Lyra", ["Turn on Lyra", "Включить Lyra", "Accendi Lyra", "Ligar Lyra", "打开 Lyra", "Allumer Lyra"]],
+    ["Elige cómo se abre Lyra y cuándo debe cerrarse.", ["Choose how Lyra opens and when it closes.", "Выберите, как открывается и когда закрывается Lyra.", "Scegli come si apre Lyra e quando si chiude.", "Escolha como a Lyra abre e quando fecha.", "选择 Lyra 的打开方式和关闭时机。", "Choisissez comment Lyra s’ouvre et quand elle se ferme."]],
+    ["Apertura y cierre", ["Opening and closing", "Открытие и закрытие", "Apertura e chiusura", "Abertura e fechamento", "打开和关闭", "Ouverture et fermeture"]],
+    ["Al pasar el cursor", ["On hover", "При наведении", "Al passaggio del mouse", "Ao passar o cursor", "鼠标悬停时", "Au survol"]],
+    ["Retraso de apertura", ["Opening delay", "Задержка открытия", "Ritardo di apertura", "Atraso na abertura", "打开延迟", "Délai d’ouverture"]],
+    ["Retraso de cierre", ["Closing delay", "Задержка закрытия", "Ritardo di chiusura", "Atraso no fechamento", "关闭延迟", "Délai de fermeture"]],
+    ["Cerrar automáticamente", ["Close automatically", "Автозакрытие", "Chiudi automaticamente", "Fechar automaticamente", "自动关闭", "Fermer automatiquement"]],
+    ["Al retirar el cursor", ["When the pointer leaves", "Когда указатель уходит", "Quando il puntatore esce", "Ao retirar o cursor", "鼠标移开时", "Quand le pointeur s’éloigne"]],
+    ["Alternar auto-contracción", ["Toggle auto-close", "Включить или выключить автозакрытие", "Attiva o disattiva la chiusura automatica", "Ativar ou desativar fechamento automático", "切换自动关闭", "Activer ou désactiver la fermeture automatique"]],
+    ["Sección inicial", ["Start section", "Начальный раздел", "Sezione iniziale", "Seção inicial", "起始板块", "Section de départ"]],
+    ["Al abrir Lyra", ["When Lyra opens", "При открытии Lyra", "All’apertura di Lyra", "Ao abrir a Lyra", "打开 Lyra 时", "À l’ouverture de Lyra"]],
+    ["Sonido", ["Sound", "Звук", "Suono", "Som", "声音", "Son"]],
+    ["Sonidos de Focus", ["Focus sounds", "Звуки фокуса", "Suoni di Focus", "Sons do Foco", "专注提示音", "Sons du mode Focus"]],
+    ["Aviso al finalizar una fase", ["Alert when a phase ends", "Сигнал об окончании этапа", "Avviso di fine fase", "Aviso ao concluir uma fase", "阶段结束提醒", "Alerte de fin de phase"]],
+    ["Mostrar la píldora", ["Show the pill", "Показать капсулу", "Mostra la pillola", "Mostrar a cápsula", "显示胶囊", "Afficher la capsule"]],
+    ["Mostrar el resumen", ["Show the summary", "Показать сводку", "Mostra il riepilogo", "Mostrar o resumo", "显示摘要", "Afficher le résumé"]],
+    ["Abrir el panel completo", ["Open the full panel", "Открыть панель полностью", "Apri il pannello completo", "Abrir o painel completo", "打开完整面板", "Ouvrir le panneau complet"]],
+    ["Abrir con clic o teclado", ["Open by click or keyboard", "Открывать щелчком или клавишей", "Apri con clic o tastiera", "Abrir por clique ou teclado", "通过点击或键盘打开", "Ouvrir au clic ou au clavier"]],
+    ["Inmediato", ["Immediate", "Сразу", "Immediato", "Imediato", "立即", "Immédiat"]],
+    ["Corto (90 ms)", ["Short (90 ms)", "Короткий (90 мс)", "Breve (90 ms)", "Curto (90 ms)", "短（90 毫秒）", "Court (90 ms)"]],
+    ["Medio (250 ms)", ["Medium (250 ms)", "Средний (250 мс)", "Medio (250 ms)", "Médio (250 ms)", "中（250 毫秒）", "Moyen (250 ms)"]],
+    ["Largo (500 ms)", ["Long (500 ms)", "Долгий (500 мс)", "Lungo (500 ms)", "Longo (500 ms)", "长（500 毫秒）", "Long (500 ms)"]],
+    ["Muy corto (150 ms)", ["Very short (150 ms)", "Очень короткий (150 мс)", "Molto breve (150 ms)", "Muito curto (150 ms)", "很短（150 毫秒）", "Très court (150 ms)"]],
+    ["Normal (300 ms)", ["Normal (300 ms)", "Обычный (300 мс)", "Normale (300 ms)", "Normal (300 ms)", "正常（300 毫秒）", "Normal (300 ms)"]],
+    ["Largo (0,7 s)", ["Long (0.7 s)", "Долгий (0,7 с)", "Lungo (0,7 s)", "Longo (0,7 s)", "长（0.7 秒）", "Long (0,7 s)"]],
+    ["Muy largo (1,5 s)", ["Very long (1.5 s)", "Очень долгий (1,5 с)", "Molto lungo (1,5 s)", "Muito longo (1,5 s)", "很长（1.5 秒）", "Très long (1,5 s)"]],
+    ["Usar la sección actual", ["Use the current section", "Открывать текущий раздел", "Usa la sezione corrente", "Usar a seção atual", "使用当前板块", "Utiliser la section actuelle"]],
+    ["Recordar la última sección", ["Remember the last section", "Запоминать последний раздел", "Ricorda l’ultima sezione", "Lembrar a última seção", "记住上次的板块", "Mémoriser la dernière section"]],
+    ["Personaliza la vista en reposo, los iconos y tus tarjetas.", ["Customize the idle view, icons, and cards.", "Настройте вид в покое, значки и карточки.", "Personalizza la vista inattiva, le icone e le schede.", "Personalize a visualização em repouso, os ícones e os cartões.", "自定义待机视图、图标和卡片。", "Personnalisez la vue au repos, les icônes et vos cartes."]],
+    ["Notch cerrado", ["Closed notch", "Закрытая панель", "Notch chiuso", "Notch fechado", "折叠的缺口面板", "Notch fermé"]],
+    ["Vista en reposo", ["Idle view", "Вид в покое", "Vista inattiva", "Visualização em repouso", "待机视图", "Vue au repos"]],
+    ["Contenido de la píldora", ["Pill content", "Содержимое капсулы", "Contenuto della pillola", "Conteúdo da cápsula", "胶囊内容", "Contenu de la capsule"]],
+    ["Formato del reloj", ["Clock format", "Формат времени", "Formato dell’orologio", "Formato do relógio", "时钟格式", "Format de l’horloge"]],
+    ["Comentarios Cat_v2", ["Cat_v2 comments", "Комментарии Cat_v2", "Commenti Cat_v2", "Comentários do Cat_v2", "Cat_v2 提示", "Commentaires de Cat_v2"]],
+    ["Frases y píldora completa", ["Messages and full pill", "Сообщения и полная капсула", "Messaggi e pillola completa", "Mensagens e cápsula completa", "提示语和完整胶囊", "Messages et capsule complète"]],
+    ["Contexto de pantalla", ["Screen context", "Режим экрана", "Contesto dello schermo", "Contexto da tela", "屏幕情境", "Contexte d’affichage"]],
+    ["Escritorio", ["Desktop", "Рабочий стол", "Scrivania", "Área de trabalho", "桌面", "Bureau"]],
+    ["App abierta", ["App open", "Приложение открыто", "App aperta", "App aberto", "应用已打开", "Application ouverte"]],
+    ["Barra superior", ["Top bar", "Верхняя панель", "Barra superiore", "Barra superior", "顶部栏", "Barre supérieure"]],
+    ["Nombre de las secciones", ["Section names", "Названия разделов", "Nomi delle sezioni", "Nomes das seções", "板块名称", "Noms des sections"]],
+    ["Solo la sección activa", ["Active section only", "Только активный раздел", "Solo la sezione attiva", "Apenas a seção ativa", "仅当前板块", "Section active uniquement"]],
+    ["Todos en paneles anchos", ["All on wide panels", "Все на широких панелях", "Tutti nei pannelli larghi", "Todos em painéis largos", "宽面板显示全部", "Tous dans les panneaux larges"]],
+    ["Paleta de iconos", ["Icon palette", "Палитра значков", "Palette delle icone", "Paleta de ícones", "图标配色", "Palette d’icônes"]],
+    ["Neutros", ["Neutral", "Нейтральная", "Neutra", "Neutros", "中性色", "Neutre"]],
+    ["Colores del campus", ["Campus colors", "Цвета кампуса", "Colori del campus", "Cores do campus", "校园配色", "Couleurs du campus"]],
+    ["Icono", ["Icon", "Значок", "Icona", "Ícone", "图标", "Icône"]],
+    ["Color", ["Color", "Цвет", "Colore", "Cor", "颜色", "Couleur"]],
+    ["Restablecer color", ["Reset color", "Сбросить цвет", "Ripristina colore", "Redefinir cor", "重置颜色", "Réinitialiser la couleur"]],
+    ["Panel de inicio", ["Home panel", "Главная панель", "Pannello iniziale", "Painel inicial", "首页面板", "Panneau d’accueil"]],
+    ["Elige tus tarjetas y cambia su orden.", ["Choose and reorder your cards.", "Выберите карточки и поменяйте их порядок.", "Scegli e riordina le schede.", "Escolha e reorganize seus cartões.", "选择卡片并调整顺序。", "Choisissez vos cartes et changez leur ordre."]],
+    ["Estilo del reloj", ["Clock style", "Стиль часов", "Stile dell’orologio", "Estilo do relógio", "时钟样式", "Style de l’horloge"]],
+    ["Compañero", ["Companion", "Спутник", "Compagno", "Companheiro", "伙伴", "Compagnon"]],
+    ["Barra fina", ["Thin bar", "Тонкая полоска", "Barra sottile", "Barra fina", "细条", "Barre fine"]],
+    ["Píldora", ["Pill", "Капсула", "Pillola", "Cápsula", "胶囊", "Capsule"]],
+    ["Actividad de Lyra", ["Lyra activity", "Активность Lyra", "Attività di Lyra", "Atividade da Lyra", "Lyra 活动", "Activité de Lyra"]],
+    ["Hora", ["Time", "Время", "Ora", "Hora", "时间", "Heure"]],
+    ["Fecha y hora", ["Date and time", "Дата и время", "Data e ora", "Data e hora", "日期和时间", "Date et heure"]],
+    ["24 horas", ["24-hour", "24 часа", "24 ore", "24 horas", "24 小时制", "24 heures"]],
+    ["12 horas", ["12-hour", "12 часов", "12 ore", "12 horas", "12 小时制", "12 heures"]],
+    ["Anillo simple", ["Simple ring", "Простое кольцо", "Anello semplice", "Anel simples", "简洁圆环", "Anneau simple"]],
+    ["Anillo con marcas", ["Ring with ticks", "Кольцо с делениями", "Anello con tacche", "Anel com marcas", "带刻度的圆环", "Anneau gradué"]],
+    ["Arco con perilla", ["Arc with knob", "Дуга с ручкой", "Arco con manopola", "Arco com botão", "带旋钮的弧形", "Arc avec molette"]],
+    ["Puntos", ["Dots", "Точки", "Punti", "Pontos", "圆点", "Points"]],
+    ["Digital con pista", ["Digital with track", "Цифровой со шкалой", "Digitale con barra", "Digital com trilha", "带进度条的数字时钟", "Numérique avec jauge"]],
+    ["Gato", ["Cat", "Кот", "Gatto", "Gato", "猫", "Chat"]],
+    ["Conejo", ["Rabbit", "Кролик", "Coniglio", "Coelho", "兔子", "Lapin"]],
+    ["Búho", ["Owl", "Сова", "Gufo", "Coruja", "猫头鹰", "Hibou"]],
+    ["Sin compañero", ["No companion", "Без спутника", "Nessun compagno", "Sem companheiro", "无伙伴", "Sans compagnon"]],
+    ["Ajusta el contorno, la expansión y el tamaño del panel.", ["Adjust the outline, expansion, and panel size.", "Настройте контур, раскрытие и размер панели.", "Regola il contorno, l’espansione e le dimensioni del pannello.", "Ajuste o contorno, a expansão e o tamanho do painel.", "调整轮廓、展开方式和面板尺寸。", "Réglez le contour, l’expansion et la taille du panneau."]],
+    ["Contorno", ["Outline", "Контур", "Contorno", "Contorno", "轮廓", "Contour"]],
+    ["Cambia las curvas del resumen y del panel abierto.", ["Change the curves of the summary and the open panel.", "Измените изгибы сводки и открытой панели.", "Cambia le curve del riepilogo e del pannello aperto.", "Altere as curvas do resumo e do painel aberto.", "调整摘要和展开面板的弧度。", "Modifiez les courbes du résumé et du panneau ouvert."]],
+    ["Contorno del notch", ["Notch outline", "Контур панели", "Contorno del notch", "Contorno do notch", "缺口轮廓", "Contour du notch"]],
+    ["Sutil", ["Subtle", "Сдержанный", "Sottile", "Sutil", "细微", "Subtil"]],
+    ["Suave", ["Soft", "Мягкий", "Morbido", "Suave", "柔和", "Doux"]],
+    ["Amplio", ["Wide", "Широкий", "Ampio", "Amplo", "宽幅", "Large"]],
+    ["Bloque", ["Block", "Блок", "Blocco", "Bloco", "方块", "Bloc"]],
+    ["Expansión", ["Expansion", "Раскрытие", "Espansione", "Expansão", "展开", "Expansion"]],
+    ["En modo fluido, el contorno se ensancha antes de que aparezca el contenido.", ["In smooth mode, the outline widens before the content appears.", "В плавном режиме панель расширяется до появления содержимого.", "In modalità fluida, il contorno si allarga prima che appaia il contenuto.", "No modo fluido, o contorno se alarga antes que o conteúdo apareça.", "在流畅模式下，轮廓会在内容出现前展开。", "En mode fluide, le contour s’élargit avant l’apparition du contenu."]],
+    ["Animación de apertura y cierre", ["Opening and closing animation", "Анимация открытия и закрытия", "Animazione di apertura e chiusura", "Animação de abertura e fechamento", "打开和关闭动画", "Animation d’ouverture et de fermeture"]],
+    ["Fluida", ["Smooth", "Плавная", "Fluida", "Fluida", "流畅", "Fluide"]],
+    ["Rápida", ["Fast", "Быстрая", "Rapida", "Rápida", "快速", "Rapide"]],
+    ["Instantánea", ["Instant", "Мгновенная", "Istantanea", "Instantânea", "即时", "Instantanée"]],
+    ["Movimiento reducido", ["Reduced motion", "Уменьшение движения", "Movimento ridotto", "Movimento reduzido", "减少动态效果", "Réduction des animations"]],
+    ["Simplifica las animaciones de toda la interfaz", ["Simplifies animations across the interface", "Упрощает анимацию во всём интерфейсе", "Semplifica le animazioni dell’interfaccia", "Simplifica as animações em toda a interface", "简化整个界面的动画", "Simplifie les animations de toute l’interface"]],
+    ["Tamaño del panel", ["Panel size", "Размер панели", "Dimensione del pannello", "Tamanho do painel", "面板尺寸", "Taille du panneau"]],
+    ["Tamaños disponibles", ["Available sizes", "Доступные размеры", "Dimensioni disponibili", "Tamanhos disponíveis", "可用尺寸", "Tailles disponibles"]],
+    ["Mini", ["Mini", "Мини", "Mini", "Mini", "迷你", "Mini"]],
+    ["Ligero", ["Light", "Лёгкий", "Leggero", "Leve", "轻巧", "Léger"]],
+    ["Equilibrado", ["Balanced", "Сбалансированный", "Bilanciato", "Equilibrado", "均衡", "Équilibré"]],
+    ["Confort", ["Comfort", "Комфортный", "Comfort", "Conforto", "舒适", "Confort"]],
+    ["Panorámico", ["Panoramic", "Панорамный", "Panoramico", "Panorâmico", "全景", "Panoramique"]],
+    ["Ajuste de altura", ["Height adjustment", "Настройка высоты", "Regolazione dell’altezza", "Ajuste de altura", "高度调节", "Ajustement de la hauteur"]],
+    ["Adapta el panel al contenido", ["Fit the panel to its content", "Подстраивает панель под содержимое", "Adatta il pannello al contenuto", "Adapta o painel ao conteúdo", "根据内容调整面板", "Adapte le panneau à son contenu"]],
+    ["Tamaño del notch", ["Notch size", "Размер панели", "Dimensione del notch", "Tamanho do notch", "缺口尺寸", "Taille du notch"]],
+    ["Dinámico", ["Dynamic", "Динамический", "Dinamico", "Dinâmico", "动态", "Dynamique"]],
+    ["Fijo", ["Fixed", "Фиксированный", "Fisso", "Fixo", "固定", "Fixe"]],
+    ["Elige el orden y las herramientas que quieres tener a mano.", ["Choose which tools to keep at hand and reorder them.", "Выберите нужные инструменты и их порядок.", "Scegli gli strumenti da tenere a portata di mano e il loro ordine.", "Escolha as ferramentas que quer ter à mão e a ordem delas.", "选择常用工具并调整顺序。", "Choisissez les outils à garder à portée de main et leur ordre."]],
+    ["Ajustes rápidos", ["Quick settings", "Быстрые настройки", "Impostazioni rapide", "Configurações rápidas", "快捷设置", "Réglages rapides"]],
+    ["Tema, brillo, volumen y modo silencio", ["Theme, brightness, volume, and mute", "Тема, яркость, громкость и беззвучный режим", "Tema, luminosità, volume e silenzioso", "Tema, brilho, volume e modo silencioso", "主题、亮度、音量和静音", "Thème, luminosité, volume et mode silencieux"]],
+    ["Dispositivos Bluetooth cercanos", ["Nearby Bluetooth devices", "Устройства Bluetooth поблизости", "Dispositivi Bluetooth vicini", "Dispositivos Bluetooth próximos", "附近的蓝牙设备", "Appareils Bluetooth à proximité"]],
+    ["Música", ["Music", "Музыка", "Musica", "Música", "音乐", "Musique"]],
+    ["Reproductor de música", ["Music player", "Музыкальный плеер", "Lettore musicale", "Reprodutor de música", "音乐播放器", "Lecteur de musique"]],
+    ["Portapapeles", ["Clipboard", "Буфер обмена", "Appunti", "Área de transferência", "剪贴板", "Presse-papiers"]],
+    ["Historial de lo que copias", ["Copy history", "История копирования", "Cronologia delle copie", "Histórico de cópias", "复制历史", "Historique des copies"]],
+    ["Clima", ["Weather", "Погода", "Meteo", "Clima", "天气", "Météo"]],
+    ["Clima y pronóstico", ["Weather and forecast", "Погода и прогноз", "Meteo e previsioni", "Clima e previsão", "天气和预报", "Météo et prévisions"]],
+    ["Rendimiento", ["Performance", "Производительность", "Prestazioni", "Desempenho", "性能", "Performances"]],
+    ["Rendimiento del equipo", ["Device performance", "Производительность устройства", "Prestazioni del dispositivo", "Desempenho do dispositivo", "设备性能", "Performances de l’appareil"]],
+    ["Captura", ["Capture", "Захват", "Cattura", "Captura", "截图", "Capture"]],
+    ["Captura y recorte de pantalla", ["Screenshot and cropping", "Снимок и обрезка экрана", "Cattura e ritaglio dello schermo", "Captura e recorte de tela", "屏幕截图和裁剪", "Capture et recadrage d’écran"]],
+    ["Restablecer módulos", ["Reset modules", "Сбросить модули", "Ripristina moduli", "Redefinir módulos", "重置模块", "Réinitialiser les modules"]],
+    ["Gestiona el bloqueo de Lyra y tus copias de seguridad.", ["Manage Lyra’s lock and your backups.", "Управляйте блокировкой Lyra и резервными копиями.", "Gestisci il blocco di Lyra e i backup.", "Gerencie o bloqueio da Lyra e suas cópias de segurança.", "管理 Lyra 锁定和备份。", "Gérez le verrouillage de Lyra et vos sauvegardes."]],
+    ["Sesión", ["Session", "Сеанс", "Sessione", "Sessão", "会话", "Session"]],
+    ["Bloqueo por inactividad", ["Lock on inactivity", "Блокировка при бездействии", "Blocco per inattività", "Bloqueio por inatividade", "空闲时锁定", "Verrouillage après inactivité"]],
+    ["Oculta tus datos al dejar de usar Lyra", ["Hide your data when you stop using Lyra", "Скрывает данные, пока Lyra не используется", "Nasconde i dati quando non usi Lyra", "Oculta seus dados quando você para de usar a Lyra", "停止使用 Lyra 时隐藏数据", "Masque vos données quand vous cessez d’utiliser Lyra"]],
+    ["Tiempo antes del bloqueo", ["Time before locking", "Время до блокировки", "Tempo prima del blocco", "Tempo antes do bloqueio", "锁定前的等待时间", "Délai avant verrouillage"]],
+    ["Bloquear sesión", ["Lock session", "Заблокировать сеанс", "Blocca sessione", "Bloquear sessão", "锁定会话", "Verrouiller la session"]],
+    ["Datos", ["Data", "Данные", "Dati", "Dados", "数据", "Données"]],
+    ["Exportar JSON", ["Export JSON", "Экспорт JSON", "Esporta JSON", "Exportar JSON", "导出 JSON", "Exporter en JSON"]],
+    ["Importar JSON", ["Import JSON", "Импорт JSON", "Importa JSON", "Importar JSON", "导入 JSON", "Importer un JSON"]],
+    ["Restaurar datos demo", ["Restore demo data", "Восстановить демоданные", "Ripristina i dati demo", "Restaurar dados de demonstração", "恢复演示数据", "Restaurer les données de démo"]],
+    ["Laboratorio", ["Lab", "Лаборатория", "Laboratorio", "Laboratório", "实验室", "Laboratoire"]],
+    ["Simula el horario y las sesiones de Focus.", ["Simulate the schedule and Focus sessions.", "Смоделируйте расписание и сеансы фокуса.", "Simula l’orario e le sessioni di Focus.", "Simule o horário e as sessões de Foco.", "模拟课表和专注会话。", "Simulez l’emploi du temps et les sessions Focus."]],
+    ["Laboratorio de pruebas", ["Test lab", "Тестовая лаборатория", "Laboratorio di prova", "Laboratório de testes", "测试实验室", "Laboratoire de test"]],
+    ["Mostrar", ["Show", "Показать", "Mostra", "Mostrar", "显示", "Afficher"]],
+    ["Ocultar", ["Hide", "Скрыть", "Nascondi", "Ocultar", "隐藏", "Masquer"]],
+    ["Conecta tu cuenta para traer tu malla y tu horario.", ["Connect your account to bring in your curriculum and schedule.", "Подключите аккаунт, чтобы загрузить учебный план и расписание.", "Collega l’account per importare il piano di studi e l’orario.", "Conecte sua conta para trazer sua grade e seu horário.", "关联账号以导入培养方案和课表。", "Connectez votre compte pour importer votre programme et votre emploi du temps."]],
+    ["Cuenta de Lyra", ["Lyra account", "Аккаунт Lyra", "Account Lyra", "Conta da Lyra", "Lyra 账号", "Compte Lyra"]],
+    ["Conecta tu cuenta para ver tu malla y el horario del portal.", ["Connect your account to see your curriculum and schedule from the portal.", "Подключите аккаунт, чтобы увидеть учебный план и расписание с портала.", "Collega l’account per vedere il piano di studi e l’orario del portale.", "Conecte a conta para ver a grade e o horário do portal.", "关联账号以查看门户中的培养方案和课表。", "Connectez votre compte pour consulter votre programme et votre emploi du temps depuis le portail."]],
+    ["Correo o código universitario", ["Email or student ID", "Почта или студенческий номер", "Email o matricola", "E-mail ou matrícula", "电子邮件或学号", "E-mail ou numéro étudiant"]],
+    ["Contraseña", ["Password", "Пароль", "Password", "Senha", "密码", "Mot de passe"]],
+    ["Iniciar sesión", ["Sign in", "Войти", "Accedi", "Entrar", "登录", "Se connecter"]],
+    ["Abrir el portal de Lyra", ["Open the Lyra portal", "Открыть портал Lyra", "Apri il portale Lyra", "Abrir o portal da Lyra", "打开 Lyra 门户", "Ouvrir le portail Lyra"]],
+    ["Mi semestre en Lyra", ["My semester in Lyra", "Мой семестр в Lyra", "Il mio semestre in Lyra", "Meu semestre na Lyra", "我在 Lyra 的学期", "Mon semestre dans Lyra"]],
+    ["Buenos días", ["Good morning", "Доброе утро", "Buongiorno", "Bom dia", "早上好", "Bonjour"]],
+    ["Buenas tardes", ["Good afternoon", "Добрый день", "Buon pomeriggio", "Boa tarde", "下午好", "Bon après-midi"]],
+    ["Buenas noches", ["Good evening", "Добрый вечер", "Buonasera", "Boa noite", "晚上好", "Bonsoir"]],
+    ["Tareas pendientes", ["Pending tasks", "Задачи в ожидании", "Attività in sospeso", "Tarefas pendentes", "待办任务", "Tâches en attente"]],
+    ["Siguiente entrega", ["Next deadline", "Следующий срок сдачи", "Prossima consegna", "Próxima entrega", "下一个截止日期", "Prochaine échéance"]],
+    ["Siguiente clase", ["Next class", "Следующее занятие", "Prossima lezione", "Próxima aula", "下一节课", "Prochain cours"]],
+    ["Focus de hoy", ["Today’s focus", "Фокус за сегодня", "Focus di oggi", "Foco de hoje", "今日专注", "Focus du jour"]],
+    ["Tiempo libre", ["Free time", "Свободное время", "Tempo libero", "Tempo livre", "空闲时间", "Temps libre"]],
+    ["Iniciar Focus", ["Start Focus", "Начать фокусировку", "Avvia Focus", "Iniciar Foco", "开始专注", "Démarrer Focus"]],
+    ["Focus actual", ["Current Focus", "Текущий фокус", "Focus attuale", "Foco atual", "当前专注", "Focus en cours"]],
+    ["Iniciar", ["Start", "Запустить", "Avvia", "Iniciar", "开始", "Démarrer"]],
+    ["Pausar", ["Pause", "Пауза", "Pausa", "Pausar", "暂停", "Mettre en pause"]],
+    ["Reiniciar", ["Restart", "Перезапустить", "Riavvia", "Reiniciar", "重新开始", "Redémarrer"]],
+    ["Hecho", ["Done", "Готово", "Fatto", "Concluída", "已完成", "Terminé"]],
+    ["Pendientes", ["Pending", "Ожидающие", "In sospeso", "Pendentes", "待办", "En attente"]],
+    ["Urgentes", ["Urgent", "Срочные", "Urgenti", "Urgentes", "紧急", "Urgentes"]],
+    ["Hechas", ["Completed", "Завершённые", "Completate", "Concluídas", "已完成", "Terminées"]],
+    ["Todas", ["All", "Все", "Tutte", "Todas", "全部", "Toutes"]],
+    ["Todos", ["All", "Все", "Tutti", "Todos", "全部", "Tous"]],
+    ["Más opciones", ["More options", "Дополнительные параметры", "Altre opzioni", "Mais opções", "更多选项", "Plus d’options"]],
+    ["Añadir una tarea…", ["Add a task…", "Добавьте задачу…", "Aggiungi un’attività…", "Adicione uma tarefa…", "添加任务…", "Ajouter une tâche…"]],
+    ["Nueva tarea", ["New task", "Новая задача", "Nuova attività", "Nova tarefa", "新任务", "Nouvelle tâche"]],
+    ["Opciones de la tarea", ["Task options", "Параметры задачи", "Opzioni dell’attività", "Opções da tarefa", "任务选项", "Options de la tâche"]],
+    ["Añadir", ["Add", "Добавить", "Aggiungi", "Adicionar", "添加", "Ajouter"]],
+    ["Guardar", ["Save", "Сохранить", "Salva", "Salvar", "保存", "Enregistrer"]],
+    ["Cancelar", ["Cancel", "Отменить", "Annulla", "Cancelar", "取消", "Annuler"]],
+    ["Eliminar", ["Delete", "Удалить", "Elimina", "Excluir", "删除", "Supprimer"]],
+    ["Editar", ["Edit", "Изменить", "Modifica", "Editar", "编辑", "Modifier"]],
+    ["Deshacer", ["Undo", "Отменить действие", "Annulla azione", "Desfazer", "撤销", "Annuler l’action"]],
+    ["Prioridad", ["Priority", "Приоритет", "Priorità", "Prioridade", "优先级", "Priorité"]],
+    ["Alta", ["High", "Высокий", "Alta", "Alta", "高", "Haute"]],
+    ["ALTA", ["HIGH", "ВЫСОКИЙ", "ALTA", "ALTA", "高", "HAUTE"]],
+    ["Media", ["Medium", "Средний", "Media", "Média", "中", "Moyenne"]],
+    ["Baja", ["Low", "Низкий", "Bassa", "Baixa", "低", "Basse"]],
+    ["Ocultar ajustes", ["Hide settings", "Скрыть настройки", "Nascondi impostazioni", "Ocultar configurações", "隐藏设置", "Masquer les réglages"]],
+    ["Sonido de Focus", ["Focus sound", "Звук фокуса", "Suono di Focus", "Som do Foco", "专注提示音", "Son de Focus"]],
+    ["Tiempo restante", ["Time remaining", "Оставшееся время", "Tempo rimanente", "Tempo restante", "剩余时间", "Temps restant"]],
+    ["Enfoque", ["Focus", "Фокус", "Concentrazione", "Foco", "专注", "Concentration"]],
+    ["Aún no has completado una sesión hoy.", ["You haven’t completed a session today.", "Сегодня ещё нет завершённых сеансов.", "Oggi non hai ancora completato una sessione.", "Você ainda não concluiu uma sessão hoje.", "你今天还没有完成专注时段。", "Vous n’avez pas encore terminé de session aujourd’hui."]],
+    ["Ajustes y resumen de Mod Focus", ["Focus mode settings and summary", "Настройки и сводка режима фокуса", "Impostazioni e riepilogo della modalità Focus", "Configurações e resumo do Modo Foco", "专注模式设置和摘要", "Paramètres et résumé du mode Focus"]],
+    ["Objetivo", ["Goal", "Цель", "Obiettivo", "Objetivo", "目标", "Objectif"]],
+    ["Estudio", ["Study", "Учёба", "Studio", "Estudo", "学习", "Étude"]],
+    ["Estudio (1ª mitad)", ["Study (first half)", "Учёба (первая половина)", "Studio (prima metà)", "Estudo (primeira metade)", "学习（前半段）", "Étude (première moitié)"]],
+    ["Estudio (2ª mitad)", ["Study (second half)", "Учёба (вторая половина)", "Studio (seconda metà)", "Estudo (segunda metade)", "学习（后半段）", "Étude (deuxième moitié)"]],
+    ["Minutos de estudio", ["Study minutes", "Минуты учёбы", "Minuti di studio", "Minutos de estudo", "学习分钟数", "Minutes d’étude"]],
+    ["Otro", ["Other", "Другое", "Altro", "Outro", "其他", "Autre"]],
+    ["Descanso", ["Break", "Перерыв", "Pausa", "Pausa", "休息", "Pause"]],
+    ["Minutos de descanso", ["Break minutes", "Минуты перерыва", "Minuti di pausa", "Minutos de pausa", "休息分钟数", "Minutes de pause"]],
+    ["Vista del día", ["Day view", "Вид дня", "Vista del giorno", "Visualização diária", "日视图", "Vue du jour"]],
+    ["Día", ["Day", "День", "Giorno", "Dia", "日", "Jour"]],
+    ["Semana", ["Week", "Неделя", "Settimana", "Semana", "周", "Semaine"]],
+    ["Mes", ["Month", "Месяц", "Mese", "Mês", "月", "Mois"]],
+    ["Añadir clase", ["Add class", "Добавить занятие", "Aggiungi lezione", "Adicionar aula", "添加课程", "Ajouter un cours"]],
+    ["Exportar CSV", ["Export CSV", "Экспорт CSV", "Esporta CSV", "Exportar CSV", "导出 CSV", "Exporter le CSV"]],
+    ["Importar horario", ["Import schedule", "Импортировать расписание", "Importa orario", "Importar horário", "导入课表", "Importer l’emploi du temps"]],
+    ["Hoy", ["Today", "Сегодня", "Oggi", "Hoje", "今天", "Aujourd’hui"]],
+    ["Ir a hoy", ["Go to today", "Перейти к сегодняшнему дню", "Vai a oggi", "Ir para hoje", "转到今天", "Aller à aujourd’hui"]],
+    ["Lun", ["Mon", "Пн", "Lun", "Seg", "周一", "Lun"]],
+    ["Mar", ["Tue", "Вт", "Mar", "Ter", "周二", "Mar"]],
+    ["Mié", ["Wed", "Ср", "Mer", "Qua", "周三", "Mer"]],
+    ["Jue", ["Thu", "Чт", "Gio", "Qui", "周四", "Jeu"]],
+    ["Vie", ["Fri", "Пт", "Ven", "Sex", "周五", "Ven"]],
+    ["Sáb", ["Sat", "Сб", "Sab", "Sáb", "周六", "Sam"]],
+    ["Dom", ["Sun", "Вс", "Dom", "Dom", "周日", "Dim"]],
+    ["Mi carrera en Lyra", ["My degree in Lyra", "Моя программа в Lyra", "Il mio corso di laurea in Lyra", "Meu curso na Lyra", "我在 Lyra 的专业", "Mon cursus dans Lyra"]],
+    ["Mi semestre actual", ["My current semester", "Мой текущий семестр", "Il mio semestre attuale", "Meu semestre atual", "当前学期", "Mon semestre actuel"]],
+    ["Vista de la malla", ["Curriculum view", "Вид учебного плана", "Vista del piano di studi", "Visualização da grade", "培养方案视图", "Vue du programme"]],
+    ["Grafo", ["Graph", "Граф", "Grafo", "Grafo", "关系图", "Graphe"]],
+    ["Tradicional", ["Traditional", "Обычный", "Tradizionale", "Tradicional", "传统视图", "Traditionnelle"]],
+    ["Importar Markdown", ["Import Markdown", "Импорт Markdown", "Importa Markdown", "Importar Markdown", "导入 Markdown", "Importer un Markdown"]],
+    ["Cursos disponibles", ["Available courses", "Доступные курсы", "Corsi disponibili", "Cursos disponíveis", "可选课程", "Cours disponibles"]],
+    ["Ningún curso pendiente tiene todos sus requisitos confirmados.", ["No pending course has all its prerequisites confirmed.", "Ни у одного ожидающего курса не подтверждены все требования.", "Nessun corso in sospeso ha tutti i prerequisiti confermati.", "Nenhum curso pendente tem todos os requisitos confirmados.", "暂无已满足全部先修要求的待修课程。", "Aucun cours en attente n’a tous ses prérequis confirmés."]],
+    ["En curso", ["In progress", "В процессе", "In corso", "Em andamento", "进行中", "En cours"]],
+    ["Disponibles", ["Available", "Доступные", "Disponibili", "Disponíveis", "可选", "Disponibles"]],
+    ["Aprobados", ["Passed", "Сданные", "Superati", "Aprovados", "已通过", "Validés"]],
+    ["Selecciona un curso del grafo", ["Select a course in the graph", "Выберите курс на графе", "Seleziona un corso nel grafo", "Selecione um curso no grafo", "在关系图中选择一门课程", "Sélectionnez un cours dans le graphe"]],
+    ["Podrás cambiar su estado (Aprobado / En curso / Pendiente) y ver qué cursos desbloquea.", ["Change its status (Passed / In progress / Pending) and see which courses it unlocks.", "Измените статус курса и посмотрите, какие курсы он открывает.", "Modifica lo stato e vedi quali corsi sblocca.", "Altere o status e veja quais cursos ele libera.", "可更改课程状态并查看它可解锁的课程。", "Modifiez son état et voyez quels cours il débloque."]],
+    ["Sin conexión", ["Offline", "Нет подключения", "Offline", "Sem conexão", "离线", "Hors ligne"]],
+    ["Asistente básico", ["Basic assistant", "Базовый помощник", "Assistente di base", "Assistente básico", "基础助手", "Assistant de base"]],
+    ["Chats anteriores", ["Previous chats", "Предыдущие чаты", "Chat precedenti", "Conversas anteriores", "历史对话", "Conversations précédentes"]],
+    ["Nuevo chat", ["New chat", "Новый чат", "Nuova chat", "Nova conversa", "新对话", "Nouvelle conversation"]],
+    ["Conversación", ["Conversation", "Разговор", "Conversazione", "Conversa", "对话", "Conversation"]],
+    ["¿En qué te ayudo hoy?", ["How can I help today?", "Чем помочь сегодня?", "Come posso aiutarti oggi?", "Como posso ajudar hoje?", "今天需要什么帮助？", "Comment puis-je vous aider aujourd’hui ?"]],
+    ["¿Qué priorizo hoy?", ["What should I prioritize today?", "Что важнее сегодня?", "A cosa dare priorità oggi?", "O que devo priorizar hoje?", "今天应该优先做什么？", "Quelle priorité aujourd’hui ?"]],
+    ["Hueco libre", ["Free slot", "Свободное окно", "Fascia libera", "Horário livre", "空闲时段", "Créneau libre"]],
+    ["Mi semana", ["My week", "Моя неделя", "La mia settimana", "Minha semana", "我的一周", "Ma semaine"]],
+    ["Mi malla", ["My curriculum", "Мой учебный план", "Il mio piano di studi", "Minha grade", "我的培养方案", "Mon programme"]],
+    ["Pregúntale a Lyra…", ["Ask Lyra…", "Спросите Lyra…", "Chiedi a Lyra…", "Pergunte à Lyra…", "问问 Lyra…", "Demandez à Lyra…"]],
+    ["Pregunta para el asistente", ["Question for the assistant", "Вопрос помощнику", "Domanda per l’assistente", "Pergunta para o assistente", "向助手提问", "Question pour l’assistant"]],
+    ["Hablar", ["Speak", "Говорить", "Parla", "Falar", "说话", "Parler"]],
+    ["Enviar", ["Send", "Отправить", "Invia", "Enviar", "发送", "Envoyer"]],
+    ["Anota algo al vuelo. Se guarda solo en este equipo.", ["Jot something down. It’s saved only on this device.", "Запишите что-нибудь. Заметка хранится только на этом устройстве.", "Scrivi al volo. Le note si salvano solo su questo dispositivo.", "Anote algo rapidinho. A nota fica só neste dispositivo.", "随手记点什么。便签仅保存在此设备上。", "Notez une idée au vol. Elle reste sur cet appareil."]],
+    ["Escribe una nota rápida…", ["Write a quick note…", "Напишите заметку…", "Scrivi una nota rapida…", "Escreva uma nota rápida…", "写一条便签…", "Écrivez une note rapide…"]],
+    ["Nueva nota", ["New note", "Новая заметка", "Nuova nota", "Nova nota", "新建便签", "Nouvelle note"]],
+    ["Aún no tienes notas. Escribe la primera arriba y fíjala si quieres tenerla siempre a mano.", ["You don’t have any notes yet. Write one above and pin it to keep it at hand.", "У вас пока нет заметок. Напишите первую и закрепите её при желании.", "Non hai ancora note. Scrivi la prima qui sopra e fissala per averla a portata di mano.", "Você ainda não tem notas. Escreva a primeira acima e fixe-a se quiser tê-la à mão.", "还没有便签。在上方写一条，可将其固定以便随时查看。", "Vous n’avez aucune note. Écrivez-en une ci-dessus et épinglez-la pour la garder à portée de main."]],
+    ["Silencio", ["Mute", "Без звука", "Silenzioso", "Silêncio", "静音", "Muet"]],
+    ["Desactivado", ["Off", "Выключено", "Disattivato", "Desativado", "已关闭", "Désactivé"]],
+    ["Activado", ["On", "Включено", "Attivato", "Ativado", "已开启", "Activé"]],
+    ["Modo oscuro", ["Dark mode", "Тёмный режим", "Modalità scura", "Modo escuro", "深色模式", "Mode sombre"]],
+    ["No molestar", ["Do not disturb", "Не беспокоить", "Non disturbare", "Não perturbe", "勿扰模式", "Ne pas déranger"]],
+    ["Luz", ["Light", "Яркость", "Luce", "Luz", "亮度", "Luminosité"]],
+    ["Volumen", ["Volume", "Громкость", "Volume", "Volume", "音量", "Volume"]],
+    ["Beta: Luz atenúa el notch y Volumen controla el reproductor de Lyra. El control real del equipo llega con Windows.", ["Beta: Light dims the notch and Volume controls the Lyra player. System controls are available on Windows.", "Бета: «Яркость» затемняет панель, «Громкость» управляет плеером Lyra. Системные настройки доступны в Windows.", "Beta: Luce attenua il notch e Volume controlla il lettore Lyra. I controlli di sistema sono disponibili su Windows.", "Beta: Luz escurece o notch e Volume controla o player da Lyra. Os controles do sistema estão disponíveis no Windows.", "测试版：亮度调暗缺口面板，音量控制 Lyra 播放器。系统控制适用于 Windows。", "Bêta : Luminosité atténue le notch et Volume règle le lecteur Lyra. Les commandes système sont disponibles sous Windows."]],
+    ["Activo", ["Active", "Активно", "Attivo", "Ativo", "已启用", "Actif"]],
+    ["Este navegador no admite Bluetooth. Disponible en Windows.", ["This browser does not support Bluetooth. Available on Windows.", "Браузер не поддерживает Bluetooth. Доступно в Windows.", "Il browser non supporta Bluetooth. Disponibile su Windows.", "O navegador não é compatível com Bluetooth. Disponível no Windows.", "此浏览器不支持蓝牙。此功能在 Windows 上可用。", "Ce navigateur ne prend pas en charge le Bluetooth. Disponible sous Windows."]],
+    ["Buscar dispositivos", ["Find devices", "Найти устройства", "Cerca dispositivi", "Buscar dispositivos", "搜索设备", "Rechercher des appareils"]],
+    ["Ajustes de Bluetooth", ["Bluetooth settings", "Настройки Bluetooth", "Impostazioni Bluetooth", "Configurações de Bluetooth", "蓝牙设置", "Paramètres Bluetooth"]],
+    ["DISPOSITIVOS GUARDADOS", ["SAVED DEVICES", "СОХРАНЁННЫЕ УСТРОЙСТВА", "DISPOSITIVI SALVATI", "DISPOSITIVOS SALVOS", "已保存设备", "APPAREILS ENREGISTRÉS"]],
+    ["Sin reproducción", ["Nothing playing", "Нет воспроизведения", "Nessuna riproduzione", "Nada tocando", "未在播放", "Aucune lecture"]],
+    ["Pulsa + para abrir audio", ["Press + to open audio", "Нажмите +, чтобы открыть аудио", "Premi + per aprire un audio", "Pressione + para abrir um áudio", "按 + 打开音频", "Appuyez sur + pour ouvrir un fichier audio"]],
+    ["Anterior", ["Previous", "Назад", "Precedente", "Anterior", "上一个", "Précédent"]],
+    ["Reproducir", ["Play", "Воспроизвести", "Riproduci", "Reproduzir", "播放", "Lire"]],
+    ["Siguiente", ["Next", "Далее", "Successivo", "Próximo", "下一个", "Suivant"]],
+    ["Posición", ["Position", "Позиция", "Posizione", "Posição", "进度", "Position"]],
+    ["Abrir audio", ["Open audio", "Открыть аудио", "Apri audio", "Abrir áudio", "打开音频", "Ouvrir un fichier audio"]],
+    ["Aleatorio", ["Shuffle", "Перемешать", "Casuale", "Aleatório", "随机播放", "Lecture aléatoire"]],
+    ["Repetir", ["Repeat", "Повторить", "Ripeti", "Repetir", "循环播放", "Répéter"]],
+    ["Limpiar todo", ["Clear all", "Очистить всё", "Cancella tutto", "Limpar tudo", "全部清除", "Tout effacer"]],
+    ["Aún no hay nada copiado.", ["Nothing copied yet.", "Пока ничего не скопировано.", "Non hai ancora copiato nulla.", "Ainda não há nada copiado.", "尚未复制任何内容。", "Aucun élément copié pour le moment."]],
+    ["Pega con Ctrl+V aquí o lee el portapapeles con el permiso del navegador.", ["Paste with Ctrl+V here or let the browser read your clipboard.", "Вставьте через Ctrl+V или разрешите браузеру прочитать буфер обмена.", "Incolla con Ctrl+V o consenti al browser di leggere gli appunti.", "Cole com Ctrl+V ou permita ao navegador ler a área de transferência.", "在此按 Ctrl+V 粘贴，或允许浏览器读取剪贴板。", "Collez avec Ctrl+V ou autorisez le navigateur à lire le presse-papiers."]],
+    ["Leer portapapeles", ["Read clipboard", "Прочитать буфер обмена", "Leggi appunti", "Ler área de transferência", "读取剪贴板", "Lire le presse-papiers"]],
+    ["Ciudad", ["City", "Город", "Città", "Cidade", "城市", "Ville"]],
+    ["El pronóstico no está disponible. Vuelve a intentarlo.", ["Forecast unavailable. Try again.", "Прогноз недоступен. Попробуйте ещё раз.", "Previsioni non disponibili. Riprova.", "Previsão indisponível. Tente novamente.", "无法获取天气预报。请重试。", "Prévisions indisponibles. Réessayez."]],
+    ["Actualizar clima", ["Refresh weather", "Обновить прогноз", "Aggiorna meteo", "Atualizar clima", "刷新天气", "Actualiser la météo"]],
+    ["Próximas 24 horas", ["Next 24 hours", "Ближайшие 24 часа", "Prossime 24 ore", "Próximas 24 horas", "未来 24 小时", "Prochaines 24 heures"]],
+    ["Por hora", ["Hourly", "По часам", "Per ora", "Por hora", "逐小时", "Par heure"]],
+    ["7 días", ["7 days", "7 дней", "7 giorni", "7 dias", "7 天", "7 jours"]],
+    ["MEMORIA", ["MEMORY", "ПАМЯТЬ", "MEMORIA", "MEMÓRIA", "内存", "MÉMOIRE"]],
+    ["RED", ["NETWORK", "СЕТЬ", "RETE", "REDE", "网络", "RÉSEAU"]],
+    ["ALMACENAMIENTO", ["STORAGE", "ХРАНИЛИЩЕ", "ARCHIVIAZIONE", "ARMAZENAMENTO", "存储", "STOCKAGE"]],
+    ["BATERÍA", ["BATTERY", "БАТАРЕЯ", "BATTERIA", "BATERIA", "电池", "BATTERIE"]],
+    ["TIEMPO ACTIVO", ["UPTIME", "ВРЕМЯ РАБОТЫ", "TEMPO DI ATTIVITÀ", "TEMPO ATIVO", "运行时间", "TEMPS D’ACTIVITÉ"]],
+    ["Optimizar memoria", ["Optimize memory", "Оптимизировать память", "Ottimizza memoria", "Otimizar memória", "优化内存", "Optimiser la mémoire"]],
+    ["Captura de pantalla", ["Screenshot", "Снимок экрана", "Screenshot", "Captura de tela", "屏幕截图", "Capture d’écran"]],
+    ["Abrir carpeta", ["Open folder", "Открыть папку", "Apri cartella", "Abrir pasta", "打开文件夹", "Ouvrir le dossier"]],
+    ["Pantalla completa", ["Full screen", "Весь экран", "Schermo intero", "Tela inteira", "全屏", "Plein écran"]],
+    ["Área", ["Region", "Область", "Area", "Área", "区域", "Zone"]],
+    ["Elige qué compartir en el diálogo de captura.", ["Choose what to share in the capture dialog.", "Выберите, чем поделиться в окне захвата.", "Scegli cosa condividere nella finestra di cattura.", "Escolha o que compartilhar na janela de captura.", "在捕获对话框中选择要共享的内容。", "Choisissez quoi partager dans la fenêtre de capture."]],
+    ["Grabación de pantalla", ["Screen recording", "Запись экрана", "Registrazione dello schermo", "Gravação de tela", "屏幕录制", "Enregistrement d’écran"]],
+    ["Sonido del sistema", ["System audio", "Системный звук", "Audio di sistema", "Áudio do sistema", "系统声音", "Son du système"]],
+    ["Micrófono", ["Microphone", "Микрофон", "Microfono", "Microfone", "麦克风", "Microphone"]],
+    ["Activar voz", ["Enable voice", "Включить голос", "Attiva voce", "Ativar voz", "启用语音", "Activer la voix"]],
+    ["Abrir", ["Open", "Открыть", "Apri", "Abrir", "打开", "Ouvrir"]],
+    ["Fijar", ["Pin", "Закрепить", "Fissa", "Fixar", "固定", "Épingler"]],
+    ["Copiar", ["Copy", "Копировать", "Copia", "Copiar", "复制", "Copier"]],
+    ["Completar", ["Complete", "Завершить", "Completa", "Concluir", "完成", "Terminer"]],
+    ["Subir", ["Move up", "Переместить выше", "Sposta in alto", "Mover para cima", "上移", "Monter"]],
+    ["Bajar", ["Move down", "Переместить ниже", "Sposta in basso", "Mover para baixo", "下移", "Descendre"]],
+    ["Alternar sonidos Focus", ["Toggle Focus sounds", "Переключить звуки фокуса", "Attiva o disattiva i suoni di Focus", "Ativar ou desativar sons do Foco", "切换专注提示音", "Activer ou désactiver les sons de Focus"]],
+    ["Mostrar u ocultar comentarios de Cat_v2", ["Show or hide Cat_v2 comments", "Показать или скрыть комментарии Cat_v2", "Mostra o nascondi i commenti di Cat_v2", "Mostrar ou ocultar comentários do Cat_v2", "显示或隐藏 Cat_v2 提示", "Afficher ou masquer les commentaires de Cat_v2"]],
+    ["Alternar movimiento reducido", ["Toggle reduced motion", "Переключить уменьшение движения", "Attiva o disattiva il movimento ridotto", "Ativar ou desativar movimento reduzido", "切换减少动态效果", "Activer ou désactiver la réduction des animations"]],
+    ["Estudiar esta tarea", ["Study this task", "Начать работу над задачей", "Studia questa attività", "Estudar esta tarefa", "学习此任务", "Étudier cette tâche"]],
+    ["Abrir tareas pendientes", ["Open pending tasks", "Открыть незавершённые задачи", "Apri le attività in sospeso", "Abrir tarefas pendentes", "打开待办任务", "Ouvrir les tâches en attente"]],
+    ["Abrir siguiente entrega", ["Open next deadline", "Открыть ближайший срок сдачи", "Apri la prossima consegna", "Abrir a próxima entrega", "打开下一个截止日期", "Ouvrir la prochaine échéance"]],
+    ["Abrir horario", ["Open schedule", "Открыть расписание", "Apri l’orario", "Abrir o horário", "打开课表", "Ouvrir l’emploi du temps"]],
+    ["Filtrar tareas", ["Filter tasks", "Фильтровать задачи", "Filtra le attività", "Filtrar tarefas", "筛选任务", "Filtrer les tâches"]],
+    ["Abrir Mod Focus", ["Open Focus mode", "Открыть режим фокуса", "Apri la modalità Focus", "Abrir o Modo Foco", "打开专注模式", "Ouvrir le mode Focus"]],
+    ["Descanso intermedio", ["Mid-session break", "Перерыв в середине занятия", "Pausa intermedia", "Pausa intermediária", "中途休息", "Pause intermédiaire"]],
+    ["Activar o desactivar descanso intermedio", ["Toggle the mid-session break", "Включить или выключить перерыв", "Attiva o disattiva la pausa intermedia", "Ativar ou desativar a pausa intermediária", "切换中途休息", "Activer ou désactiver la pause intermédiaire"]],
+    ["Tarea objetivo de Focus", ["Focus target task", "Задача для сеанса фокуса", "Attività obiettivo di Focus", "Tarefa alvo do Foco", "专注目标任务", "Tâche cible du mode Focus"]],
+    ["Iniciar o pausar Focus", ["Start or pause Focus", "Запустить или приостановить фокус", "Avvia o metti in pausa Focus", "Iniciar ou pausar o Foco", "开始或暂停专注", "Démarrer ou mettre Focus en pause"]],
+    ["Distribución uniforme de estudio y descanso", ["Balanced study and break schedule", "Равномерное распределение учёбы и отдыха", "Distribuzione uniforme di studio e pausa", "Distribuição uniforme de estudo e pausa", "均匀分配学习和休息时段", "Répartition équilibrée de l’étude et des pauses"]],
+    ["Ciclo del plan", ["Curriculum term", "Семестр учебного плана", "Semestre del piano", "Semestre da grade", "培养方案学期", "Semestre du programme"]],
+    ["Consultando tu cuenta de Lyra…", ["Checking your Lyra account…", "Проверяем аккаунт Lyra…", "Verifica dell’account Lyra…", "Consultando sua conta da Lyra…", "正在查询你的 Lyra 账号…", "Consultation de votre compte Lyra…"]],
+    ["El navegador ofrece datos de esta pestaña. Las métricas del equipo se leen en Windows.", ["The browser provides data for this tab. Device metrics are available on Windows.", "Браузер показывает данные этой вкладки. Метрики устройства доступны в Windows.", "Il browser mostra i dati di questa scheda. Le metriche del dispositivo sono disponibili su Windows.", "O navegador mostra dados desta aba. As métricas do dispositivo estão disponíveis no Windows.", "浏览器显示此标签页的数据。设备指标可在 Windows 上查看。", "Le navigateur fournit des données sur cet onglet. Les métriques de l’appareil sont disponibles sous Windows."]],
+    ["de JavaScript", ["of JavaScript", "JavaScript", "di JavaScript", "de JavaScript", "JavaScript 占用", "de JavaScript"]],
+    ["del sitio", ["used by the site", "на сайте", "usati dal sito", "do site", "网站占用", "utilisés par le site"]],
+    ["{n} emparejados", ["{n} paired", "Сопряжено: {n}", "{n} abbinati", "{n} emparelhados", "已配对 {n} 台", "{n} appairés"]],
+    ["{n} emparejado", ["{n} paired", "Сопряжено: {n}", "{n} abbinato", "{n} emparelhado", "已配对 {n} 台", "{n} appairé"]],
+    ["{n} clases hoy", ["{n} classes today", "Занятий сегодня: {n}", "{n} lezioni oggi", "{n} aulas hoje", "今天有 {n} 节课", "{n} cours aujourd’hui"]],
+    ["{n} clase hoy", ["{n} class today", "Занятий сегодня: {n}", "{n} lezione oggi", "{n} aula hoje", "今天有 {n} 节课", "{n} cours aujourd’hui"]],
+    ["{n} cursos", ["{n} courses", "Курсов: {n}", "{n} corsi", "{n} cursos", "{n} 门课程", "{n} cours"]],
+    ["{n} curso", ["{n} course", "Курсов: {n}", "{n} corso", "{n} curso", "{n} 门课程", "{n} cours"]],
+    ["{n}/{m} · Ctrl+Enter para guardar", ["{n}/{m} · Ctrl+Enter to save", "{n}/{m} · Ctrl+Enter для сохранения", "{n}/{m} · Ctrl+Invio per salvare", "{n}/{m} · Ctrl+Enter para salvar", "{n}/{m} · Ctrl+Enter 保存", "{n}/{m} · Ctrl+Entrée pour enregistrer"]],
+    ["Completar:", ["Complete:", "Завершить:", "Completa:", "Concluir:", "完成：", "Terminer:"]],
+    ["{n} minutos", ["{n} minutes", "{n} мин", "{n} minuti", "{n} minutos", "{n} 分钟", "{n} minutes"]],
+    ["{n} pendiente", ["{n} pending", "Ожидает: {n}", "{n} in sospeso", "{n} pendente", "{n} 项待办", "{n} en attente"]],
+    ["{n} pendientes", ["{n} pending", "Ожидают: {n}", "{n} in sospeso", "{n} pendentes", "{n} 项待办", "{n} en attente"]],
+    ["{n} urgente", ["{n} urgent", "Срочных: {n}", "{n} urgente", "{n} urgente", "{n} 项紧急", "{n} urgente"]],
+    ["{n} urgentes", ["{n} urgent", "Срочных: {n}", "{n} urgenti", "{n} urgentes", "{n} 项紧急", "{n} urgentes"]],
+    ["Fase {0} · {1}", ["Phase {0} · {1}", "Этап {0} · {1}", "Fase {0} · {1}", "Fase {0} · {1}", "阶段 {0} · {1}", "Phase {0} · {1}"]],
+    ["{0} · quedan {1}", ["{0} · {1} left", "{0} · осталось {1}", "{0} · rimangono {1}", "{0} · restam {1}", "{0} · 剩余 {1}", "{0} · reste {1}"]],
+    ["Restante ciclo: {0}", ["Cycle remaining: {0}", "До конца цикла: {0}", "Tempo restante del ciclo: {0}", "Restante do ciclo: {0}", "本轮剩余：{0}", "Temps restant du cycle : {0}"]],
+    ["Hueco libre · {0}", ["Free slot · {0}", "Свободное окно · {0}", "Fascia libera · {0}", "Horário livre · {0}", "空闲时段 · {0}", "Créneau libre · {0}"]],
+    ["Ciclo {0}", ["Term {0}", "Семестр {0}", "Semestre {0}", "Semestre {0}", "第 {0} 学期", "Semestre {0}"]],
+    ["Ciclos {0}", ["Terms {0}", "Семестры {0}", "Semestri {0}", "Semestres {0}", "第 {0} 学期", "Semestres {0}"]],
+    ["Plan de ejemplo · {0}", ["Sample curriculum · {0}", "Пример учебного плана · {0}", "Piano di studi di esempio · {0}", "Grade curricular de exemplo · {0}", "示例培养方案 · {0}", "Programme d’exemple · {0}"]],
+    ["Descanso libre (Mitad)", ["Mid-session break", "Перерыв в середине занятия", "Pausa a metà sessione", "Pausa no meio da sessão", "中途休息", "Pause de mi-session"]],
+    ["Bloque único · Estudio continuo", ["Single block · Continuous study", "Один блок · Непрерывная учёба", "Blocco unico · Studio continuo", "Bloco único · Estudo contínuo", "单一时段 · 连续学习", "Bloc unique · Étude continue"]],
+    ["Estudio continuo", ["Continuous study", "Непрерывная учёба", "Studio continuo", "Estudo contínuo", "连续学习", "Étude continue"]]
+  ]);
+  const attributes = ['aria-label', 'placeholder', 'title'];
+  const app = '.lyra-notch, .preview-voice-dock, .notch-restart';
+  const verbatim = 'script, style, [contenteditable], .task-title-text, .nt-note-text, .nt-clip-body, .chat-bubble-user, .chat-bubble-ai, .tl-name, .malla-node, .preview-course, #hoyNextTaskTitle, #hoyNextClassTitle';
+  const source = new WeakMap();
+  let index = 0;
+  let observer;
+
+  const patterns = [
+    [/^Fase (\d+\/\d+) · (.+)$/, 'Fase {0} · {1}', {1: translate}],
+    [/^(.+) · quedan (\d+:\d+)$/, '{0} · quedan {1}', {0: translate}],
+    [/^Restante ciclo: (\d+:\d+)$/, 'Restante ciclo: {0}'],
+    [/^Hueco libre · (\d+ min|\d+ h(?: \d+ min)?)$/, 'Hueco libre · {0}', {0: durationLabel}],
+    [/^Ciclo (\d+)$/, 'Ciclo {0}'],
+    [/^Ciclos (\d+(?: y \d+)+)$/, 'Ciclos {0}', {0: values =>
+      new Intl.ListFormat(languages[index][0]).format(values.split(' y '))}],
+    [/^Plan de ejemplo · (.+)$/, 'Plan de ejemplo · {0}']
+  ];
+
+  function durationLabel(value) {
+    const [, hours = '', minutes = ''] = /^(?:(\d+) h)?(?: ?(\d+) min)?$/.exec(value);
+    const units = { 'ru-RU': [' ч', ' мин'], 'zh-Hans': [' 小时', ' 分钟'] };
+    const [hour, minute] = units[languages[index][0]] || [' h', ' min'];
+    return [hours && hours + hour, minutes && minutes + minute].filter(Boolean).join(' ');
+  }
+
+  function originalText(element) {
+    const value = element?.textContent ?? '';
+    const record = element?.firstChild && source.get(element.firstChild)?.get('text');
+    return record?.rendered === value ? record.original : value;
+  }
+
+  function translate(text) {
+    if (!index || !text) return text;
+    const bits = /^(\s*)(.*?)(\s*)$/s.exec(text);
+    const [, before, key, after] = bits;
+    const direct = strings.get(key)?.[index - 1];
+    if (direct) return before + direct + after;
+    const counts = /^(\d+ pendientes?) · (\d+ urgentes?)$/.exec(key);
+    if (counts) return before + translate(counts[1]) + ' · ' + translate(counts[2]) + after;
+    for (const [pattern, template, format = {}] of patterns) {
+      const match = pattern.exec(key);
+      if (!match) continue;
+      const localized = strings.get(template)[index - 1];
+      return before + localized.replace(/\{(\d+)\}/g, (_, slot) => {
+        const value = match[Number(slot) + 1];
+        return format[slot] ? format[slot](value) : value;
+      }) + after;
+    }
+    const leadingCount = /^(\d+)(?:\/(\d+))?( .+)$/.exec(key);
+    if (leadingCount) {
+      const [, count, maximum, suffix] = leadingCount;
+      const message = strings.get((maximum ? '{n}/{m}' : '{n}') + suffix)?.[index - 1];
+      if (message) return before + message.replace('{n}', count).replace('{m}', maximum ?? '') + after;
+    }
+    const suffix = /^(.+?)([：:])$/.exec(key);
+    const label = suffix && strings.get(suffix[1])?.[index - 1];
+    if (label) return before + label + (index === 5 ? '：' : ':') + after;
+    const action = /^(Subir|Bajar|Mostrar|Completar:|Abrir) (.+)$/.exec(key);
+    if (action) {
+      const [, verb, object] = action;
+      return before + translate(verb) + ' ' + (verb === 'Completar:' ? object : translate(object)) + after;
+    }
+    return text;
+  }
+
+  function update(node, slot, current, write) {
+    if (current == null) return;
+    let slots = source.get(node);
+    const previous = slots?.get(slot);
+    const original = previous?.rendered === current ? previous.original : current;
+    const rendered = translate(original);
+    if (rendered === original && !previous) return;
+    if (!slots) source.set(node, slots = new Map());
+    slots.set(slot, { original, rendered });
+    if (rendered !== current) write(rendered);
+  }
+
+  function textNode(node) {
+    const element = node.parentElement;
+    if (!element || element.closest(verbatim) || element.closest('svg')) return;
+    update(node, 'text', node.data, value => {
+      if (element.tagName === 'OPTION' && !element.hasAttribute('value')) element.value = element.value;
+      node.data = value;
+    });
+  }
+
+  function labelNode(node) {
+    if (node.closest(verbatim) || node.closest('svg')) return;
+    for (const name of attributes) update(node, name, node.getAttribute(name), value => node.setAttribute(name, value));
+  }
+
+  function subtree(element) {
+    if (element.closest(verbatim) || element.closest('svg')) return;
+    labelNode(element);
+    const iterator = document.createTreeWalker(element, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node =>
+      node.nodeType === Node.ELEMENT_NODE && (node.matches(verbatim) || node.matches('svg'))
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+    for (let node = iterator.nextNode(); node; node = iterator.nextNode()) {
+      if (node.nodeType === Node.TEXT_NODE) textNode(node);
+      else labelNode(node);
+    }
+  }
+
+  function set(locale) {
+    const next = languages.findIndex(([key]) => key === locale);
+    index = Math.max(0, next);
+    document.documentElement.lang = languages[index][0];
+    if (!observer) {
+      observer = new MutationObserver(records => {
+        if (!index) return;
+        for (const record of records) {
+          const target = record.target;
+          if (record.type === 'childList') {
+            for (const node of record.addedNodes) {
+              if (node.nodeType === Node.ELEMENT_NODE && node.closest(app)) subtree(node);
+              else if (node.nodeType === Node.TEXT_NODE && node.parentElement?.closest(app)) textNode(node);
+            }
+          } else if (record.type === 'attributes' && target.closest(app)) {
+            labelNode(target);
+          } else if (record.type === 'characterData' && target.parentElement?.closest(app)) {
+            textNode(target);
+          }
+        }
+      });
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attributes });
+    }
+    document.querySelectorAll(app).forEach(subtree);
+  }
+
+  return { languages, set, translate, originalText, locale: () => languages[index][0] };
+})();
+  </script>
+  <!-- LYRA_DEMO_RUNTIME -->
+<script>
+(() => {
+  const W = [
+    ['pending', 'cardHoyPending', 'Tareas pendientes', 1],
+    ['task', 'cardHoyNextTask', 'Siguiente entrega', 1],
+    ['class', 'cardHoyNextClass', 'Siguiente clase', 1],
+    ['focus', 'cardHoyFocus', 'Focus de hoy', 1],
+    ['gaps', 'hoyTimelineStrip', 'Tiempo libre', 1]
+  ];
+  const KEY = 'lyraHoyWidgets';
+  let cfg;
+  try { cfg = JSON.parse(lyraDemoStorage.getItem(KEY) || 'null'); } catch (e) { cfg = null; }
+  if (!cfg || !Array.isArray(cfg.order)) cfg = { order: ['class', 'pending', 'task', 'focus', 'gaps'], hidden: [] };
+  cfg.order = [...new Set(cfg.order)].filter(id => W.some(w => w[0] === id));
+  if (!Array.isArray(cfg.hidden)) cfg.hidden = [];
+  W.forEach(w => { if (!cfg.order.includes(w[0])) cfg.order.push(w[0]); });
+  const save = () => { try { lyraDemoStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+  const meta = id => W.find(w => w[0] === id);
+  function apply() {
+    const g = document.querySelector('.hoy-grid');
+    const before = new Map([...g.children].filter(e=>e.offsetWidth).map(e=>[e,e.getBoundingClientRect()]));
+    let empty = document.getElementById('hoyEmpty');
+    if (!empty) {
+      empty = document.createElement('p');
+      empty.id = 'hoyEmpty';
+      empty.textContent = 'Has ocultado todas las tarjetas.';
+      const restore = document.createElement('button');
+      restore.type = 'button'; restore.className = 'btn-secondary'; restore.textContent = 'Mostrar tarjetas';
+      restore.addEventListener('click', () => { cfg.hidden=[]; save(); apply(); build(); });
+      empty.append(restore); g.after(empty);
+    }
+    empty.hidden = W.some(w=>!cfg.hidden.includes(w[0]));
+    if (g) g.style.setProperty('--hoy-cols', Math.max(1, cfg.order.filter(id => meta(id)[3] && id !== 'gaps' && !cfg.hidden.includes(id)).length));
+    cfg.order.forEach((id, i) => {
+      const m = meta(id); if (!m) return;
+      const el = document.getElementById(m[1]); if (!el) return;
+      el.style.order = i;
+      el.style.display = cfg.hidden.includes(id) ? 'none' : '';
+    });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('reduced-motion')) {
+      requestAnimationFrame(() => before.forEach((old, card) => {
+        if (!card.offsetWidth) return;
+        const now = card.getBoundingClientRect(), x = old.x - now.x, y = old.y - now.y;
+        if (Math.abs(x)+Math.abs(y)>1) card.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate(0,0)'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+      }));
+    }
+  }
+  function build() {
+    const box = document.getElementById('hoyWidgetsList'); if (!box) return;
+    box.replaceChildren();
+    const cards = cfg.order.filter(id => meta(id)[3]);
+    cfg.order.forEach(id => {
+      const m = meta(id), off = cfg.hidden.includes(id);
+      const row = document.createElement('div'); row.className = 'hw-row' + (off ? ' off' : '');
+      const name = document.createElement('span'); name.className = 'hw-name'; name.textContent = m[2];
+      row.appendChild(name);
+      if (m[3]) {
+        const idx = cards.indexOf(id);
+        [['↑', -1], ['↓', 1]].forEach(([t, d]) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'hw-move'; b.append(lyraGlyph(d < 0 ? 'up' : 'down'));
+          b.setAttribute('aria-label', (d < 0 ? 'Subir ' : 'Bajar ') + m[2]);
+          b.disabled = idx + d < 0 || idx + d >= cards.length;
+          b.onclick = () => {
+            const other = cards[idx + d], a = cfg.order.indexOf(id), c = cfg.order.indexOf(other);
+            [cfg.order[a], cfg.order[c]] = [cfg.order[c], cfg.order[a]];
+            save(); apply(); build();
+          };
+          row.appendChild(b);
+        });
+      }
+      const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'switch-pill' + (off ? '' : ' on');
+      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!off)); sw.setAttribute('aria-label', m[2]);
+      sw.innerHTML = '<span class="switch-knob"></span>';
+      sw.onclick = () => {
+        cfg.hidden = off ? cfg.hidden.filter(x => x !== id) : cfg.hidden.concat(id);
+        save(); apply(); build();
+      };
+      row.appendChild(sw);
+      box.appendChild(row);
+    });
+  }
+  const chip = document.getElementById('hoyDailyFocusChip');
+  function syncFocus() {
+    const m = chip && /(\d+)\s*\/\s*(\d+)/.exec(chip.textContent); if (!m) return;
+    const done = +m[1], goal = +m[2] || 1;
+    document.getElementById('hoyFocusNumber').textContent = done + 'm';
+    document.getElementById('hoyFocusBar').style.width = Math.min(100, done / goal * 100) + '%';
+    document.getElementById('hoyFocusNote').textContent = 'Meta ' + goal + ' min';
+  }
+  if (chip) new MutationObserver(syncFocus).observe(chip, { childList: true, characterData: true, subtree: true });
+  apply(); build(); syncFocus();
+})();
+</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const toggles = [['ntMoreBtn', 'ntMenu'], ['ntAddOptsBtn', 'ntAddOpts']];
+  toggles.forEach(([b, m]) => $(b)?.addEventListener('click', () => {
+    const open = $(m).classList.toggle('open'); $(b).setAttribute('aria-expanded', String(open));
+  }));
+  const disp = $('pomodoroDisplay'), arc = $('ntRingArc'); if (!disp || !arc) return;
+  const C = 2 * Math.PI * 26; let max = 1, last = '';
+  const firstOpen = () => document.querySelector('#taskList .task-item-row:not(.is-done) [data-action="toggle-task"]');
+  function sync() {
+    const m = /(\d+):(\d+)/.exec(disp.textContent), s = m ? +m[1] * 60 + +m[2] : 0;
+    const lab = ($('focusActivePhaseLabel') || {}).textContent || '';
+    if (lab !== last || s > max) { max = Math.max(s, 1); last = lab; }
+    arc.style.strokeDashoffset = String(C * (s / max));
+    $('ntRingNum').textContent = Math.ceil(s / 60);
+    const sel = $('focusTargetTaskSelect');
+    const t = sel && sel.value ? sel.options[sel.selectedIndex].text : (firstOpen()?.querySelector('.task-title-text')?.textContent || window.lyraDemoFocusCourse || 'Estudio libre');
+    $('ntFocusTitle').textContent = t;
+    const phase = LyraLanguage.originalText($('focusActivePhaseLabel')).replace(/^(?:Fase \d\/\d|Bloque único) · /, '');
+    $('ntFocusSub').textContent = phase ? `${phase} · quedan ${disp.textContent}` : disp.textContent;
+    $('ntFocusToggle').textContent = $('pomodoroToggleBtn').textContent;
+  }
+  [disp, $('focusActivePhaseLabel'), $('pomodoroToggleBtn'), $('taskList'), $('focusTargetTaskSelect')].forEach(e => e && new MutationObserver(sync).observe(e, { childList: true, characterData: true, subtree: true, attributes: true }));
+  $('ntFocusToggle').onclick = () => $('pomodoroToggleBtn').click();
+  $('ntFocusDone').onclick = () => {
+    const id = $('focusTargetTaskSelect')?.value;
+    (id && document.querySelector(`#taskList [data-action="toggle-task"][data-task-id="${id}"]`) || firstOpen())?.click();
+  };
+  sync();
+})();
+</script>
+
+<!-- LYRA_DEMO_TOOLS -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const d = $('pomodoroDisplay'), arc = $('fxArc'), sec = $('tab-focus'), pill = $('focusActivePhasePill');
+  if (!d || !arc || !sec || !pill) return;
+  const C = 2 * Math.PI * 45; arc.style.strokeDasharray = String(C);
+  let max = 1, last = '';
+  function sync() {
+    const m = /(\d+):(\d+)/.exec(d.textContent), s = m ? +m[1] * 60 + +m[2] : 0;
+    const lab = ($('focusActivePhaseLabel') || {}).textContent || '';
+    if (lab !== last || s > max) { max = Math.max(s, 1); last = lab; }
+    arc.style.strokeDashoffset = String(C * (1 - s / max));
+    const brk = pill.classList.contains('coffee'), run = appState.pomodoroRunning;
+    sec.dataset.fx = brk ? 'break' : 'study';
+    sec.querySelector('.focus-stage-card').classList.toggle('run', run);
+    $('fxSub').textContent = brk ? 'descanso' : run ? 'en foco' : 'en pausa';
+  }
+  [d, pill, $('focusActivePhaseLabel'), $('pomodoroToggleBtn')].forEach(e => e && new MutationObserver(sync).observe(e, { childList: true, characterData: true, subtree: true, attributes: true }));
+  const dial = $('fxDial');
+  dial.addEventListener('click', () => $('pomodoroToggleBtn').click());
+  dial.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pomodoroToggleBtn').click(); } });
+  sync();
+})();
+</script>
+<script>
+(() => {
+  const bar = document.getElementById('hoyFocusBar'), ring = document.querySelector('#cardHoyFocus .hx-ring');
+  if (!bar || !ring) return;
+  const sync = () => ring.style.setProperty('--p', String(Math.max(0, Math.min(100, parseFloat(bar.style.width) || 0))));
+  new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['style'] });
+  sync();
+})();
+</script>
+<script>
+/* Inicio: empaquetado sin huecos. Cada fila suma 6 columnas.
+   Siguiente clase va a todo el ancho; las demás tarjetas se reparten de 3 en 3.
+   Si sobra una sola tarjeta junto a Siguiente clase, comparten fila (4 + 2). */
+(() => {
+  const grid = document.querySelector('#tab-hoy .hoy-grid');
+  if (!grid) return;
+  const ids = ['cardHoyPending', 'cardHoyNextTask', 'cardHoyFocus', 'cardHoyNextClass', 'hoyTimelineStrip'];
+  const els = ids.map(id => document.getElementById(id)).filter(Boolean);
+  const rows = n => !n ? [] : n % 3 === 0 ? Array(n / 3).fill(3) : n % 3 === 2 ? [...Array(Math.floor(n / 3)).fill(3), 2]
+    : n === 1 ? [1] : [...Array(Math.floor(n / 3) - 1).fill(3), 2, 2];
+  const spanOf = k => 6 / k;
+  let last = '';
+  function pack() {
+    const seq = els.filter(e => e.style.display !== 'none')
+      .sort((a, b) => (parseInt(a.style.order, 10) || 0) - (parseInt(b.style.order, 10) || 0));
+    const sig = seq.map(e => e.id).join();
+    if (sig === last) return;
+    last = sig;
+    // On narrow screens, pair adjacent small cards and let the odd card fill its row.
+    let row = [];
+    const finishRow = () => {
+      row.forEach(card => card.style.setProperty('--mobile-span', String(6 / row.length)));
+      row = [];
+    };
+    for (const card of seq) {
+      if (card.id === 'cardHoyNextClass') {
+        finishRow(); card.style.setProperty('--mobile-span', '6');
+      } else {
+        row.push(card);
+        if (row.length === 2) finishRow();
+      }
+    }
+    finishRow();
+    const set = (e, n) => e.style.setProperty('--hx-span', String(n));
+    const wide = e => e.id === 'cardHoyNextClass' || e.id === 'hoyTimelineStrip';
+    const segs = []; let cur = [];
+    seq.forEach(e => { if (wide(e)) { segs.push({ tiles: cur, before: null, after: e }); cur = []; } else cur.push(e); });
+    segs.push({ tiles: cur, before: null, after: null });
+    // el "antes" de cada segmento es el elemento ancho que lo precede
+    const wides = seq.filter(wide);
+    segs.forEach((g, i) => { g.before = wides[i - 1] || null; });
+    const shared = new Set();
+    seq.filter(wide).forEach(w => set(w, 6));
+    segs.forEach(g => {
+      let t = g.tiles.slice(), join = null;
+      if (t.length % 3 === 1 && t.length > 0) {
+        const c = [g.after, g.before].find(w => w && w.id === 'cardHoyNextClass' && !shared.has(w));
+        if (c) { shared.add(c); join = { c, tile: c === g.after ? t.pop() : t.shift() }; }
+      }
+      if (join) { set(join.c, 4); set(join.tile, 2); }
+      let i = 0;
+      rows(t.length).forEach(k => { for (let j = 0; j < k; j++) set(t[i++], spanOf(k)); });
+    });
+  }
+  new MutationObserver(pack).observe(grid, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  pack();
+  setTimeout(pack, 0);
+})();
+</script>
+<script>
+(() => {
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{const h=t/3600|0,m=(t%3600)/60|0,s=t%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(s)};
+const PL=(r0,rows)=>{const a=Array(16).fill('................');rows.forEach((s,i)=>{a[r0+i]=s});return a};
+const PXB=PL(11,['...oooo##oooo...','...osso##osso...','...oooo##oooo...']);
+const PX={
+cat:{
+ hd:PL(1,['..#..........#..','..##........##..','..#s#......#s#..','..############..','..############..','..############..','..############..','..#####nn#####..','...##########...']),
+ bd:PL(10,['...##########...','..####ssss####..','..####ssss####..','..####ssss####..','..####....####..','..####....####..']),
+ ta:PL(9,['..............##','..............#.','..............#.','..............#.','..............#.']),
+ tb:PL(10,['..............#.','..............#.','..............#.','..............##']),
+ eo:PL(6,['....oo....oo....','....oo....oo....']),
+ ec:PL(7,['....oo....oo....']),
+ eh:PL(6,['....o......o....','...o.o....o.o...']),
+ ed:PL(7,['....oo....oo....','....oo....oo....'])},
+rabbit:{
+ hd:PL(0,['....##....##....','...#ss#..#ss#...','...#ss#..#ss#...','...#ss#..#ss#...','...#ss#..#ss#...','...####..####...','..############..','..############..','..############..','..#####nn#####..','...##########...']),
+ bd:PL(11,['..############..','..####ssss####..','..####ssss####..','..####....####..','..####....####..']),
+ ta:PL(13,['..............ss','..............ss']),
+ tb:PL(12,['..............ss','..............ss']),
+ eo:PL(7,['....oo....oo....','....oo....oo....']),
+ ec:PL(8,['....oo....oo....']),
+ eh:PL(7,['....o......o....','...o.o....o.o...']),
+ ed:PL(8,['....oo....oo....','....oo....oo....'])},
+owl:{
+ hd:PL(1,['..#..........#..','..##........##..','..############..','.##ooo####ooo##.','.#ooooo##ooooo#.','.#ooooo##ooooo#.','.#ooooo##ooooo#.','.##ooo#nn#ooo##.','.##############.']),
+ bd:PL(10,['..##ssssssss##..','..##s#ss#sss##..','..##ssssssss##..','..##ss#ss#ss##..','...##########...','....nn....nn....']),
+ ta:PL(11,['.#............#.','.#............#.']),
+ tb:PL(10,['.#............#.','.#............#.']),
+ eo:PL(6,['....##....##....','....##....##....']),
+ ec:PL(4,['...###....###...','..#####..#####..','..#####..#####..','..#####..#####..']),
+ eh:PL(4,['...###....###...','..#####..#####..','..##o##..##o##..','..#o#o#..#o#o#..','...###....###...']),
+ ed:PL(7,['....##....##....','....##....##....'])}};
+const PC={};
+function spr(rows,dot){
+  const m={},R=.46;
+  rows.forEach((r,y)=>{let x=0;while(x<r.length){const c=r[x];if(c==='.'){x++;continue}
+    if(dot){(m[c]||(m[c]=[])).push(`M${x+.5-R} ${y+.5}a${R} ${R} 0 1 0 ${2*R} 0a${R} ${R} 0 1 0 ${-2*R} 0`);x++;continue}
+    let e=x;while(r[e+1]===c)e++;(m[c]||(m[c]=[])).push(`M${x} ${y}h${e-x+1}v1h${-(e-x+1)}z`);x=e+1}});
+  return Object.keys(m).map(c=>`<path class="c${c==='#'?'p':c}" d="${m[c].join('')}"/>`).join('')}
+function webPet(k,st,dot){
+  const key=k+st+(dot?1:0);if(PC[key])return PC[key];
+  const P=PX[k],L=a=>spr(a,dot);
+  return PC[key]=`<svg class="pet ${k} ${st}${dot?' dot':''}" viewBox="0 0 20 17" aria-hidden="true"><path class="sh" d="M5 16h10v1H5z"/><g transform="translate(2 0)"><g class="all"><g class="tl ta">${L(P.ta)}</g><g class="tl tb">${L(P.tb)}</g><g class="bd">${L(P.bd)}</g><g class="hd">${L(P.hd)}<g class="ey eo">${L(P.eo)}</g><g class="ey ec">${L(P.ec)}</g><g class="ey eh">${L(P.eh)}</g><g class="ey ed">${L(P.ed)}</g></g><g class="bk">${L(PXB)}</g></g></g><g class="zz"><path class="z1" d="M16 5h4v1h-4zM18 6h1v1h-1zM17 7h1v1h-1zM16 8h4v1h-4z"/><path class="z2" d="M16 0h4v1h-4zM18 1h1v1h-1zM17 2h1v1h-1zM16 3h4v1h-4z"/></g></svg>`}
+
+const FLAG='<svg viewBox="0 0 8 10" aria-hidden="true"><path d="M1 0h1v10H1zM2 1h5v1H2zM2 2h5v3H2z"/></svg>';
+function webClockHTML(o){
+  const s=o.style,t=o.total,L=o.L,H=t>=3600,f=o.f!=null?o.f:(t?1-L/t:0),sub=esc(o.course||'Enfoque'),lg=H?' long':'';
+  const P = o.pet === 'none' ? '' : webPet(o.pet, o.ps);
+  const timer = `<button type="button" class="fx-clock-toggle" aria-label="Iniciar o pausar Focus"><span class="k-time" id="kt" role="timer" aria-live="off" aria-label="Tiempo restante">${fmt(L,H)}</span></button>`;
+  if(s==='ring'||s==='arc'){
+    let g;
+    if(s==='ring'){const n=Math.round(f*60);let l='';for(let i=0;i<60;i++){const M=i%5===0;l+=`<line class="${i<n?'e':''}${i===Math.min(n,59)?' cu':''}" x1="100" y1="${M?5:7}" x2="100" y2="${M?21:16}" transform="rotate(${i*6} 100 100)"/>`}g=`<circle class="dsk" cx="100" cy="100" r="74"/>${l}`}
+    else g=`<circle class="dsk" cx="100" cy="100" r="72"/><circle class="dts" cx="100" cy="100" r="96"/><circle class="tr" cx="100" cy="100" r="86"/><circle class="pg" id="karc" cx="100" cy="100" r="86" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="${100*(1-f)}" transform="rotate(-90 100 100)"/><g class="kn" id="kkn" style="transform:rotate(${f*360}deg)"><circle cx="100" cy="14" r="9.5"/><circle class="kh" cx="100" cy="14" r="3.6"/></g>`;
+    return `<div class="kc ${s==="arc"?"kca":s}${lg}"><svg class="rg" viewBox="0 0 200 200" aria-hidden="true">${g}</svg><div class="kc-in">${P}${timer}<div class="kc-sub">${sub}</div></div></div>`}
+  if(s==='dots'){const n=Math.floor(f*96);const d=Array.from({length:96},(_,i)=>`<i class="${i<n?'x':i===n?'cu':''}"></i>`).join('');
+    return `<div class="kdw${lg}"><div class="kdp">${P}</div>${timer}<div class="dgp"><div class="dg" id="kdg">${d}</div></div><div class="kc-sub">${sub}</div></div>`}
+  if(s==='digital')return `<div class="km${lg}" id="kmm" style="--f:${f}">${timer}<div class="kmt"><i class="kmf"></i><b class="kmg" aria-hidden="true">${FLAG}</b><div class="kmp">${P}</div></div><div class="kc-sub">${sub}</div></div>`;
+
+}
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const host = $('fxStyleHost'), disp = $('pomodoroDisplay'), sec = $('tab-focus'), pill = $('focusActivePhasePill');
+  if (!host || !disp || !sec || !pill) return;
+  const classicCompanion = $('fxClassicCompanion');
+  let max = 1, lastLab = '', key = '';
+  function paint(f, s) {
+    host.querySelectorAll('.k-time').forEach(e => { e.textContent = fmt(s); });
+    const n = Math.round(f * 60), d = Math.floor(f * 96);
+    host.querySelectorAll('.kc.ring line').forEach((e, i) => { e.classList.toggle('e', i < n); e.classList.toggle('cu', i === Math.min(n,59)); });
+    const arc = host.querySelector('#karc'); if (arc) arc.style.strokeDashoffset = String(100 * (1 - f));
+    const kn = host.querySelector('#kkn'); if (kn) kn.style.transform = `rotate(${f * 360}deg)`;
+    host.querySelectorAll('#kdg i').forEach((e, i) => { e.classList.toggle('x', i < d); e.classList.toggle('cu', i === d); });
+    host.querySelector('#kmm')?.style.setProperty('--f', String(f));
+  }
+  const NAMES = { classic: 'Clásico', ring: 'Anillo', arc: 'Arco', dots: 'Puntos', digital: 'Digital' }, ORDER = Object.keys(NAMES);
+  $('fxStyleCycle').addEventListener('click', e => {
+    e.stopPropagation();
+    const next = ORDER[(ORDER.indexOf(root.dataset.focusStyle || 'ring') + 1) % ORDER.length];
+    const pick = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => o.value === 'dots') && [...x.options].some(o => o.value === 'classic'));
+    if (pick) { pick.value = next; pick.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { root.dataset.focusStyle = next; window.dispatchEvent(new Event('lyra-focus-style')); }
+  });
+  function sync() {
+    const style = root.dataset.focusStyle || 'ring', pet = root.dataset.focusPet || 'cat';
+    classicCompanion.hidden = style !== 'classic' || pet === 'none';
+    sec.dataset.fxs = style; const picker = $('fxStyleCycle');
+    if (picker.dataset.style !== style) {
+      picker.dataset.style = style; picker.replaceChildren(lyraGlyph('style'));
+      picker.title = 'Cambiar estilo del reloj · ' + (NAMES[style] || 'Anillo');
+      picker.setAttribute('aria-label',picker.title);
+    } host.dataset.pet = pet; host.hidden = style === 'classic';
+    const m = /(\d+):(\d+)/.exec(disp.textContent), s = m ? +m[1] * 60 + +m[2] : 0;
+    const lab = ($('focusActivePhaseLabel') || {}).textContent || '';
+    if (lab !== lastLab || s > max) { max = Math.max(s, 1); lastLab = lab; }
+    const brk = pill.classList.contains('coffee'), run = appState.pomodoroRunning;
+    const ps = brk ? 'walk' : run ? 'study' : s >= max ? 'idle' : 'sleep';
+    const sel = $('focusTargetTaskSelect'), sub = brk ? 'Descanso' : (sel && sel.value ? sel.options[sel.selectedIndex].text : (window.lyraDemoFocusCourse || 'Enfoque'));
+    const k = [style, pet, pet === 'none' ? '' : ps, max >= 3600].join();
+    const f = 1 - s / max;
+    if (style === 'classic') {
+      if (key !== k) {
+        key = k;
+        classicCompanion.innerHTML = pet === 'none' ? '' : webPet(pet, ps);
+      }
+      return;
+    }
+    if (k !== key) {
+      const restoreTimerFocus = document.activeElement?.classList.contains('fx-clock-toggle');
+      key = k;
+      host.innerHTML = webClockHTML({ style, total: max, L: s, f, pet, ps, course: sub });
+      if (restoreTimerFocus) host.querySelector('.fx-clock-toggle')?.focus({ preventScroll: true });
+    } else {
+      paint(f, s);
+      host.querySelectorAll('.kc-sub').forEach(e => { e.textContent = sub; });
+    }
+  }
+  [disp, pill, $('focusActivePhaseLabel'), $('pomodoroToggleBtn'), $('focusTargetTaskSelect')].forEach(e => e && new MutationObserver(sync).observe(e, { childList: true, characterData: true, subtree: true, attributes: true }));
+  window.addEventListener('lyra-focus-style', sync);
+  host.addEventListener('click', () => $('pomodoroToggleBtn').click());
+  sync(); setTimeout(sync, 0);
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  [['studyPresetsRow', 'customStudyMinutesInput', 5], ['breakPresetsRow', 'customBreakMinutesInput', 1]].forEach(([rid, iid, step]) => {
+    const row = $(rid), input = $(iid); if (!row || !input) return;
+    const min = +input.min, max = +input.max, box = input.closest('.fcfg-custom');
+    const presets = [...row.querySelectorAll('.focus-preset-chip')].map(c => +(c.dataset.studyMin || c.dataset.breakMin));
+    let t = 0;
+    const mark = () => row.classList.toggle('is-custom', !input.disabled && !row.querySelector('.focus-preset-chip.active'));
+    const watch = new MutationObserver(mark);
+    watch.observe(row, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled'] });
+    watch.observe(input, { attributes: true, attributeFilter: ['disabled'] });
+    const commit = () => {
+      clearTimeout(t);
+      const v = Math.round(+input.value);
+      if (Number.isFinite(v) && v >= min && v <= max) { input.value = String(v); input.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    input.addEventListener('input', () => {
+      clearTimeout(t); t = setTimeout(commit, 600);
+      row.classList.toggle('is-custom', !presets.includes(+input.value));
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); input.blur(); } });
+    input.addEventListener('focus', () => input.select());
+    box.querySelectorAll('.fcfg-step').forEach(b => b.addEventListener('click', () => {
+      if (input.disabled) return;
+      input.value = String(Math.max(min, Math.min(max, (Math.round(+input.value) || min) + (+b.dataset.dir) * step)));
+      commit();
+    }));
+    mark();
+  });
+})();
+</script>
+  <!-- LYRA_DEMO_BRIDGE -->
+</body>
+</html>

@@ -1,0 +1,314 @@
+:host {
+  display: block;
+  min-width: 0;
+  color-scheme: dark;
+  --desk-accent: #ef8cf0;
+  --desk-accent-ink: #25152a;
+  --desk-glass: rgb(24 18 35 / .94);
+  --desk-panel: #1e182a;
+  --desk-ink: #f7f1fb;
+  --desk-secondary: #d3c4dd;
+  --desk-outline: rgb(235 215 253 / .27);
+  --desk-feedback: rgb(238 215 254 / .15);
+}
+
+:host([data-demo-theme="light"]) {
+  color-scheme: light;
+  --desk-glass: rgb(251 244 255 / .94);
+  --desk-panel: #fcf5ff;
+  --desk-ink: #21172a;
+  --desk-secondary: #594968;
+  --desk-outline: rgb(72 47 90 / .28);
+  --desk-feedback: rgb(121 66 151 / .13);
+}
+
+:host([data-demo-accent="menta"]) { --desk-accent: #9eeace; }
+:host([data-demo-accent="lavanda"]) { --desk-accent: #c5b5ff; }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+.desktop-stage {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  min-width: 0;
+  height: var(--desktop-demo-height, clamp(28.5rem, 49vw, 32rem));
+  overflow: hidden;
+  border: 1px solid var(--desk-outline);
+  border-radius: var(--desktop-demo-radius, 1.3rem);
+  color: var(--desk-ink);
+  background: #302141;
+  font-size: .875rem;
+  line-height: 1.43;
+  --taskbar-height: 3.5rem;
+}
+
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+}
+
+.desktop-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(30 18 46 / .42), rgb(28 13 40 / .1) 48%, rgb(33 14 44 / .55));
+}
+
+:host([data-demo-theme="light"]) .desktop-stage::before {
+  background: linear-gradient(180deg, rgb(255 224 254 / .12), rgb(134 81 152 / .08) 48%, rgb(34 20 43 / .35));
+}
+
+::slotted([slot="notch"]) {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+svg { width: 1.2rem; height: 1.2rem; flex: none; }
+
+button, select { color: inherit; font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 2px;
+}
+
+.desktop-shortcuts {
+  position: absolute;
+  top: 3.7rem;
+  left: .8rem;
+  display: grid;
+  gap: .4rem;
+}
+
+.shortcut, .start-app {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .25rem;
+  min-width: 4.25rem;
+  min-height: 3.8rem;
+  padding: .32rem .2rem;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+  background: transparent;
+  font-size: .75rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.shortcut {
+  color: #fff4ff;
+  text-shadow: 0 1px 4px #211226, 0 1px 8px #211226, 0 0 2px #211226;
+}
+
+.shortcut:hover { background: rgb(30 16 44 / .46); border-color: rgb(255 241 255 / .4); }
+
+.app-icon {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: .65rem;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .24), 0 3px 10px rgb(19 11 26 / .26);
+  background: var(--app-color);
+  color: #281e36;
+  text-shadow: none;
+}
+
+[data-color="lilac"] { --app-color: #d7c5ff; }
+[data-color="peach"] { --app-color: #ffcdab; }
+[data-color="mint"] { --app-color: #a9ead2; }
+[data-color="pink"] { --app-color: #f7bde7; }
+
+.taskbar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: var(--taskbar-height);
+  padding-inline: .5rem;
+  border-top: 1px solid var(--desk-outline);
+  background: var(--desk-glass);
+  backdrop-filter: blur(12px);
+}
+
+.taskbar-apps { grid-column: 2; display: flex; gap: .15rem; }
+.taskbar button, .window-actions button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  transition: background-color var(--motion-feedback, 140ms) ease;
+}
+
+.taskbar button:hover, .window-actions button:hover, .start-app:hover, .tray-panel button:hover {
+  background: var(--desk-feedback);
+}
+
+.start-toggle, .task-app { width: 2.65rem; height: 2.65rem; position: relative; }
+.start-toggle svg { width: 1.19rem; height: 1.19rem; fill: var(--desk-accent); stroke: var(--desk-accent); }
+.task-app .app-icon { width: 1.75rem; height: 1.75rem; border-radius: .47rem; box-shadow: none; }
+.task-app .app-icon svg { width: 1rem; height: 1rem; }
+.task-app[data-running]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - .125rem);
+  width: .25rem;
+  height: .16rem;
+  border-radius: 1rem;
+  background: var(--desk-secondary);
+}
+
+.task-app[aria-pressed="true"]::after { left: calc(50% - .4rem); width: .8rem; background: var(--desk-accent); }
+.taskbar .task-clock { justify-self: end; min-width: 3.4rem; min-height: 2.7rem; padding: .18rem .32rem; align-content: center; font-size: .73rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.task-clock span { color: var(--desk-secondary); font-size: .68rem; }
+
+.app-window, .tray-panel {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  border: 1px solid var(--desk-outline);
+  border-radius: .9rem;
+  background: var(--desk-panel);
+  color: var(--desk-ink);
+  box-shadow: 0 13px 40px rgb(14 8 20 / .42);
+  animation: open-panel var(--motion-state, 220ms) var(--motion-ease, ease-out) both;
+}
+
+.app-window {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inset: 4.4rem .95rem calc(var(--taskbar-height) + .85rem) max(5.6rem, 16%);
+}
+
+.app-window[data-maximized] { inset: 3.15rem .35rem calc(var(--taskbar-height) + .35rem); }
+.tray-panel { bottom: calc(var(--taskbar-height) + .55rem); padding: .9rem; }
+.start-panel { left: 50%; width: min(calc(100% - 1rem), 21rem); transform: translateX(-50%); }
+.date-panel { right: .5rem; width: max-content; max-width: calc(100% - 1rem); }
+
+@keyframes open-panel {
+  from { opacity: 0; translate: 0 .3rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.window-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  padding: .25rem .35rem .25rem .9rem;
+  border-bottom: 1px solid var(--desk-outline);
+  border-radius: .9rem .9rem 0 0;
+  background: color-mix(in srgb, var(--app-color) 10%, var(--desk-panel));
+}
+
+.window-bar h3, .tray-panel h3 { margin: 0; font-size: .92rem; font-weight: 600; line-height: 1.3; }
+.window-bar h3:focus { outline: none; }
+.window-actions { display: flex; }
+.window-actions button { width: 2.25rem; height: 2.25rem; }
+.window-actions button svg { width: 1.05rem; height: 1.05rem; }
+.window-actions [data-window="close"]:hover { color: #fff; background: #a32e56; }
+.window-content { min-width: 0; overflow: auto; overscroll-behavior: contain; padding: .85rem; font-size: .875rem; line-height: 1.4; }
+.app-caption { margin: 0 0 .65rem; color: var(--desk-secondary); }
+
+.start-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: .65rem -.35rem; gap: .15rem; }
+.start-app { min-width: 0; font-size: .73rem; }
+.start-notch, .date-panel button {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.5rem;
+  padding: .35rem .5rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  font-size: .85rem;
+}
+
+.date-panel h3 { margin-bottom: .3rem; }
+.date-panel button { margin-inline-start: -.3rem; }
+
+.course-list, .schedule-list { display: grid; gap: .45rem; padding: 0; margin: 0; list-style: none; }
+.course-list label, .schedule-list li {
+  display: grid;
+  align-items: center;
+  gap: .55rem;
+  padding: .5rem;
+  border: 1px solid var(--desk-outline);
+  border-radius: .65rem;
+}
+
+.course-list label { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer; }
+.course-list input { margin: .15rem; width: 1.15rem; height: 1.15rem; accent-color: var(--desk-accent); }
+.course-list strong, .schedule-list strong { display: block; }
+.course-list small, .schedule-list small { display: block; color: var(--desk-secondary); }
+.course-list label > span:last-child { color: var(--desk-secondary); white-space: nowrap; }
+.credit-total { margin: .65rem 0 0; }
+
+.schedule-controls, .focus-controls, .question-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.schedule-controls { margin-bottom: .65rem; }
+.schedule-controls strong { flex: 1; text-align: center; }
+.schedule-controls button, .focus-controls button, .question-buttons button, select {
+  min-height: 2.5rem;
+  padding: .36rem .55rem;
+  border: 1px solid var(--desk-outline);
+  border-radius: .5rem;
+  background: var(--desk-panel);
+}
+.schedule-controls button:hover, .focus-controls button:hover, .question-buttons button:hover { background: var(--desk-feedback); }
+.schedule-controls button { display: grid; place-items: center; }
+.schedule-controls [data-day-step="-1"] svg { rotate: 180deg; }
+.schedule-list li { grid-template-columns: 3rem minmax(0, 1fr); }
+.schedule-list time { color: var(--desk-secondary); font-variant-numeric: tabular-nums; }
+
+.focus-label { display: block; margin-bottom: .25rem; color: var(--desk-secondary); }
+.focus-clock { margin-block: .45rem; font-size: clamp(2.25rem, 12cqi, 3.9rem); font-weight: 600; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.focus-controls .primary-action { border-color: transparent; background: var(--desk-accent); color: var(--desk-accent-ink); font-weight: 600; }
+.focus-controls .primary-action:hover { background: color-mix(in srgb, var(--desk-accent) 84%, white); }
+
+.question-buttons button { text-align: start; }
+.question-buttons button[aria-pressed="true"] { border-color: var(--desk-accent); }
+.sample-answer:empty { display: none; }
+.sample-answer { margin: .75rem 0 0; padding-inline-start: .65rem; border-inline-start: 2px solid var(--desk-accent); }
+
+@container (max-width: 450px) {
+  .desktop-shortcuts { top: 3.65rem; left: .45rem; }
+  .shortcut { min-width: 4.15rem; }
+  .app-window { inset: 3.65rem .45rem calc(var(--taskbar-height) + .45rem); }
+  .app-window[data-maximized] { inset: 2.75rem .2rem calc(var(--taskbar-height) + .2rem); }
+  .taskbar { grid-template-columns: 1fr auto; }
+  .taskbar-apps { grid-column: 1; justify-self: center; }
+  .start-toggle, .task-app { width: 2.45rem; }
+}
+
+@container (max-width: 310px) {
+  .taskbar { padding-inline: .25rem; }
+  .taskbar-apps { gap: 0; }
+  .start-toggle, .task-app { width: 2.2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-window, .tray-panel { animation: none; }
+  .taskbar button, .window-actions button { transition: none; }
+}
