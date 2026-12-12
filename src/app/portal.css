@@ -1066,3 +1066,8 @@ a{text-underline-offset:3px}.page button:not(.ck){min-height:36px}
 .sign-in-prompt .h-state-actions {
   justify-content: flex-end;
 }
+
+/* LYRA UI V1 — regla permanente: ocultar únicamente la representación del scroll.
+   Conservar overflow, gestos nativos y navegación por teclado. */
+html,body,#app,#app * { scrollbar-width:none !important; -ms-overflow-style:none !important; }
+html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,#app *::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important; }

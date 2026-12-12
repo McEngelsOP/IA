@@ -13,3 +13,7 @@ La paloma acompaña Inicio sin controles obligatorios. Las simulaciones declaran
 Inicio mantiene el banner fijo y usa bloques de tamaño pequeño, mediano o completo. Los resúmenes se encajan, con orden accesible y movimiento reducido. El acceso conserva su material transparente en ambos viewports y temas.
 
 El foco de campos y selectores recolorea su borde existente sin cambiar grosor ni dimensiones. `src/shared/styles/FormFocus.css` comparte la regla entre acceso y portal; los buscadores indican foco en su contenedor, sin un segundo aro. Se conservan los indicadores de teclado de botones y enlaces.
+
+## Rediseño V1 — directriz vigente
+
+Las decisiones aprobadas que sustituyen reglas visuales anteriores se detallan en [Lyra Campus V1](docs/lyra-campus-v1/README.md). **Nunca mostrar barras de desplazamiento**; conservar el scroll natural por ratón, touchpad, tacto y teclado en todos los temas. No desactivar overflow. La referencia HTML es autónoma y la integración modular debe validarse antes del despliegue.
