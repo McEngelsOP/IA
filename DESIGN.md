@@ -17,7 +17,3 @@ El foco de campos y selectores recolorea su borde existente sin cambiar grosor n
 ## Rediseño V1 — directriz vigente
 
 Las decisiones aprobadas que sustituyen reglas visuales anteriores se detallan en [Lyra Campus V1](docs/lyra-campus-v1/README.md). **Nunca mostrar barras de desplazamiento**; conservar el scroll natural por ratón, touchpad, tacto y teclado en todos los temas. No desactivar overflow. La referencia HTML es autónoma y la integración modular debe validarse antes del despliegue.
-
-## Antipatrones vinculantes
-
-Consultar [Lo que NO queremos hacer](docs/lyra-campus-v1/lo-que-no-queremos.md) antes de diseñar, implementar y revisar cambios. Especifica prohibiciones, criterios de rechazo y precedencia de las decisiones V1 sobre instrucciones históricas contradictorias.

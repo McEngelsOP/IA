@@ -14,7 +14,3 @@
 
 ## Estado y validación
 Se documenta el prototipo visual V1 a partir de V1–V17 de la sesión. Las pruebas locales anteriores utilizaron Chromium y almacenamiento/datos simulados; no constituyen una validación de producción. La V17 incluye la regla de scroll. Integración modular, pruebas de cuenta real, migraciones si corresponden, regresión y aprobación de despliegue deben verificarse antes de promover a main. No sobrescribir el trabajo paralelo de Pruebas. Documentación privada: Lyra-strategy (el conector resuelve actualmente Strategy).
-
-## Lo que NO queremos hacer
-
-[Antipatrones y criterios de rechazo de Lyra Campus V1](lo-que-no-queremos.md). Lectura obligatoria y lista de comprobación para toda implementación y revisión.
